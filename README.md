@@ -395,3 +395,5 @@ implementation is original JavaScript: no code was copied from any of them.
 from. Not affiliated with any project named here.
 
 Dither Studio is © 2026 Thijn Köhne, under the [BSD 3-Clause licence](LICENSE).
+
+More tools at [thijnperd.github.io](https://thijnperd.github.io/).
