@@ -1848,14 +1848,25 @@
     applySettings(preset.settings, label);
   }
 
-  // The one-click recovery the release notes point at. It applies the shipped
-  // recipe, and says so plainly when the character set still needs its plugin
-  // instead of quietly printing ASCII into the runes' place.
+  // The one-click recovery the release notes point at. The look has two halves
+  // and each one is owned by a plugin, so both are checked before anything is
+  // applied: a version that printed the characters over a missing bloom (or the
+  // bloom without its characters) would not be the look the notes describe.
   function restoreRuneLook() {
     const preset = byId(PRESETS, RUNE_RECIPE_ID);
     if (!preset) return { ok: false, reason: 'missing' };
-    if (preset.text && textRampNeedsPlugin(preset.text.ramp)) {
-      return { ok: false, needsPlugin: 'glyph-foundry', pluginName: 'Glyph Foundry' };
+    const missing = [];
+    if (preset.text && textRampNeedsPlugin(preset.text.ramp)) missing.push('Glyph Foundry');
+    if (!pluginUnlocked('neo-glow')) missing.push('Neo Glow');
+    if (missing.length) {
+      const pluginName = missing.join(' and ');
+      el.statStatus.textContent = 'Install ' + pluginName + ' from File › Plugin Manager for the rune look';
+      return {
+        ok: false,
+        needsPlugin: missing.length > 1 ? 'both' : (missing[0] === 'Neo Glow' ? 'neo-glow' : 'glyph-foundry'),
+        pluginName: pluginName,
+        missing: missing,
+      };
     }
     applyPreset(RUNE_RECIPE_ID);
     el.statStatus.textContent = 'Rune look restored · ' + preset.name;

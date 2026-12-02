@@ -348,7 +348,7 @@
     if (release.state === 'ready' && /Neo Glow/i.test(release.notes || '') && /runes?/i.test(release.notes || '')) {
       sections[0].rows.push({
         title: 'Restore the rune look',
-        note: 'Neo Glow prints light only now; the illuminated characters live in Type mode. This applies the Foundry set to the same dither and vellum-amber bloom.',
+        note: 'Neo Glow prints light only now; the illuminated characters live in Type mode. This applies the Foundry set over the same dither and vellum-amber bloom, so it needs both Glyph Foundry and Neo Glow installed.',
         search: 'restore rune look neo glow glyph foundry type',
         action: {
           label: 'Restore',
@@ -361,6 +361,16 @@
               button.disabled = true;
             } else if (result && result.needsPlugin) {
               button.textContent = 'Install ' + result.pluginName;
+              // Name every missing half in the row itself, because the button
+              // is only visible while the notes are on screen.
+              const row = button.closest('.help-row');
+              if (row) {
+                const foot = row.querySelector('.help-row-note');
+                if (foot) {
+                  foot.textContent = 'The rune look needs ' + result.pluginName +
+                    '. Install it, then run Restore again; nothing was applied yet.';
+                }
+              }
               if (window.DitherPlugins && window.DitherPlugins.open) window.DitherPlugins.open();
             }
           },

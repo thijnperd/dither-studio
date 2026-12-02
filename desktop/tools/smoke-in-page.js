@@ -812,13 +812,45 @@
   }
   check('the GitHub pull path installs all eight tool packages',
     toolPacks === toolIds.length, toolPacks + '/' + toolIds.length);
-  const toolOpened = DS.openTool('ink-ration');
-  check('an installed tool opens its own window',
-    toolOpened === true && !!window.DitherInkRation && window.DitherInkRation.isOpen());
-  if (window.DitherToolDialog) window.DitherToolDialog.close();
-  check('the tool window closes again', !!window.DitherInkRation && !window.DitherInkRation.isOpen());
+  // Every window builds its own body from the live proof and palette, so each
+  // one is opened and closed rather than assumed to work because a sibling did.
+  const toolWindows = [
+    ['plate-separator', 'DitherPlateSeparator'],
+    ['proof-kit', 'DitherProofKit'],
+    ['recipe-shelf', 'DitherRecipeShelf'],
+    ['ink-ration', 'DitherInkRation'],
+    ['ink-check', 'DitherInkCheck'],
+    ['chop', 'DitherChop'],
+    ['reel', 'DitherReel'],
+    ['foundry-setting', 'DitherFoundrySetting'],
+  ];
+  // Foundry Setting turns Type mode on so the layout it edits is visible;
+  // the smoke puts that back before the preset checks that follow.
+  const textWasOn = DS.state().textMode;
+  for (const pair of toolWindows) {
+    const api = window[pair[1]];
+    const called = DS.openTool(pair[0]);
+    const openNow = !!(api && api.isOpen());
+    const opened = called === true && openNow;
+    if (api && openNow) api.close();
+    const closed = !!(api && !api.isOpen());
+    check('the ' + pair[0] + ' window opens and closes', opened && closed,
+      JSON.stringify({ opened: opened, open: openNow, closed: closed }));
+    await wait(60);
+  }
+  if (!textWasOn) DS.setTextMode(false);
 
   /* ---- the rune recipe and the preset type block ------------------ */
+
+  // Half the look is worse than none: without Neo Glow the restore must refuse
+  // and name the missing plugin instead of applying the dither and the type
+  // block over a bloom that will never arrive.
+  const beforeHalfRestore = DS.state().algorithm;
+  const halfRestore = DS.restoreRuneLook();
+  check('the rune restore refuses without Neo Glow, names it, and changes nothing',
+    !!halfRestore && halfRestore.ok === false && /Neo Glow/.test(halfRestore.pluginName || '') &&
+      DS.state().algorithm === beforeHalfRestore,
+    JSON.stringify({ result: halfRestore, algorithm: DS.state().algorithm }));
 
   // The recipe's light half is Neo Glow's vellum-amber mode, and Neo Glow is a
   // plugin like the others: a fresh profile has to install it for the bloom to
