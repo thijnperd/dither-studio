@@ -159,8 +159,8 @@
     error: subError,
     popItems: pop.querySelectorAll('.menu-item').length,
   };
-  check('the algorithm submenu lists the whole catalogue',
-    !!sub && sub.querySelectorAll('.menu-item').length === window.DitherLib.ALGORITHMS.length,
+  check('the algorithm submenu lists every available algorithm',
+    !!sub && sub.querySelectorAll('.menu-item').length === window.DS.catalogues.ALGORITHMS.length,
     sub ? sub.querySelectorAll('.menu-item').length : 0);
   check('the ticked algorithm is marked', !!sub && !!sub.querySelector('.menu-item.is-on'));
 
