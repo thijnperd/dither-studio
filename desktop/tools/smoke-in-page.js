@@ -832,15 +832,12 @@
     const called = DS.openTool(pair[0]);
     const openNow = !!(api && api.isOpen());
     const opened = called === true && openNow;
-    if (api && openNow) api.close();
-    const closed = !!(api && !api.isOpen());
-    check('the ' + pair[0] + ' window opens and closes', opened && closed,
-      JSON.stringify({ opened: opened, open: openNow, closed: closed }));
-    if (pair[0] === 'reel') {
-      // The caption has to name the size the encoder writes, not the full-size
-      // frame the preview draws from, or a half-width GIF claims to be full size.
-      const figure = document.querySelector('#reel-preview') &&
-        document.querySelector('#reel-preview').parentElement;
+    // The caption has to name the size the encoder writes, not the full-size
+    // frame the preview draws from, or a half-width GIF claims to be full size.
+    // Read it while the window is still open; closing takes the body away.
+    if (pair[0] === 'reel' && openNow) {
+      const previewCanvas = document.querySelector('#reel-preview');
+      const figure = previewCanvas && previewCanvas.parentElement;
       const captionText = (figure && figure.querySelector('figcaption') ?
         figure.querySelector('figcaption').textContent : '') || '';
       const source = DS.sourceImage();
@@ -850,6 +847,10 @@
       check('the Reel caption names the size the GIF exports',
         captionText.indexOf(expected) === 0, JSON.stringify({ caption: captionText, expected: expected }));
     }
+    if (api && openNow) api.close();
+    const closed = !!(api && !api.isOpen());
+    check('the ' + pair[0] + ' window opens and closes', opened && closed,
+      JSON.stringify({ opened: opened, open: openNow, closed: closed }));
     await wait(60);
   }
   if (!textWasOn) DS.setTextMode(false);
