@@ -1807,13 +1807,13 @@
       ],
     },
     {
-      id: 'neoglow', name: 'Neo glow', hint: 'luminous ASCII and rune glyph reveal over highlights (Neo Glow plugin)',
+      id: 'neoglow', name: 'Neo glow', hint: 'light-only highlight bloom and phosphor halo, no character glyphs (Neo Glow plugin)',
       plugin: 'neo-glow',
       modes: [
-        { id: 'ascii', name: 'ASCII reveal' },
+        { id: 'ascii', name: 'Cool phosphor' },
         { id: 'matrix', name: 'Terminal green' },
         { id: 'cyber', name: 'Cyan & magenta' },
-        { id: 'medieval', name: 'Script rune' },
+        { id: 'medieval', name: 'Vellum amber' },
       ],
     },
     {
@@ -3153,35 +3153,15 @@
     }
   }
 
-  // Neo glow: inspired by Studio AAA's Dither Boy Neo Glow & Glyph Foundry
-  // workflows. Renders luminous 5x5 bitmap ASCII or medieval rune glyphs over
-  // bright cells with a soft linear-light phosphor halo so the subject emerges
-  // from glowing characters.
-  const NEO_GLYPHS_ASCII = [
-    [0, 0, 0, 0, 0,  0, 0, 0, 0, 0,  0, 0, 1, 0, 0,  0, 0, 0, 0, 0,  0, 0, 0, 0, 0], // .
-    [0, 0, 0, 0, 0,  0, 0, 1, 0, 0,  0, 0, 0, 0, 0,  0, 0, 1, 0, 0,  0, 0, 0, 0, 0], // :
-    [0, 0, 0, 0, 0,  0, 0, 0, 0, 0,  0, 1, 1, 1, 0,  0, 0, 0, 0, 0,  0, 0, 0, 0, 0], // -
-    [0, 0, 1, 0, 0,  0, 0, 1, 0, 0,  1, 1, 1, 1, 1,  0, 0, 1, 0, 0,  0, 0, 1, 0, 0], // +
-    [1, 0, 1, 0, 1,  0, 1, 1, 1, 0,  1, 1, 1, 1, 1,  0, 1, 1, 1, 0,  1, 0, 1, 0, 1], // *
-    [0, 1, 0, 1, 0,  1, 1, 1, 1, 1,  0, 1, 0, 1, 0,  1, 1, 1, 1, 1,  0, 1, 0, 1, 0], // #
-    [0, 1, 1, 1, 0,  1, 0, 1, 1, 1,  1, 1, 0, 1, 1,  1, 0, 0, 0, 1,  0, 1, 1, 1, 0], // @
-  ];
-  const NEO_GLYPHS_RUNE = [
-    [0, 0, 1, 0, 0,  0, 0, 1, 0, 0,  0, 0, 1, 0, 0,  0, 0, 1, 0, 0,  0, 0, 1, 0, 0], // |
-    [0, 0, 1, 0, 0,  0, 1, 1, 0, 0,  0, 0, 1, 0, 0,  0, 0, 1, 1, 0,  0, 0, 1, 0, 0], // rune 1
-    [0, 1, 0, 1, 0,  0, 0, 1, 0, 0,  0, 1, 1, 1, 0,  0, 0, 1, 0, 0,  0, 1, 0, 1, 0], // rune 2
-    [0, 0, 1, 0, 0,  0, 1, 0, 1, 0,  1, 1, 1, 1, 1,  0, 1, 0, 1, 0,  0, 0, 1, 0, 0], // diamond cross
-    [1, 1, 1, 1, 1,  0, 0, 1, 0, 0,  0, 1, 1, 1, 0,  0, 0, 1, 0, 0,  1, 1, 1, 1, 1], // gothic I
-    [1, 0, 1, 0, 1,  1, 1, 1, 1, 1,  0, 1, 0, 1, 0,  1, 1, 1, 1, 1,  1, 0, 1, 0, 1], // sigil
-    [0, 1, 1, 1, 0,  1, 1, 0, 1, 1,  1, 0, 1, 0, 1,  1, 1, 0, 1, 1,  0, 1, 1, 1, 0], // crest
-  ];
-
+  // Neo glow: a light-only highlight treatment. It never draws characters:
+  // Glyphwright owns shape cells and Glyph Foundry owns type. The four mode ids
+  // stay from earlier recipes, so saved recipes keep loading; the modes now
+  // choose a colour grade and a cheap light texture instead of a glyph set.
   function glitchNeoGlow(d, w, h, amount, rng, mode) {
     const k = amount / 100;
     if (k <= 0 || w < 2 || h < 2) return;
     const src = d.slice();
     const style = mode || 'ascii';
-    const glyphs = style === 'medieval' ? NEO_GLYPHS_RUNE : NEO_GLYPHS_ASCII;
     const cell = 6;
     const cw = Math.ceil(w / cell);
     const ch = Math.ceil(h / cell);
@@ -3200,30 +3180,32 @@
         }
         const mr = sr / count, mg = sg / count, mb = sb / count;
         const lv = luma(mr, mg, mb) / 255;
-        const active = clamp01((lv - 0.12) / 0.88);
-        let gr = mr, gg = mg, gb = mb;
-        if (style === 'matrix') { gr = 36 + lv * 90; gg = 185 + lv * 70; gb = 72 + lv * 60; }
-        else if (style === 'cyber') { gr = lv > 0.55 ? 255 : 52; gg = lv > 0.55 ? 110 : 235; gb = 255; }
-        else if (style === 'medieval') { gr = 242; gg = 198 + lv * 45; gb = 112 + lv * 70; }
+        const active = clamp01((lv - 0.14) / 0.86);
+        let gr, gg, gb;
+        if (style === 'matrix') { gr = 38; gg = 190 + lv * 55; gb = 82; }
+        else if (style === 'cyber') { gr = lv > 0.55 ? 255 : 48; gg = lv > 0.55 ? 96 : 224; gb = 255; }
+        else if (style === 'medieval') { gr = 246; gg = 190 + lv * 40; gb = 112 + lv * 52; }
+        else { gr = 180 + lv * 65; gg = 210 + lv * 40; gb = 255; }
         const at = (cy * cw + cx) * 3;
         cellGlow[at] = gr * active;
         cellGlow[at + 1] = gg * active;
         cellGlow[at + 2] = gb * active;
 
-        const gIdx = Math.min(glyphs.length - 1, Math.floor(active * glyphs.length));
-        const glyph = active > 0.04 ? glyphs[gIdx] : null;
         for (let y = y0; y < y1; y++) {
-          const gy = y - y0;
           for (let x = x0; x < x1; x++) {
-            const gx = x - x0;
-            const on = glyph && gx < 5 && gy < 5 && glyph[gy * 5 + gx] === 1;
             const p = (y * w + x) * 4;
-            const tr = on ? Math.min(255, gr * 1.18) : src[p] * 0.14;
-            const tg = on ? Math.min(255, gg * 1.18) : src[p + 1] * 0.14;
-            const tb = on ? Math.min(255, gb * 1.18) : src[p + 2] * 0.14;
-            d[p] = clamp255(src[p] * (1 - k) + tr * k);
-            d[p + 1] = clamp255(src[p + 1] * (1 - k) + tg * k);
-            d[p + 2] = clamp255(src[p + 2] * (1 - k) + tb * k);
+            const px = clamp01((luma(src[p], src[p + 1], src[p + 2]) / 255 - 0.10) / 0.90);
+            // Cheap non-glyph textures: scanlines, a vertical split, or a
+            // deterministic vellum grain. None of them form a character.
+            let weigh = 1;
+            if (style === 'matrix' && (y & 2) === 0) weigh = 0.72;
+            else if (style === 'cyber') weigh = (x & 1) ? 0.88 : 1;
+            else if (style === 'medieval') weigh = 0.90 + ((x * 3 + y * 5) & 7) * 0.0125;
+            const glow = active * (0.35 + 0.65 * px) * k;
+            const tint = Math.min(0.94, 1.35 * glow * weigh);
+            d[p] = clamp255(src[p] * (1 - tint) + gr * tint);
+            d[p + 1] = clamp255(src[p + 1] * (1 - tint) + gg * tint);
+            d[p + 2] = clamp255(src[p + 2] * (1 - tint) + gb * tint);
           }
         }
       }
@@ -3233,7 +3215,7 @@
     const blurR = Math.max(1, Math.round(Math.min(cw, ch) * 0.04));
     boxBlurRGB(cellGlow, cw, ch, blurR);
     boxBlurRGB(cellGlow, cw, ch, blurR);
-    const haloGain = 0.55 * k;
+    const haloGain = 0.22 * k;
     for (let y = 0; y < h; y++) {
       const fy = (y / Math.max(1, h - 1)) * (ch - 1);
       const y0 = Math.floor(fy), y1 = Math.min(ch - 1, y0 + 1), wy = fy - y0;

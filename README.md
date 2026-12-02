@@ -104,7 +104,8 @@ saved from the engine this way and carries its own recipe.*
   (ordered glyph mixing) or **Contour** (dense at the edges). Inject your own
   characters, shift the character offset, pick a mono/serif/sans/typewriter
   face, ink the glyphs from the current palette, keep the paper transparent or
-  set its colour, and export the grid as `.txt` or the proof as a PNG.
+  set its colour, and export the grid as `.txt` or the proof as a PNG. This is
+  the only station that renders characters — Neo Glow is a light treatment.
 - **Video.** A clip or the webcam through the whole press at 1–30 fps, with
   three temporal dither rules and WebM recording; a frame that overruns its
   slot is dropped rather than queued.
@@ -137,8 +138,9 @@ saved from the engine this way and carries its own recipe.*
   overprints, luminance-compensated CRT phosphor triads (Aperture grille,
   Shadow mask and Slot mask) and security engraving plates; and **Modulation
   Lines**, **Neo Glow** and **Paper Distress** add luminance-deflected CRT wave
-  lines, luminous ASCII/Matrix/Cyber/Medieval glyph overlays, and photocopier/parchment
-  paper distress. Five palette packs inspired by Studio AAA's free downloads
+  lines, a light-only highlight bloom and phosphor halo, and photocopier/parchment
+  paper distress. Neo Glow draws no characters; Glyph Foundry in Type mode owns
+  every rune and illuminated glyph. Five palette packs inspired by Studio AAA's free downloads
   (**Inspired: Paradise**, **Spooky Halloween**, **Moody Matrix**, **Autumn**,
   and **Medieval**) add 25 curated palettes, and eight preset packs — including
   **Euphoria & Light**, **Dreamy Cyberpunk**, **Niko's Glitch Universe**,

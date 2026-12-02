@@ -2,13 +2,18 @@
   "schema": 1,
   "id": "neo-glow",
   "name": "Neo Glow",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "tool",
   "capability": "neo-glow",
-  "summary": "Luminous ASCII and medieval script-rune glyph reveal over highlights, inspired by Dither Boy's Neo Glow & Glyph Foundry.",
+  "summary": "Luminous highlight bloom and phosphor halo in cool, terminal, cyan/magenta and vellum amber grades. Light only: characters belong to Glyph Foundry.",
   "author": "Dither Studio",
-  "homepage": "https://studioaaa.com/ascii-reveal-animation-guide-dither-boy-free-download/",
+  "homepage": "https://github.com/thijnperd/dither-studio",
   "data": {
-    "modes": ["ascii", "matrix", "cyber", "medieval"]
+    "modes": [
+      "ascii",
+      "matrix",
+      "cyber",
+      "medieval"
+    ]
   }
 }

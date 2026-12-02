@@ -10,7 +10,7 @@ extracts it with `awk` — so the release page and this file cannot drift apart.
 A tag with no section here fails the build instead of publishing an empty
 release page; that is deliberate.
 
-## 1.1.0 — Chapbook Press, Glyph Foundry, Ink Atlas and Glyphwright (2026-12-02)
+## 1.1.1 — Chapbook Press, Glyph Foundry, Ink Atlas and Glyphwright (2026-12-02)
 
 **Four new plugin-backed tools for the press: relief printing, character type,
 a spatial palette map and a shape library, each with its own installable
@@ -29,6 +29,13 @@ package and its own place in the window.**
   transparent or coloured paper, and cell sizes from 4–40 px. The Foundry
   category and its two sets appear when the plugin is installed. Type proofs
   export as `.txt` or as a PNG.
+- **A clean split between light and letters.** **Neo Glow** keeps its four
+  recipe-compatible mode ids (`ascii`, `matrix`, `cyber`, `medieval`) but now
+  renders only highlight bloom and phosphor halo — no glyphs. **Glyph Foundry**
+  is the sole renderer of runes, illuminated characters and Type proofs. Old
+  recipes, including *Noctua · Eclipse Scripture*, load and run unchanged. The
+  Neo Glow and Medieval Palettes copy no longer credits Studio AAA with the
+  name **Glyph Foundry**.
 - **Ink Atlas (Color Scheme Maker plugin).** The scheme maker now includes a 2D
   hue/lightness map with a connected node per ink. Drag a node, or focus it and
   use the arrow keys with Shift for a coarser step, and the palette and swatch
@@ -40,7 +47,8 @@ package and its own place in the window.**
   classic sets remain the `auto` default, so old recipes are unchanged.
 - **Plugin catalogue.** Two new installable tools join the bundled catalogue
   (**Chapbook Press** and **Glyph Foundry**), the shape tool is now
-  **Glyphwright**, and the Color Scheme Maker summary names **Ink Atlas**. The
+  **Glyphwright**, the Color Scheme Maker summary names **Ink Atlas**, and Neo
+  Glow is described as a light-only effect. The
   catalogue holds **26 packages** — 13 tools, five palette packs and eight
   preset packs. The desktop build hides plugin-owned algorithms, character
   sets, effects and dialogs until their package is installed; the web builds
@@ -48,10 +56,11 @@ package and its own place in the window.**
 - **Warm Studio theme.** *View ▸ Warm Studio Theme* re-inks the desktop window
   in parchment, charcoal and terracotta from the same design tokens, and the
   choice is remembered per machine.
-- **Tests and docs.** The engine suite covers all five Chapbook presses, seeded
-  reproducibility and every Glyphwright parameter; the plugin, tour and
-  integrity suites cover the two new packages; the guides, README, sources and
-  demo metadata use the new names.
+- **Tests and docs.** The engine suite covers all five Chapbook presses,
+  seeded reproducibility, every Glyphwright parameter and all four legacy Neo
+  Glow modes; the plugin, tour and integrity suites cover the two new packages;
+  the guides, README, sources and demo metadata use the new names and the
+  light/letters split.
 
 ## 1.0.2 — Verified updates, a link allowlist and one engine source (2026-11-21)
 
@@ -113,7 +122,7 @@ are generated from one place.**
 - **New algorithm: No dither (original image).** Added `none` to the core engine (47 algorithms total) so continuous source images can pass straight through the pipeline without quantization while keeping tone grading, pixel chunking, effects, glow and Layers compositing live.
 - **Three new effect plugins (25 effects total).**
   - **Modulation Lines** (`modulation-lines`) — brightness-driven CRT oscilloscope & Rutt-Etra scanline deflection in `Waves`, `Vertical`, `Contour` and `Orb` modes.
-  - **Neo Glow** (`neo-glow`) — high-contrast luminous ASCII, Matrix, Cyber and Medieval glyph overlays with phosphor bloom.
+  - **Neo Glow** (`neo-glow`) — high-contrast luminous ASCII, Matrix, Cyber and Medieval glyph overlays with phosphor bloom (reworked into a light-only bloom in 1.1.1).
   - **Paper Distress** (`paper-distress`) — organic printer-trash & photocopy degradation in `Photocopy`, `Parchment` and `Halftone tear` modes.
 - **Five Studio AAA–inspired palette packs (25 new palettes).** Bundled as declarative `palette-pack` plugins in the Plugin Manager, each clearly marked as inspired by Studio AAA's free Dither Boy downloads: **Inspired: Paradise Palettes**, **Inspired: Spooky Halloween**, **Inspired: Moody Matrix**, **Inspired: Autumn Palettes**, and **Inspired: Medieval Palettes** (5 curated palettes per pack).
 - **Three new artist-inspired preset packs (24 bundled packages total).** Added **Inspired: Retro Noctua**, **Inspired: Dread.jpg Punk**, and **Inspired: Allan Parker Marathon** alongside the existing five packs, plus seventeen official Tabler outline icons across the Layers tools, new plugins and packs.

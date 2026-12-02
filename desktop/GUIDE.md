@@ -339,6 +339,11 @@ Studio.
   chromatic halation pass (**Euphoric aura**, **Classic bloom**, **Film
   halation** and **CRT phosphor**) that lets bright dots glow without washing
   out dark grounds.
+- **Neo Glow** (tool) adds a light-only highlight bloom and phosphor halo,
+  with **Cool phosphor**, **Terminal green**, **Cyan & magenta** and **Vellum
+  amber** grades. It draws no characters. The old mode ids (`ascii`, `matrix`,
+  `cyber`, `medieval`) are kept so saved recipes keep loading; every rune and
+  illuminated character is rendered by **Glyph Foundry** in Type mode instead.
 - **Riso Misprint** (tool) adds a subtractive two-plate riso screen with rotated
   halftone dots, registration slip and warm stock, in **Duotone**, **Black
   ink**, **Teal & amber** and **Crimson & ink**.

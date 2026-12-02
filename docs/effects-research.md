@@ -126,13 +126,15 @@ phosphor scan traces over a dark ground.
 
 ## Neo glow
 
-**Source:** Inspired by Studio AAA's Dither Boy *Glyph Foundry* / glowing
-terminal-glyph workflows.
+**Source:** Informed by Studio AAA's Dither Boy *Neo Glow* / glowing terminal
+light workflows.
 
-Maps local cell luminance onto compact 5×5 bitmap glyphs and overlays them with
-thresholded phosphor glow in four colour/glyph styles.
+Samples local cell luminance and lifts the brightest cells into a soft
+phosphor bloom with a linear-light halo. The four modes grade the light and
+add only non-character texture; the effect never draws glyphs. Character and
+rune output belongs to Type mode, where Glyph Foundry owns the sets.
 
-**Modes:** `ASCII`, `Matrix`, `Cyber` and `Medieval`.
+**Modes:** `Cool phosphor`, `Terminal green`, `Cyan & magenta` and `Vellum amber`.
 
 ## Paper distress
 
