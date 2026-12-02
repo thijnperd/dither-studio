@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "glyph-foundry",
+  "name": "Glyph Foundry",
+  "version": "1.0.0",
+  "kind": "tool",
+  "capability": "glyph-foundry",
+  "summary": "Adds the Foundry character category to Type mode, with rune and illuminated sets and the full distribution, offset and palette controls.",
+  "author": "Dither Studio",
+  "homepage": "https://github.com/thijnperd/dither-studio",
+  "data": {
+    "category": "Foundry",
+    "sets": [
+      "script",
+      "script-dense"
+    ]
+  }
+}

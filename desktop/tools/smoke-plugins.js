@@ -14,8 +14,8 @@
 
   const plugins = window.DitherPlugins;
   check('the plugin store is published', !!plugins && typeof plugins.install === 'function');
-  check('Shape Press is hidden before its package is installed',
-    optionNames('effect-add').indexOf('Shape Press') < 0);
+  check('Glyphwright is hidden before its package is installed',
+    optionNames('effect-add').indexOf('Glyphwright') < 0);
   check('Crepuscular rays is hidden before its package is installed',
     optionNames('effect-add').indexOf('Crepuscular rays') < 0);
 
@@ -27,16 +27,16 @@
   check('Ink Extractor installs from the package path', !!ink && ink.id === 'ink-extractor');
 
   const shape = plugins ? await plugins.install('shape-press', true) : null;
-  check('Shape Press installs from the package path', !!shape && shape.id === 'shape-press');
-  check('installing Shape Press adds it to the effect picker',
-    optionNames('effect-add').indexOf('Shape Press') >= 0);
+  check('Glyphwright installs from the package path', !!shape && shape.id === 'shape-press');
+  check('installing Glyphwright adds it to the effect picker',
+    optionNames('effect-add').indexOf('Glyphwright') >= 0);
 
   const before = window.__dither.canvasHash();
   window.__dither.addEffect('shapepress');
   await wait(160);
-  check('Shape Press draws a different proof', window.__dither.canvasHash() !== before);
+  check('Glyphwright draws a different proof', window.__dither.canvasHash() !== before);
   const shapeModeSelect = document.querySelector('#effect-list .stack-row[data-effect="shapepress"] .stack-mode');
-  check('Shape Press offers all six shape modes',
+  check('Glyphwright offers all six shape modes',
     !!shapeModeSelect && shapeModeSelect.options.length === 6,
     shapeModeSelect ? shapeModeSelect.options.length : null);
   window.__dither.removeEffect('shapepress');

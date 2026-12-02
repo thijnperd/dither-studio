@@ -375,6 +375,34 @@
                 <span>Streak <em id="streak-value">0</em></span>
                 <input type="range" id="streak" min="0" max="100" step="1" value="0" />
               </label>
+              <label class="field" id="woodcut-scale-row" hidden>
+                <span>Scale <em id="woodcut-scale-value">1</em> px</span>
+                <input type="range" id="woodcut-scale" min="1" max="8" step="1" value="1" />
+              </label>
+              <label class="field" id="woodcut-threshold-row" hidden>
+                <span>Luminance threshold <em id="woodcut-threshold-value">128</em></span>
+                <input type="range" id="woodcut-threshold" min="0" max="255" step="1" value="128" />
+              </label>
+              <label class="field" id="woodcut-spacing-row" hidden>
+                <span>Line spacing <em id="woodcut-spacing-value">5</em> px</span>
+                <input type="range" id="woodcut-spacing" min="2" max="14" step="1" value="5" />
+              </label>
+              <label class="field" id="woodcut-weight-row" hidden>
+                <span>Line weight <em id="woodcut-weight-value">55</em>%</span>
+                <input type="range" id="woodcut-weight" min="0" max="100" step="1" value="55" />
+              </label>
+              <label class="field" id="woodcut-roughness-row" hidden>
+                <span>Roughness <em id="woodcut-roughness-value">32</em>%</span>
+                <input type="range" id="woodcut-roughness" min="0" max="100" step="1" value="32" />
+              </label>
+              <label class="field" id="woodcut-curve-row" hidden>
+                <span>Curved outline <em id="woodcut-curve-value">62</em>%</span>
+                <input type="range" id="woodcut-curve" min="0" max="100" step="1" value="62" />
+              </label>
+              <label class="field" id="woodcut-angle-row" hidden>
+                <span>Line angle <em id="woodcut-angle-value">35</em>°</span>
+                <input type="range" id="woodcut-angle" min="0" max="180" step="1" value="35" />
+              </label>
               <label class="check"><input type="checkbox" id="serpentine" /> Serpentine sweep</label>
               <div class="seed-row">
                 <input type="number" id="seed" min="0" max="4294967295" step="1" value="20261008" aria-label="Seed" />
@@ -594,16 +622,60 @@
             </button>
             <div class="group-body">
               <label class="check"><input type="checkbox" id="text-mode" /> Print with characters</label>
+              <label class="field" id="text-category-row" hidden>
+                <span>Character category</span>
+                <select id="text-category">
+                  <option value="all">All categories</option>
+                  <option value="Classic">Classic</option>
+                  <option value="Block">Block</option>
+                  <option value="Foundry">Glyph Foundry (plugin)</option>
+                  <option value="Symbol">Symbols</option>
+                  <option value="Data">Data</option>
+                </select>
+              </label>
               <label class="field" id="text-charset-row" hidden>
-                <span>Ramp</span>
+                <span>Character set</span>
                 <select id="text-charset"></select>
+              </label>
+              <label class="field" id="text-distribution-row" hidden>
+                <span>Distribution</span>
+                <select id="text-distribution">
+                  <option value="classic">Classic — one ramp by tone</option>
+                  <option value="dither">Dither — ordered glyph mixing</option>
+                  <option value="contour">Contour — dense at the edges</option>
+                </select>
               </label>
               <label class="field" id="text-size-row" hidden>
                 <span>Cell <em id="text-size-value">10</em> px</span>
-                <input type="range" id="text-size" min="6" max="24" step="1" value="10" />
+                <input type="range" id="text-size" min="4" max="40" step="1" value="10" />
               </label>
-              <div class="buttons buttons-1" id="text-export-row" hidden>
+              <label class="field" id="text-offset-row" hidden>
+                <span>Character offset <em id="text-offset-value">0</em></span>
+                <input type="range" id="text-offset" min="0" max="24" step="1" value="0" />
+              </label>
+              <label class="field" id="text-inject-row" hidden>
+                <span>Inject characters</span>
+                <input type="text" id="text-inject" maxlength="32" autocomplete="off" spellcheck="false"
+                  placeholder="Extra glyphs, e.g. ✠ ☩ †" />
+              </label>
+              <label class="field" id="text-font-row" hidden>
+                <span>Font style</span>
+                <select id="text-font">
+                  <option value="mono">Mono</option>
+                  <option value="serif">Serif</option>
+                  <option value="sans">Sans</option>
+                  <option value="typewriter">Typewriter</option>
+                </select>
+              </label>
+              <label class="check" id="text-palette-row" hidden><input type="checkbox" id="text-use-palette" /> Ink each glyph with its cell</label>
+              <label class="check" id="text-transparent-row" hidden><input type="checkbox" id="text-transparent" /> Transparent background</label>
+              <div class="inline-pair" id="text-colours-row" hidden>
+                <label class="field"><span>Ink</span><input type="color" id="text-ink" value="#e8eaf0" /></label>
+                <label class="field"><span>Background</span><input type="color" id="text-bg" value="#0b0c10" /></label>
+              </div>
+              <div class="buttons" id="text-export-row" hidden>
                 <button id="export-txt" class="btn">Export .txt</button>
+                <button id="export-text-png" class="btn">Export PNG</button>
               </div>
             </div>
           </section>
@@ -844,6 +916,14 @@
           <span class="pimport-grow"></span>
           <button class="btn" id="scheme-sort-tone" type="button">Sort by tone</button>
           <button class="btn" id="scheme-sort-hue" type="button">Sort by hue</button>
+        </div>
+        <div class="scheme-map-wrap">
+          <div class="scheme-map-head">
+            <span>Ink Atlas <em class="plugin-tag">plugin</em></span>
+            <span class="scheme-map-hint">Hue across · lightness up · drag a node, or nudge it with the arrows</span>
+          </div>
+          <svg id="scheme-map" class="scheme-map" viewBox="0 0 320 150" role="group"
+            aria-label="Ink Atlas: each ink is a node, positioned by hue and lightness"></svg>
         </div>
         <div class="scheme-list" id="scheme-list" role="list" aria-label="Scheme inks"></div>
         <div class="scheme-safety" id="scheme-safety" data-level="safe">

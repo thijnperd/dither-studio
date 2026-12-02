@@ -192,7 +192,7 @@
   await wait(30);
   document.querySelector('[data-fm-plugin="shape-press"]').click();
   await wait(150);
-  check('a Shape Press row joins the stack',
+  check('a Glyphwright row joins the stack',
     !menu.isOpen() && window.__dither.stats().effects.indexOf('shapepress') >= 0,
     window.__dither.stats().effects.join(','));
 

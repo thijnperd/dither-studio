@@ -10,6 +10,49 @@ extracts it with `awk` — so the release page and this file cannot drift apart.
 A tag with no section here fails the build instead of publishing an empty
 release page; that is deliberate.
 
+## 1.1.0 — Chapbook Press, Glyph Foundry, Ink Atlas and Glyphwright (2026-12-02)
+
+**Four new plugin-backed tools for the press: relief printing, character type,
+a spatial palette map and a shape library, each with its own installable
+package and its own place in the window.**
+
+- **Chapbook Press (plugin).** Five relief-print algorithms in a new
+  **Chapbook** group — **Crosscut**, **Burin lines**, **Contour rules**,
+  **Stipple grain** and **Relief block**. Each cuts a seeded burin screen from
+  the picture's own iso-luma bands; the Press panel adds scale, luminance
+  threshold, line spacing, line weight, roughness, curved outline and line
+  angle. Install *Chapbook Press* from the Plugin Manager to add the five to
+  the picker; the engine itself carries all 52 algorithms.
+- **Glyph Foundry (plugin).** Type mode gains three distributions (Classic,
+  Dither, Contour), a **Foundry** character category with rune and illuminated
+  sets, injection and offset fields, four font styles, palette-inked glyphs,
+  transparent or coloured paper, and cell sizes from 4–40 px. The Foundry
+  category and its two sets appear when the plugin is installed. Type proofs
+  export as `.txt` or as a PNG.
+- **Ink Atlas (Color Scheme Maker plugin).** The scheme maker now includes a 2D
+  hue/lightness map with a connected node per ink. Drag a node, or focus it and
+  use the arrow keys with Shift for a coarser step, and the palette and swatch
+  strip follow. It works with generated harmonies, Lospec imports, seeded photo
+  palettes and packs.
+- **Glyphwright (plugin).** The shape tool now offers a 24-entry glyph shelf,
+  start/end size and width, scatter with four patterns, start tone, cell and
+  shape size, size scaling and jitter, plus shape-pack import/export. The six
+  classic sets remain the `auto` default, so old recipes are unchanged.
+- **Plugin catalogue.** Two new installable tools join the bundled catalogue
+  (**Chapbook Press** and **Glyph Foundry**), the shape tool is now
+  **Glyphwright**, and the Color Scheme Maker summary names **Ink Atlas**. The
+  catalogue holds **26 packages** — 13 tools, five palette packs and eight
+  preset packs. The desktop build hides plugin-owned algorithms, character
+  sets, effects and dialogs until their package is installed; the web builds
+  have no plugin manager and show the whole engine.
+- **Warm Studio theme.** *View ▸ Warm Studio Theme* re-inks the desktop window
+  in parchment, charcoal and terracotta from the same design tokens, and the
+  choice is remembered per machine.
+- **Tests and docs.** The engine suite covers all five Chapbook presses, seeded
+  reproducibility and every Glyphwright parameter; the plugin, tour and
+  integrity suites cover the two new packages; the guides, README, sources and
+  demo metadata use the new names.
+
 ## 1.0.2 — Verified updates, a link allowlist and one engine source (2026-11-21)
 
 **The updater installs only a download that matches the release's published

@@ -1,8 +1,8 @@
 # Dither Studio
 
 Dither Studio is an offline dithering workbench for images and video. Load a
-picture or a clip, choose one of **47 algorithms** (including a **No dither**
-passthrough) and one of **30 built-in ink sets** (plus **25 inspired palettes**
+picture or a clip, choose one of **52 algorithms** (including a **No dither**
+passthrough; five arrive with the Chapbook Press plugin) and one of **30 built-in ink sets** (plus **25 inspired palettes**
 across five installable palette packs), isolate subjects with **Layers & Object
 Detection** so each object can carry its own algorithm, palette and effects,
 grade the tone and detail, stack up to **25 effects**, and keep what comes out
@@ -44,7 +44,7 @@ shelf and the download links, is
 ## What it does
 
 **Dither Studio is an offline press that rebuilds a picture or a clip out of one
-palette's marks — 47 algorithms, 30 ink sets, per-object layers, a 25-effect
+palette's marks — 52 algorithms, 30 ink sets, per-object layers, a 25-effect
 stack and video, with no account and no server.**
 
 ![The Council of the Gods, rebuilt in the EGA sixteen inks by Yliluoma polished ordering at a pixel size of 2](examples/council-yliluoma-ega.png)
@@ -53,12 +53,16 @@ stack and video, with no account and no server.**
 sixteen inks at a pixel size of 2. Every file in [`examples/`](examples/) is
 saved from the engine this way and carries its own recipe.*
 
-- **47 algorithms (including No dither).** A **No dither (original image)**
+- **52 algorithms (including No dither).** A **No dither (original image)**
   passthrough alongside classic ordered screens (Bayer 2–16, clustered-dot,
   halftone, line and diagonal screens, checks), void-and-cluster, blue noise,
   IGN, R2, crosshatch, stochastic dithers, three Yliluoma colour-mixing plans,
   fourteen error-diffusion kernels, and three structure-aware screens that read
-  the image's own contours instead of tiling over it.
+  the image's own contours instead of tiling over it. **Five Chapbook presses**
+  *(plugin)* — crosscut, burin lines, contour rules, stipple grain and relief
+  block — build
+  a seeded burin screen from the picture's own iso-luma bands, with line angle,
+  spacing, weight, roughness and curvature under your control.
 - **Layers & Object Detection (desktop).** Open the **Layers** station
   (`Ctrl+L`, or the stack button in the tool rail) to run offline automatic
   object detection, click objects directly on the proof with **Pick object**
@@ -86,7 +90,7 @@ saved from the engine this way and carries its own recipe.*
 - **25 effects in a stack.** Chromatic aberration, JPEG blocks, scanlines,
   grain, pixel sort, wave, drip, kaleidoscope, dead pixels, vignette, CRT
   bloom, ripple, starfield, tape tracking, channel roll, temporal variation,
-  Shape Press, crepuscular rays, Epsilon glow, riso misprint, phosphor mask,
+  Glyphwright, crepuscular rays, Epsilon glow, riso misprint, phosphor mask,
   guilloche plate, modulation lines, neo glow and paper distress (the last nine
   with their plugins), added one at a time, reorderable, each with its own
   amount and mode — plus a blurred **glow** pass that adds in linear light.
@@ -94,8 +98,13 @@ saved from the engine this way and carries its own recipe.*
   or click directly onto the proof.
 - **Chunky pixels.** A pixel size of 1–16 box-averages the picture before
   dithering and upscales it without smoothing, for pixel-art output.
-- **Text mode.** Print the proof as ASCII, blocks, shades, hex or binary, and
-  export the grid as `.txt`.
+- **Text mode, now Glyph Foundry** *(plugin)*. Print the proof as classic ASCII, dense
+  shades, blocks, runes, illuminated script, symbols, hex or binary, and choose
+  how the glyphs are distributed: **Classic** (one ramp by tone), **Dither**
+  (ordered glyph mixing) or **Contour** (dense at the edges). Inject your own
+  characters, shift the character offset, pick a mono/serif/sans/typewriter
+  face, ink the glyphs from the current palette, keep the paper transparent or
+  set its colour, and export the grid as `.txt` or the proof as a PNG.
 - **Video.** A clip or the webcam through the whole press at 1–30 fps, with
   three temporal dither rules and WebM recording; a frame that overruns its
   slot is dropped rather than queued.
@@ -109,10 +118,14 @@ saved from the engine this way and carries its own recipe.*
   size written on its row and the installed total below the list. A package
   switches on a capability or adds recipes; installed packages stay on the
   machine, and a declarative palette pack can also be installed from a file.
-  The bundled catalogue has **twenty-four packages** — eleven tools, five
+  The bundled catalogue has **twenty-six packages** — thirteen tools, five
   inspired palette packs, and eight preset packs. **Ink Extractor** pulls a
-  palette out of the open photo; **Shape Press** redraws the proof as barcode,
-  cross-stitch, halftone, bitmap, diamond or concentric-ring sets; **Color
+  palette out of the open photo; **Chapbook Press** adds five relief-print
+  presses to the algorithm picker; **Glyph Foundry** adds the Foundry category
+  and its rune and illuminated sets to Type mode; **Glyphwright** redraws every cell as one of
+  24 glyphs — squares, circles, diamonds, triangles, crosses, arrows, hearts,
+  stars and abstract marks — with start/end size, width, tone, scatter and a
+  pack import/export for sharing shape sets; **Color
   Scheme Maker** drafts lockable palettes from harmony rules (or a Lospec
   palette, the open image, or pasted hex) and exports them as shareable packs;
   **Crepuscular Rays** casts outward volumetric light shafts from bright pixels
@@ -136,6 +149,15 @@ saved from the engine this way and carries its own recipe.*
   reopened in the maker or deleted from *File ▸ Manage Color Schemes…*, and the
   Presets picker gives each installed pack its own heading after the built-in
   recipes. No downloaded JavaScript is ever executed.
+- **Ink Atlas, a palette map** *(Color Scheme Maker plugin)*. The **Color Scheme Maker** has a 2D
+  hue/lightness plot beside its swatches: every ink is a draggable node on the
+  map, moved with the pointer or the arrow keys, and each move re-inks the
+  palette in place. Sample from the open photo, generate a harmony, lock the
+  swatches you like, then save the scheme or export it as a pack.
+- **A warm Studio skin.** *View ▸ Warm Studio Theme* re-inks the whole window
+  in parchment, charcoal and terracotta — panels, menus, dialogs, sliders and
+  the checkerboard follow the same tokens — and remembers the choice per
+  machine.
 - **25 built-in recipes.** Whole setups — algorithm, palette, grading, effects
   and glow — applied in one pick, from Newsprint and Halftone Noir to VHS Decay,
   Sweetie Postcard, Tape Deck and the three structure-aware looks. The bundled

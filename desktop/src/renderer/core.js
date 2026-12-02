@@ -560,7 +560,7 @@
   // else, so a package cannot smuggle settings into a prototype or a DOM call.
   const PLUGIN_KINDS = ['tool', 'preset-pack', 'palette-pack'];
   const PLUGIN_CAPABILITIES = [
-    'ink-extractor', 'shape-press', 'color-scheme-maker',
+    'ink-extractor', 'shape-press', 'color-scheme-maker', 'chapbook-press', 'glyph-foundry',
     'crepuscular-rays', 'epsilon-glow', 'modulation-lines', 'neo-glow', 'paper-distress',
     'riso-misprint', 'phosphor-mask', 'guilloche-plate',
   ];

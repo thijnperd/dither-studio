@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-11-20",
+  "updated": "2026-12-02",
   "plugins": [
     {
       "id": "ink-extractor",
@@ -14,11 +14,11 @@
     },
     {
       "id": "shape-press",
-      "name": "Shape Press",
-      "version": "1.1.0",
+      "name": "Glyphwright",
+      "version": "1.2.0",
       "kind": "tool",
       "capability": "shape-press",
-      "summary": "Render the proof as barcode, cross-stitch, halftone, bitmap, diamond or concentric-ring shape sets.",
+      "summary": "Draw the proof with a 24-entry glyph shelf, size and width ramps, scatter patterns, tone and jitter, or one of the six classic shape sets.",
       "author": "Dither Studio",
       "file": "shape-press.json"
     },
@@ -28,7 +28,7 @@
       "version": "1.0.0",
       "kind": "tool",
       "capability": "color-scheme-maker",
-      "summary": "Draft a palette with lockable inks, harmony rules, tone and hue sorting, and generated names.",
+      "summary": "Draft a palette with lockable inks, harmony rules, tone and hue sorting, and the Ink Atlas hue/lightness map.",
       "author": "Dither Studio",
       "file": "color-scheme-maker.json"
     },
@@ -68,7 +68,7 @@
       "version": "1.0.0",
       "kind": "tool",
       "capability": "neo-glow",
-      "summary": "Luminous ASCII and medieval script-rune glyph reveal over highlights, inspired by Dither Boy's Neo Glow & Script Slayer.",
+      "summary": "Luminous ASCII and medieval script-rune glyph reveal over highlights, inspired by Dither Boy's Neo Glow & Glyph Foundry.",
       "author": "Dither Studio",
       "file": "neo-glow.json"
     },
@@ -111,6 +111,26 @@
       "summary": "Engrave security rosettes, banknote wave ribbons or orbital spirograph rings around a placeable origin.",
       "author": "Dither Studio",
       "file": "guilloche-plate.json"
+    },
+    {
+      "id": "chapbook-press",
+      "name": "Chapbook Press",
+      "version": "1.0.0",
+      "kind": "tool",
+      "capability": "chapbook-press",
+      "summary": "Five relief-print presses for the Press picker: crosscut, burin lines, contour rules, stipple grain and relief block, with full line controls.",
+      "author": "Dither Studio",
+      "file": "chapbook-press.json"
+    },
+    {
+      "id": "glyph-foundry",
+      "name": "Glyph Foundry",
+      "version": "1.0.0",
+      "kind": "tool",
+      "capability": "glyph-foundry",
+      "summary": "Adds the Foundry character category to Type mode, with rune and illuminated sets and the full distribution, offset and palette controls.",
+      "author": "Dither Studio",
+      "file": "glyph-foundry.json"
     },
     {
       "id": "inspired-paradise",
@@ -157,7 +177,7 @@
       "name": "Medieval Palettes (Inspired)",
       "version": "1.0.0",
       "kind": "palette-pack",
-      "summary": "Five original illuminated vellum, ironclad and cathedral-glass ink sets inspired by Studio AAA's Medieval Palettes & Script Slayer.",
+      "summary": "Five original illuminated vellum, ironclad and cathedral-glass ink sets inspired by Studio AAA's Medieval Palettes & Glyph Foundry.",
       "author": "Dither Studio · inspired by Studio AAA",
       "homepage": "https://studioaaa.com/ye-olde-palettes/",
       "file": "inspired-medieval.json"

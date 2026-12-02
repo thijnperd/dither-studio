@@ -54,8 +54,8 @@
 
   /* ---- the panels really are the app's panels --------------------- */
 
-  check('the algorithm list is filled from the catalogue',
-    document.getElementById('algorithm').options.length === window.DitherLib.ALGORITHMS.length,
+  check('the algorithm list hides the five Chapbook presses until their plugin is installed',
+    document.getElementById('algorithm').options.length === window.DitherLib.ALGORITHMS.length - 5,
     document.getElementById('algorithm').options.length);
   check('the palette list matches the palette catalogue',
     document.getElementById('palette').options.length === window.DitherLib.PALETTES.length,
@@ -788,7 +788,15 @@
   const inkPack = pluginApi ? await pluginApi.install('ink-extractor', true) : null;
   check('the GitHub pull path installs the Ink Extractor', !!inkPack && inkPack.id === 'ink-extractor', inkPack && inkPack.id);
   const shapePack = pluginApi ? await pluginApi.install('shape-press', true) : null;
-  check('the GitHub pull path installs Shape Press', !!shapePack && shapePack.id === 'shape-press', shapePack && shapePack.id);
+  check('the GitHub pull path installs Glyphwright', !!shapePack && shapePack.id === 'shape-press', shapePack && shapePack.id);
+  const chapbookPack = pluginApi ? await pluginApi.install('chapbook-press', true) : null;
+  check('the GitHub pull path installs Chapbook Press', !!chapbookPack && chapbookPack.id === 'chapbook-press', chapbookPack && chapbookPack.id);
+  check('installing Chapbook Press adds its five algorithms to the picker',
+    document.getElementById('algorithm').options.length === window.DitherLib.ALGORITHMS.length &&
+      !!document.querySelector('#algorithm optgroup[label="Chapbook"]'),
+    document.getElementById('algorithm').options.length);
+  const foundryPack = pluginApi ? await pluginApi.install('glyph-foundry', true) : null;
+  check('the GitHub pull path installs Glyph Foundry', !!foundryPack && foundryPack.id === 'glyph-foundry', foundryPack && foundryPack.id);
   const presetBefore = DS.catalogues.PRESETS.length;
   const nikoPack = pluginApi ? await pluginApi.install('nikos-glitch', true) : null;
   const presetAfter = DS.catalogues.PRESETS.length;
@@ -798,18 +806,18 @@
     presetBefore + ' -> ' + presetAfter);
   const shapeNames = Array.prototype.slice.call(document.getElementById('effect-add').options)
     .map(function (option) { return option.textContent; });
-  check('installing Shape Press adds its effect to the picker',
-    shapeNames.indexOf('Shape Press') >= 0);
+  check('installing Glyphwright adds its effect to the picker',
+    shapeNames.indexOf('Glyphwright') >= 0);
   const shapeSorted = shapeNames.slice(1).slice().sort(function (a, b) { return a.localeCompare(b); });
-  check('Shape Press is in the alphabetical effect list',
-    shapeNames.indexOf('Shape Press') >= 0 &&
+  check('Glyphwright is in the alphabetical effect list',
+    shapeNames.indexOf('Glyphwright') >= 0 &&
       JSON.stringify(shapeNames.slice(1)) === JSON.stringify(shapeSorted));
 
   const beforeShape = window.__dither.canvasHash();
   window.__dither.addEffect('shapepress');
   await wait(180);
   const afterShape = window.__dither.canvasHash();
-  check('Shape Press draws a different proof', afterShape !== beforeShape, beforeShape + ' -> ' + afterShape);
+  check('Glyphwright draws a different proof', afterShape !== beforeShape, beforeShape + ' -> ' + afterShape);
   check('the shape effect carries its four modes',
     !!document.querySelector('#effect-list .stack-row[data-effect="shapepress"] .stack-mode'));
   window.__dither.removeEffect('shapepress');

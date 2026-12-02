@@ -27,6 +27,10 @@
   };
 
   let overlay = null;
+  let mapSvg = null;
+  let mapNodes = [];
+  let mapLine = null;
+  let dragging = -1;
   let nameInput = null;
   let harmonySelect = null;
   let list = null;
@@ -73,6 +77,142 @@
     return slots.map(function (slot) { return slot.rgb.slice(); });
   }
 
+  // ---- the ink map ----
+
+  // The reference turns palette building into a spatial act, so the dialog
+  // gets the same thing: one node per ink, hue across and lightness up. Nodes
+  // are draggable, keyboard-nudgeable and joined in palette order, which makes
+  // the ramp's shape visible before it ever reaches a proof.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const MAP_W = 320, MAP_H = 150, MAP_PAD = 12;
+
+  function mapPoint(rgb) {
+    const hsl = Core.rgbToHsl(rgb);
+    return {
+      hsl: hsl,
+      x: MAP_PAD + (hsl.h / 360) * (MAP_W - MAP_PAD * 2),
+      y: MAP_PAD + (1 - hsl.l) * (MAP_H - MAP_PAD * 2),
+    };
+  }
+
+  function syncRowColour(index) {
+    if (!list) return;
+    const row = list.children[index];
+    if (!row) return;
+    const slot = slots[index];
+    const colour = row.querySelector('.scheme-color');
+    const hexField = row.querySelector('.scheme-hex');
+    if (colour) colour.value = hex(slot.rgb);
+    if (hexField) hexField.value = hex(slot.rgb);
+    const node = mapNodes[index];
+    if (node) node.setAttribute('aria-label', 'Ink ' + (index + 1) + ': ' + hex(slot.rgb));
+  }
+
+  function updateMapGeometry() {
+    if (!mapSvg) return;
+    const points = [];
+    slots.forEach(function (slot, index) {
+      const point = mapPoint(slot.rgb);
+      points.push(point.x + ',' + point.y);
+      const node = mapNodes[index];
+      if (!node) return;
+      node.setAttribute('cx', String(point.x));
+      node.setAttribute('cy', String(point.y));
+      node.setAttribute('fill', hex(slot.rgb));
+      node.setAttribute('stroke', Core.relativeLuminance(slot.rgb) > 0.42 ? '#10141c' : '#f4f7ff');
+    });
+    if (mapLine) mapLine.setAttribute('points', points.join(' '));
+  }
+
+  function tuneSlot(index, hue, lightness) {
+    const hsl = Core.rgbToHsl(slots[index].rgb);
+    // A grey has no hue to keep: dragging one opens it up instead of leaving
+    // the gesture dead in the centre column.
+    const saturation = hsl.s < 0.1 ? 0.62 : hsl.s;
+    slots[index].rgb = Core.hslToRgb(hue, saturation, Math.max(0, Math.min(1, lightness)));
+    syncRowColour(index);
+    updateMapGeometry();
+    syncSafety();
+  }
+
+  function startMapDrag(event, index) {
+    if (event.button !== undefined && event.button !== 0) return;
+    event.preventDefault();
+    dragging = index;
+    if (mapNodes[index] && mapNodes[index].focus) mapNodes[index].focus();
+    const move = function (moveEvent) {
+      if (dragging !== index || !mapSvg) return;
+      const rect = mapSvg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = ((moveEvent.clientX - rect.left) / rect.width) * MAP_W;
+      const y = ((moveEvent.clientY - rect.top) / rect.height) * MAP_H;
+      const hue = ((x - MAP_PAD) / (MAP_W - MAP_PAD * 2)) * 360;
+      const lightness = 1 - (y - MAP_PAD) / (MAP_H - MAP_PAD * 2);
+      tuneSlot(index, hue, lightness);
+      setStatus('Ink ' + (index + 1) + ' · ' + hex(slots[index].rgb));
+    };
+    const up = function () {
+      window.removeEventListener('pointermove', move);
+      dragging = -1;
+      renderList();
+      setError('');
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up, { once: true });
+  }
+
+  function nudgeNode(event, index) {
+    const hsl = Core.rgbToHsl(slots[index].rgb);
+    const step = event.shiftKey ? 12 : 3;
+    let changed = true;
+    if (event.key === 'ArrowRight') hsl.h = (hsl.h + step) % 360;
+    else if (event.key === 'ArrowLeft') hsl.h = (hsl.h - step + 360) % 360;
+    else if (event.key === 'ArrowUp') hsl.l = Math.min(1, hsl.l + step / 100);
+    else if (event.key === 'ArrowDown') hsl.l = Math.max(0, hsl.l - step / 100);
+    else changed = false;
+    if (!changed) return;
+    event.preventDefault();
+    tuneSlot(index, hsl.h, hsl.l);
+    setStatus('Ink ' + (index + 1) + ' · ' + hex(slots[index].rgb));
+  }
+
+  function renderMap() {
+    if (!mapSvg) return;
+    mapSvg.textContent = '';
+    mapNodes = [];
+    mapLine = null;
+    for (let i = 1; i < 4; i++) {
+      const vx = MAP_PAD + ((MAP_W - MAP_PAD * 2) * i) / 4;
+      const vy = MAP_PAD + ((MAP_H - MAP_PAD * 2) * i) / 4;
+      const vline = document.createElementNS(SVG_NS, 'line');
+      vline.setAttribute('x1', String(vx)); vline.setAttribute('x2', String(vx));
+      vline.setAttribute('y1', String(MAP_PAD)); vline.setAttribute('y2', String(MAP_H - MAP_PAD));
+      vline.setAttribute('class', 'scheme-map-grid');
+      mapSvg.appendChild(vline);
+      const hline = document.createElementNS(SVG_NS, 'line');
+      hline.setAttribute('x1', String(MAP_PAD)); hline.setAttribute('x2', String(MAP_W - MAP_PAD));
+      hline.setAttribute('y1', String(vy)); hline.setAttribute('y2', String(vy));
+      hline.setAttribute('class', 'scheme-map-grid');
+      mapSvg.appendChild(hline);
+    }
+    mapLine = document.createElementNS(SVG_NS, 'polyline');
+    mapLine.setAttribute('class', 'scheme-map-line');
+    mapSvg.appendChild(mapLine);
+    slots.forEach(function (slot, index) {
+      const node = document.createElementNS(SVG_NS, 'circle');
+      node.setAttribute('r', '9');
+      node.setAttribute('class', 'scheme-node');
+      node.setAttribute('tabindex', '0');
+      node.setAttribute('role', 'button');
+      node.setAttribute('aria-label', 'Ink ' + (index + 1) + ': ' + hex(slot.rgb));
+      node.addEventListener('pointerdown', function (event) { startMapDrag(event, index); });
+      node.addEventListener('keydown', function (event) { nudgeNode(event, index); });
+      mapSvg.appendChild(node);
+      mapNodes.push(node);
+    });
+    updateMapGeometry();
+  }
+
   function renderList() {
     if (!list) return;
     list.textContent = '';
@@ -116,6 +256,7 @@
         slot.rgb = Core.hexToRgb(color.value);
         text.value = color.value;
         setError('');
+        updateMapGeometry();
         syncSafety();
       });
       text.addEventListener('change', function () {
@@ -129,6 +270,7 @@
         color.value = hex(slot.rgb);
         text.value = hex(slot.rgb);
         setError('');
+        updateMapGeometry();
         syncSafety();
       });
       lock.addEventListener('click', function () {
@@ -153,6 +295,7 @@
       list.appendChild(row);
     });
     syncCount();
+    renderMap();
   }
 
   function syncSafety() {
@@ -437,6 +580,7 @@
     safety = $('scheme-safety');
     meterFill = $('scheme-meter-fill');
     safetyText = $('scheme-safety-text');
+    mapSvg = $('scheme-map');
     if (!overlay || !nameInput || !harmonySelect || !list || !saveBtn) return false;
 
     Core.SCHEME_HARMONIES.forEach(function (id) {

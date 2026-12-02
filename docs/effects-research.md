@@ -1,4 +1,4 @@
-# Effects research — rays, Epsilon glow, riso, phosphor, guilloche and Shape Press
+# Effects research — rays, Epsilon glow, riso, phosphor, guilloche and Glyphwright
 
 Research notes for the declarative effect plugins (introduced in 0.6.1 and
 rebuilt/expanded in 0.7.1 with inspiration from Studio AAA's Dither Boy).
@@ -67,9 +67,9 @@ atmospheric light.
 (colour-true multi-octave glow), `Film halation` (warm scarlet-amber 35mm edge
 halation) and `CRT phosphor` (high-chroma bloom with horizontal RGB fringe).
 
-## Shape Press
+## Glyphwright
 
-**Source:** Inspired by Studio AAA's Dither Boy **Shape Shifter**.
+**Source:** Inspired by Studio AAA's Dither Boy **Glyphwright**.
 
 Each cell averages its source tone and draws a luminance-driven shape mask in
 six modes: `Barcode`, `Cross stitch` (luminance-scaled stitch weight),
@@ -126,7 +126,7 @@ phosphor scan traces over a dark ground.
 
 ## Neo glow
 
-**Source:** Inspired by Studio AAA's Dither Boy *Script Slayer* / glowing
+**Source:** Inspired by Studio AAA's Dither Boy *Glyph Foundry* / glowing
 terminal-glyph workflows.
 
 Maps local cell luminance onto compact 5×5 bitmap glyphs and overlays them with

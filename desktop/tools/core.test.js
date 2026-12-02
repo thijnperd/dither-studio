@@ -468,12 +468,12 @@ test('buildSelect falls back to the entry name, then to its id', function () {
 
 group('v1.0.0 plugins & layers');
 
-test('all 24 bundled plugin packages validate cleanly', function () {
+test('all 26 bundled plugin packages validate cleanly', function () {
   const fs = require('fs');
   const path = require('path');
   const dir = path.join(__dirname, '..', 'src', 'plugins');
   const cat = JSON.parse(fs.readFileSync(path.join(dir, 'catalogue.json'), 'utf8'));
-  assert(cat.plugins.length >= 24, 'expected >= 24 catalogue entries, got ' + cat.plugins.length);
+  assert(cat.plugins.length >= 26, 'expected >= 26 catalogue entries, got ' + cat.plugins.length);
   cat.plugins.forEach(function (entry) {
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, entry.file), 'utf8'));
     const valid = Core.validatePluginPackage(pkg);

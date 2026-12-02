@@ -319,7 +319,7 @@ test('every error-diffusion kernel is a proper normalised spread', function () {
 });
 
 test('every registered algorithm is reachable and keeps the canvas size', function () {
-  assert.strictEqual(D.ALGORITHMS.length, 47);
+  assert.strictEqual(D.ALGORITHMS.length, 52);
   const src = flat(20, 20, 100);
   D.ALGORITHMS.forEach(function (algo) {
     const res = D.process(src, { algorithm: algo.id, palette: 'bw', pixelSize: 2, seed: 9 });
@@ -892,7 +892,7 @@ test('the new inks carry the levels they promise', function () {
   assert.ok(palette('matrix').colors[1][1] > palette('matrix').colors[0][1], 'matrix green brightens green');
   assert.strictEqual(D.PALETTES.length, 30);
   assert.strictEqual(D.GLITCHES.length, 25);
-  assert.strictEqual(D.ALGORITHMS.length, 47);
+  assert.strictEqual(D.ALGORITHMS.length, 52);
 });
 
 // ---- 13. tone maps and alpha ----
@@ -1300,7 +1300,31 @@ test('the temporal variation effect moves with the frame and repeats exactly', f
   assert.deepStrictEqual(Array.from(a.data), Array.from(again.data), 'the same frame is reproducible');
 });
 
-test('Shape Press draws all six shape sets and responds to luminance in cross mode', function () {
+test('the five woodcut presses engrave a frame and honour their controls', function () {
+  const w = 64, h = 48;
+  const src = makeSource(w, h, function (x, y) { return [80 + x * 2, 40 + y * 4, 150]; });
+  const presses = D.ALGORITHMS.filter(function (a) { return a.kind === 'woodcut'; });
+  assert.strictEqual(presses.length, 5);
+  const base = { palette: 'bw', pixelSize: 1, threshold: 128, seed: 77 };
+  presses.forEach(function (algo) {
+    const out = D.process(src, Object.assign({}, base, { algorithm: algo.id }));
+    assert.ok(!sameBytes(Array.from(out.data), Array.from(src.data)), algo.id + ' changes the frame');
+    const again = D.process(src, Object.assign({}, base, { algorithm: algo.id }));
+    assert.deepStrictEqual(Array.from(out.data), Array.from(again.data), algo.id + ' is reproducible');
+  });
+  // Line spacing and angle move the comb; the block press reads its threshold.
+  const fine = D.process(src, Object.assign({}, base, { algorithm: 'woodcut-hatch', woodcut: { spacing: 2, angle: 0 } }));
+  const wide = D.process(src, Object.assign({}, base, { algorithm: 'woodcut-hatch', woodcut: { spacing: 12, angle: 0 } }));
+  assert.notDeepStrictEqual(Array.from(fine.data), Array.from(wide.data), 'line spacing changes the hatch');
+  const across = D.process(src, Object.assign({}, base, { algorithm: 'woodcut-hatch', woodcut: { spacing: 6, angle: 0 } }));
+  const diagonal = D.process(src, Object.assign({}, base, { algorithm: 'woodcut-hatch', woodcut: { spacing: 6, angle: 90 } }));
+  assert.notDeepStrictEqual(Array.from(across.data), Array.from(diagonal.data), 'line angle changes the hatch');
+  const dark = D.process(src, Object.assign({}, base, { algorithm: 'woodcut-block', woodcut: { threshold: 60 } }));
+  const bright = D.process(src, Object.assign({}, base, { algorithm: 'woodcut-block', woodcut: { threshold: 200 } }));
+  assert.notDeepStrictEqual(Array.from(dark.data), Array.from(bright.data), 'luminance threshold changes the plate');
+});
+
+test('Glyphwright draws all six shape sets and responds to luminance in cross mode', function () {
   const meta = D.GLITCHES.find(function (g) { return g.id === 'shapepress'; });
   assert.ok(meta && meta.plugin === 'shape-press');
   assert.strictEqual(meta.modes.length, 6);
@@ -1323,6 +1347,37 @@ test('Shape Press draws all six shape sets and responds to luminance in cross mo
     if (bright[i] > 100) brightOn++;
   }
   assert.ok(brightOn > darkOn, 'cross mode fills more pixels in bright cells than dark cells');
+});
+
+test('Glyphwright draws one glyph per cell and exposes its full parameter set', function () {
+  const meta = D.GLITCHES.find(function (g) { return g.id === 'shapepress'; });
+  assert.ok(meta && meta.options && meta.ranges && meta.choices);
+  assert.ok(D.SHAPES.length > 20, 'the shape shelf has a glyph for every reference family');
+  const w = 36, h = 36;
+  const src = makeSource(w, h, function (x, y) { return [60 + x * 5, 60 + y * 5, 140]; }).data;
+  const base = { id: 'shapepress', amount: 100, mode: 'bitmap' };
+  ['heart', 'star5', 'rounded', 'heart'].forEach(function (shape) {
+    const out = src.slice();
+    D.applyGlitchStack(out, w, h, [Object.assign({}, base, { options: { shape: shape, cell: 6 } })], 5, 0);
+    assert.ok(!sameBytes(out, src), shape + ' changes the frame');
+    for (let i = 0; i < out.length; i++) assert.ok(out[i] >= 0 && out[i] <= 255);
+  });
+  // The same shape at two sizes must not produce the same plate, and a repeat
+  // must be deterministic.
+  const big = src.slice();
+  const small = src.slice();
+  D.applyGlitchStack(big, w, h, [Object.assign({}, base, { options: { shape: 'heart', cell: 8, sizeStart: 100, sizeEnd: 100 } })], 9, 0);
+  D.applyGlitchStack(small, w, h, [Object.assign({}, base, { options: { shape: 'heart', cell: 8, sizeStart: 30, sizeEnd: 30 } })], 9, 0);
+  assert.ok(!sameBytes(big, small), 'shape size changes the plate');
+  const repeat = src.slice();
+  D.applyGlitchStack(repeat, w, h, [Object.assign({}, base, { options: { shape: 'heart', cell: 8, sizeStart: 100, sizeEnd: 100 } })], 9, 0);
+  assert.deepStrictEqual(Array.from(big), Array.from(repeat), 'a shape recipe is reproducible');
+  // Unknown packs are dropped rather than trusted.
+  const sanitised = D.mergeSettings({ glitches: [{ id: 'shapepress', amount: 100, options: { shape: 'not-a-shape', cell: 999, scatterPattern: 'bogus', extra: 1 } }] });
+  assert.strictEqual(sanitised.glitches[0].options.shape, 'auto');
+  assert.strictEqual(sanitised.glitches[0].options.cell, 24);
+  assert.strictEqual(sanitised.glitches[0].options.scatterPattern, 'none');
+  assert.strictEqual(sanitised.glitches[0].options.extra, undefined);
 });
 
 test('the eight effect plugins declare their capabilities and change the frame', function () {

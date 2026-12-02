@@ -2,10 +2,10 @@
   "schema": 1,
   "id": "color-scheme-maker",
   "name": "Color Scheme Maker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "tool",
   "capability": "color-scheme-maker",
-  "summary": "Draft a palette with lockable inks, harmony rules, tone and hue sorting, and generated names.",
+  "summary": "Draft a palette with lockable inks, harmony rules, tone and hue sorting, and the Ink Atlas hue/lightness map.",
   "author": "Dither Studio",
   "data": {
     "defaultCount": 6,

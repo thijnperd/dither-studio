@@ -993,3 +993,12 @@ input[type="color"]:focus-visible,
   .console-toggle:active { transform: none; }
   .rail-scroll { scroll-behavior: auto; }
 }
+
+/* Two colour fields side by side (Type ink and paper). */
+.inline-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.inline-pair .field { margin: 0; }

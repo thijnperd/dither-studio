@@ -425,7 +425,7 @@ fails the run and names itself.
 cd desktop
 npm test                                       # core, tour and updater: 67 checks, no window
 npm run smoke                                  # quick boot, chrome and a live proof
-npm run smoke:plugins                          # plugin store, Shape Press, the five effect tools, presets, palette packs, Ink Extractor, Color Scheme Maker
+npm run smoke:plugins                          # plugin store, Glyphwright, the five effect tools, presets, palette packs, Ink Extractor, Color Scheme Maker
 npm run smoke:animation                        # timeline, seed drift, WebM duration and still restore
 npm run smoke:menu                             # studio menu routes, counts and icons
 npm run smoke:help                             # shortcut editor, guide page, update row and Learn toggle
@@ -446,7 +446,7 @@ ready, then lets the harness print one JSON report and exit non-zero on any
 console error, page error, failed check or failed command — the page's own
 verdict is part of the run's, not a footnote beside it. `tools/smoke-quick.js`
 checks the boot surface and one live render; `tools/smoke-plugins.js` installs
-from the bundled package path and checks the Shape Press gate, a preset pack,
+from the bundled package path and checks the Glyphwright gate, a preset pack,
 the Ink Extractor, the manager's sections and disk sizes, and a generated Color
 Scheme Maker palette; `tools/smoke-animation.js` scrubs the timeline, checks a
 seed track on a fixed screen, records a real WebM and reads its patched

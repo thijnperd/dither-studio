@@ -121,7 +121,7 @@ web page:
   to its panel, or press `Ctrl+K` and type what you want. Every slider draws the
   part it has travelled in the accent colour.
 - **Find anything** — `Ctrl+K`, or the magnifier at the right of the panel tabs,
-  opens one field over the whole app: the stations, all 47 algorithms, the
+  opens one field over the whole app: the stations, all 52 algorithms once their plugins are installed, the
   palettes, tone maps, effects, recipes and the common verbs. ↑ ↓ move, Enter
   runs, Escape closes. It is the fastest way to an algorithm whose name you only
   half remember.
@@ -149,8 +149,9 @@ image; a new source starts a fresh timeline. A slider drag is one undo step.
 characters, the character ramp, and shortcuts to the Layers (`Ctrl+L`), Tone
 and Detail panels.
 
-**Press** — the heart of it: the full algorithm menu (all 47, including No
-dither passthrough, each with its `name` as written in the app), the full
+**Press** — the heart of it: the full algorithm menu (all 52, including No
+dither passthrough and the five Chapbook presses (Chapbook Press plugin), each with its `name` as
+written in the app), the full
 palette menu, previous/next for both (`Ctrl+↑↓`, `Ctrl+←→`), Serpentine Sweep,
 and the 25 built-in recipe presets (plus any installed preset packs). The item
 you are on is ticked, so the menu doubles as a readout of the current press.
@@ -158,7 +159,8 @@ you are on is ticked, so the menu doubles as a readout of the current press.
 **Effects** — add any effect from the stack catalogue; the stack is ordered and
 reorderable in the Effects panel, and Clear the Stack empties it.
 
-**View** — zoom in/out/fit, the update mode, Compare with the Source, Split
+**View** — zoom in/out/fit, the update mode, **Warm Studio Theme** (parchment,
+charcoal and terracotta, remembered per machine), Compare with the Source, Split
 Compare, whether the dock is shown at all, reload the window, developer tools,
 full screen.
 
@@ -318,10 +320,15 @@ Studio.
   changes keeps the same palette, even if the name changed), or delete it with a
   second confirmation. It is the Coolors/Lospec-shaped drafting table, built on
   the app's own palette store rather than a second format.
-- **Shape Press** (tool) adds one effect to the stack: barcode, cross-stitch,
-  halftone, bitmap, diamond or concentric-ring shapes. It is hidden from the
-  effect picker until the tool is installed; a recipe that names it still
-  renders through the engine.
+- **Glyphwright** (tool) adds one effect to the stack: a grid of 24 shapes —
+  squares, circles, diamonds, triangles, crosses, arrows, hearts, stars and
+  abstract glyphs — with **Start/End Size**, **Start/End Width**, **Scatter**,
+  **Scatter Pattern** (rows, diagonal, radial, noise), **Start Tone**, **Cell
+  Size**, **Shape Size**, **Size Scaling** and **Jitter**. **Import pack…** and
+  **Export pack…** share a shape set as JSON, and the six classic sets (barcode,
+  cross-stitch, halftone, bitmap, diamond, rings) remain the `auto` default. It
+  is hidden from the effect picker until the tool is installed; a recipe that
+  names it still renders through the engine.
 - **Crepuscular Rays** (tool) adds the *Crepuscular rays* effect: true outward
   volumetric radial light scattering from bright pixels and thin 1-bit dither
   lines, in four modes (**Euphoria**, **Prismatic**, **Source light** and

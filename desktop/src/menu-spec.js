@@ -135,6 +135,7 @@
             ],
           },
           { type: 'sep' },
+          { label: 'Warm Studio Theme', command: 'view-theme', check: 'studioTheme' },
           { label: 'Compare with the Source', command: 'view-compare', check: 'compare' },
           { label: 'Split Compare', command: 'view-split', check: 'split' },
           { label: 'Panels on the Right', command: 'view-dock', check: 'dock' },

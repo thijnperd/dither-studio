@@ -248,6 +248,7 @@
       algorithm: s.algorithm, palette: s.palette, toneMap: s.toneMap,
       preset: s.preset, quality: s.quality, alphaMode: s.alphaMode,
       textRamp: s.textRamp, serpentine: s.serpentine, textMode: s.textMode,
+      studioTheme: s.studioTheme,
       compare: s.compare, split: s.split, dock: !document.body.classList.contains('dock-hidden'),
       learnVisible: !(window.DitherTour && window.DitherTour.hidden && window.DitherTour.hidden()),
     };

@@ -3,7 +3,7 @@
 Dither Studio is a print shop for pixels that lives in a folder. You load an
 image or a video, choose a press and an ink set, grade and stack a few effects,
 and pull a proof — as pixels, as characters, as a PNG, or as a WebM recording.
-Forty-seven algorithms (including No dither passthrough), thirty built-in
+Fifty-two algorithms (including No dither passthrough), thirty built-in
 palettes, twenty-five built-in presets, twenty-five effects. No install, no
 build step, no uploads; the press works offline.
 
@@ -31,12 +31,12 @@ Every section, in order:
   - [Installed from the browser instead](#installed-from-the-browser-instead)
   - [Keeping it portable](#keeping-it-portable)
 - [2. The console, station by station](#2-the-console-station-by-station) — the rail, panel by panel
-- [3. The catalogue](#3-the-catalogue) — 46 algorithms, 30 palettes, 13 tone maps, 22 effects, 5 text ramps
-  - [Algorithms (46)](#algorithms-46)
+- [3. The catalogue](#3-the-catalogue) — 52 algorithms, 30 palettes, 13 tone maps, 25 effects, 8 text ramps
+  - [Algorithms (52)](#algorithms-52)
   - [Palettes (30)](#palettes-30)
   - [Tone maps (13)](#tone-maps-13)
-  - [Effects (22)](#effects-22)
-  - [Text ramps (5)](#text-ramps-5)
+  - [Effects (25)](#effects-25)
+  - [Text ramps (8)](#text-ramps-8)
 - [4. How a proof is made](#4-how-a-proof-is-made) — the pipeline, in order
 - [5. The three structure-aware looks](#5-the-three-structure-aware-looks) — Matrix Rain, Ice Dot Field, Smooth Diffusion
 - [6. Video mode](#6-video-mode) — a clip or the webcam through the press, and WebM recording
@@ -129,15 +129,15 @@ rail lights up as you scroll, so the strip doubles as a position readout.
 | Station | What is in it |
 |---|---|
 | **Source** | **Open image…**, the sample button — **Built-in source** in the launcher and desktop app, **Try a sample** in the web demo — which steps through the three built-in paintings and comes round again, and the drop/paste hint. Drag a file onto the stage, or press `Ctrl+V` to paste an image from anywhere. |
-| **Press** | **Algorithm** (46, in six groups) and **Palette** (30) with ◀ ▶ steppers to walk each list; the **swatch strip** showing the actual inks; **Pixel size** 1–16; **Threshold** (mono only, 0–255); **Strength** 0–200 %; **Serpentine sweep**; **Seed** with a dice button. |
+| **Press** | **Algorithm** (52 in the web builds, in seven groups; on desktop the five Chapbook presses arrive with their plugin) and **Palette** (30) with ◀ ▶ steppers to walk each list; the **swatch strip** showing the actual inks; **Pixel size** 1–16; **Threshold** (mono only, 0–255); **Strength** 0–200 %; **Serpentine sweep**; **Seed** with a dice button. |
 | **Tone** | Black point, white point, gamma, brightness, contrast, saturation and hue — applied before dithering, in linear light where it matters. The header note shows the current gamma (`ct 1.20`). |
 | **Ink** | Eleven **tone maps** that re-ink the finished dither (Halftone noir, Amber CRT, Thermal, Matrix green, Ice …), a **custom** entry that takes your own ink and paper colours, and the **Alpha** rule: flatten onto paper, dither the matte to hard edges, or keep a real PNG alpha channel. |
 | **Detail** | **Blur** (0–4), **Sharpen** (unsharp mask, 0–2) and a 3×3 **median denoise** toggle. |
-| **Effects** | **Add to the stack** — twenty-two effects in the desktop app (Shape Press, Crepuscular rays, Epsilon glow, Riso misprint, Phosphor mask and Guilloche plate arrive with their plugins; the web builds offer the other sixteen), added one at a time, each row with its amount, its mode where it has one, and ↑ ↓ ✕ to reorder or remove. Crepuscular rays and Guilloche plate also give you an Origin X/Y row and a crosshair Pick button to place the origin directly on the proof. Effects run top to bottom, after the dither. |
+| **Effects** | **Add to the stack** — twenty-five effects in the desktop app (Glyphwright, Crepuscular rays, Epsilon glow, Riso misprint, Phosphor mask and Guilloche plate arrive with their plugins; the web builds offer the other nineteen), added one at a time, each row with its amount, its mode where it has one, and ↑ ↓ ✕ to reorder or remove. Crepuscular rays and Guilloche plate also give you an Origin X/Y row and a crosshair Pick button to place the origin directly on the proof. Effects run top to bottom, after the dither. |
 | **Glow** | A blurred screen-blend pass after the effects: **Radius** 0–8 and **Intensity** 0–100, added in linear light. |
 | **Motion** | Video mode: **Webcam** / **Open video…**, then frame rate, temporal rule and **Record WebM**. The transport (Play/Pause and the frame readout) sits under the viewport. |
-| **Type** | **Print with characters**, the character **ramp**, the **cell** size in pixels (6–24), and **Export .txt**. |
-| **Presets** | Twenty-one recipes, and **Export JSON** / **Import JSON** for the current settings. |
+| **Type** | **Print with characters**, then **Distribution** (Classic, Dither or Contour), **Character category** and **set** (classic ASCII, shades, blocks, runes, illuminated script, symbols, hex, binary), **Inject characters**, **Character offset**, **Font style** (mono, serif, sans, typewriter), **Use palette**, **Transparent background**, **Ink** and **Background** colours, the **cell** size in pixels (4–40), **Export .txt** and **Export PNG**. |
+| **Presets** | Twenty-five recipes, and **Export JSON** / **Import JSON** for the current settings. |
 
 Above the canvas:
 
@@ -162,7 +162,7 @@ Under the canvas, the **update mode** decides how much work a slider drag does:
 
 ## 3. The catalogue
 
-### Algorithms (46)
+### Algorithms (52)
 
 | Group | Screens |
 |---|---|
@@ -172,6 +172,7 @@ Under the canvas, the **update mode** decides how much work a slider drag does:
 | **Structure-aware** (3) | Smooth diffusion · Rain streaks · Dot field |
 | **Mixing** (3) | Yliluoma mixing: 2 colours · quick · deep |
 | **Error diffusion** (14) | Floyd–Steinberg · Atkinson · Sierra · Sierra-lite · Sierra two-row · Jarvis–Judice–Ninke · Stucki · Burkes · Nakano · Fan · Shiau–Fan · Stevenson–Arce · Riemersma · Ostromoukhov |
+| **Chapbook** (5) *(plugin)* | Crosscut · Burin lines · Contour rules · Stipple grain · Relief block |
 
 The classic coefficient tables are used, and the press is honest about where they
 come from: Floyd–Steinberg 1976, Atkinson, Jarvis–Judice–Ninke, Stucki, Burkes,
@@ -186,7 +187,12 @@ and-cluster and blue noise for a smooth, film-like grain. Stochastic screens are
 the film-grain family. Error diffusion is the classic photographic dither, and
 serpentine sweeping removes its worming artifact. Mixing is the only colour family
 that can dither *between* inks instead of choosing one. Structure-aware screens
-are the ones that read the picture — next section.
+are the ones that read the picture — next section. Chapbook presses *(plugin)*
+are the printmaker's family: a seeded burin stroke is cut along the picture's own
+iso-luma contours, so hatching bends with a cheek or a hillside instead of
+sitting on top of it. They have their own **Chapbook** controls in the Press
+station — style, scale, threshold, spacing, weight, roughness, curvature and
+line angle — and a recipe reproduces exactly because every stroke is seeded.
 
 ### Palettes (30)
 
@@ -214,7 +220,7 @@ two inks even after an effect stack has run over it. Thirteen entries: eleven
 ready grades, **None**, and a **custom** entry that reads your own ink and paper
 pickers. This is where the Matrix-green and Ice-ink posters come from.
 
-### Effects (22)
+### Effects (25)
 
 | Effect | What it does |
 |---|---|
@@ -234,19 +240,23 @@ pickers. This is where the Matrix-green and Ice-ink posters come from.
 | Ripple | Concentric displacement from a seeded centre (rings, swirl or turbulence) |
 | Starfield | Seeded stars with optional streaks and glow |
 | Temporal variation | Frame-aware wave, drift or pulse for animations and video |
-| Shape Press *(plugin)* | Re-draws cells as barcode, cross-stitch, halftone, bitmap, diamond or concentric-ring shapes |
+| Glyphwright *(plugin)* | Re-draws every cell as one of 24 shapes — squares, circles, diamonds, triangles, crosses, arrows, hearts, stars and abstract glyphs — with start/end size, start/end width, tone, scatter and scatter pattern, cell and shape size, scaling and jitter. Shape packs import and export as JSON. The six classic sets remain as the `auto` default. |
 | Crepuscular rays *(plugin)* | Outward volumetric radial light shafts from bright pixels and thin lines (Euphoria, Prismatic, Source light, Solar) with a placeable origin |
 | Epsilon glow *(plugin)* | Thresholded two-octave retro bloom and chromatic halation (Euphoric aura, Classic bloom, Film halation, CRT phosphor) |
 | Riso misprint *(plugin)* | Subtractive rotated halftone overprints with registration slip (Duotone, Black ink, Teal & amber, Crimson & ink) |
 | Phosphor mask *(plugin)* | Scanlines, luminance-compensated RGB phosphor triad and highlight halation (Aperture grille, Shadow mask, Slot mask) |
 | Guilloche plate *(plugin)* | Security engraving rosettes, banknote wave ribbons or orbital rings around a placeable origin |
 
-### Text ramps (5)
+### Text ramps (8)
 
-ASCII (` .:-=+*#%@`), Blocks (` ░▒▓█`), Shades (` .·:;+=xX$@`), Hex
-(`0123456789ABCDEF`) and Binary (` .01`). Text mode prints the *proof*, not the
-photo: switch on a structure-aware screen or a halftone first, and the characters
-inherit that structure.
+Classic ASCII (` .:-=+*#%@`), Dense shades (` .·:;+=xX$@`), Blocks (` ░▒▓█`),
+two Glyph Foundry sets *(plugin)* (runes and illuminated), Symbols (` ·+×✦✧◈◆◉●`), Hex
+(`0123456789ABCDEF`) and Binary (` .01`), grouped as Classic, Block, Script,
+Symbol and Data. Text mode prints the *proof*, not the photo: switch on a
+structure-aware screen or a halftone first, and the characters inherit that
+structure. **Distribution** then decides how the set is applied — Classic picks
+one glyph by tone, Dither mixes glyphs through an ordered screen, and Contour
+packs dense glyphs onto edges.
 
 ---
 

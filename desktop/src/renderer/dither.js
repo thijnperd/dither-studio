@@ -791,6 +791,11 @@
     { id: 'smooth-diffusion', name: 'Smooth Diffusion', group: 'Structure-aware', kind: 'structure', mode: 'flow' },
     { id: 'rain', name: 'Rain Streaks', group: 'Structure-aware', kind: 'structure', mode: 'rain' },
     { id: 'dot-field', name: 'Dot Field (edge dots)', group: 'Structure-aware', kind: 'structure', mode: 'dots' },
+    { id: 'woodcut-cross', name: 'Chapbook: Crosscut', group: 'Chapbook', kind: 'woodcut', mode: 'cross', plugin: 'chapbook-press' },
+    { id: 'woodcut-hatch', name: 'Chapbook: Burin lines', group: 'Chapbook', kind: 'woodcut', mode: 'hatch', plugin: 'chapbook-press' },
+    { id: 'woodcut-contour', name: 'Chapbook: Contour rules', group: 'Chapbook', kind: 'woodcut', mode: 'contour', plugin: 'chapbook-press' },
+    { id: 'woodcut-stipple', name: 'Chapbook: Stipple grain', group: 'Chapbook', kind: 'woodcut', mode: 'stipple', plugin: 'chapbook-press' },
+    { id: 'woodcut-block', name: 'Chapbook: Relief block', group: 'Chapbook', kind: 'woodcut', mode: 'block', plugin: 'chapbook-press' },
     { id: 'yliluoma-2', name: 'Yliluoma mix: 2 colours', group: 'Mixing', kind: 'yliluoma', option: 2 },
     { id: 'yliluoma-greedy', name: 'Yliluoma mix: quick', group: 'Mixing', kind: 'yliluoma', option: 3 },
     { id: 'yliluoma-polished', name: 'Yliluoma mix: deep', group: 'Mixing', kind: 'yliluoma', option: 4 },
@@ -857,6 +862,7 @@
       case 'bluenoise': return blueNoiseValue(px, py, settings.seed, algo.size || 16);
       case 'clustered-noise': return valueNoise(px, py, settings.seed, algo.cell || 4);
       case 'structure': return screen[i];
+      case 'woodcut': return screen[i];
       case 'formula':
         if (algo.formula === 'ign') return ignValue(px, py);
         if (algo.formula === 'r2') return r2Value(px, py);
@@ -970,6 +976,125 @@
       }
     }
     return out;
+  }
+
+  // ---- woodcut screens ----
+
+  // Five engraving presses share one mask builder. Each returns a threshold
+  // screen (0..255): the dither stage prints ink where the picture is darker
+  // than the screen, so a stroke of 255 is always inked and a gap of 0 always
+  // stays paper. Angle sets the comb, Curve bends it along the picture's own
+  // iso-luma contours, Roughness breaks the strokes with value noise, Weight
+  // widens them and Spacing sets the pitch. Everything is seeded, so a recipe
+  // reproduces exactly.
+  function buildChapbook(data, w, h, algo, settings) {
+    const cfg = settings.woodcut || {};
+    const style = algo.mode || 'cross';
+    const scale = clampInt(Math.round(num(cfg.scale, 1)), 1, 8);
+    const spacing = clampInt(Math.round(num(cfg.spacing, 5)), 2, 14);
+    const weight = clampInt(Math.round(num(cfg.weight, 55)), 0, 100) / 100;
+    const rough = clampInt(Math.round(num(cfg.roughness, 32)), 0, 100) / 100;
+    const curve = clampInt(Math.round(num(cfg.curve, 62)), 0, 100) / 100;
+    const angle = (clampInt(Math.round(num(cfg.angle, 35)), 0, 180) * Math.PI) / 180;
+    const threshold = clampInt(Math.round(num(cfg.threshold, 128)), 0, 255);
+    const seed = settings.seed >>> 0;
+    const bias = (threshold - 128) / 255;
+    const n = w * h;
+    const lum = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      lum[i] = clamp01(luma(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]) / 255 + bias * 0.9);
+    }
+    const ink = new Float32Array(n);
+    const maxX = w - 1, maxY = h - 1;
+    const spacingPx = spacing * scale;
+    const baseHalf = weight * 0.5;
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      const up = (y > 0 ? y - 1 : 0) * w;
+      const down = (y < h - 1 ? y + 1 : h - 1) * w;
+      for (let x = 0; x < w; x++) {
+        const i = row + x;
+        const l = lum[i];
+        const dark = 1 - l;
+        // Contour tangent: perpendicular to the luminance gradient. The
+        // contour press leans on it fully; the others take it as a blend.
+        let a = angle;
+        const gx = (lum[row + (x < maxX ? x + 1 : maxX)] - lum[row + (x > 0 ? x - 1 : 0)]) * 255;
+        const gy = (lum[down + x] - lum[up + x]) * 255;
+        const mag = Math.sqrt(gx * gx + gy * gy);
+        if ((curve > 0.001 || style === 'contour') && mag > 0.5) {
+          const ta = Math.atan2(gx, -gy);
+          const bend = style === 'contour' ? Math.max(curve, 0.7) : curve;
+          a = Math.atan2(Math.sin(a) * (1 - bend) + Math.sin(ta) * bend,
+                         Math.cos(a) * (1 - bend) + Math.cos(ta) * bend);
+        }
+        let m = 0;
+        if (style === 'block') {
+          // A relief print: a few ink plates, cut along the edges, with a fine
+          // hatch in the mid-tones so the block reads as carved, not blurred.
+          const wobble = (valueNoise(x, y, seed, 3) / 255 - 0.5) * rough * 0.34;
+          const tone = clamp01(l + wobble);
+          const step = tone < 0.2 ? 1 : tone < 0.36 ? 0.82 : tone < 0.52 ? 0.55
+            : tone < 0.68 ? 0.28 : tone < 0.82 ? 0.1 : 0;
+          m = step * 255;
+          const edge = Math.min(1, mag / 36);
+          if (edge > 0.32) m = Math.max(m, 255 * Math.min(1, (edge - 0.32) * 2.2));
+          if (dark > 0.3 && dark < 0.8) {
+            const phase = (x * Math.cos(angle) + y * Math.sin(angle)) / Math.max(2, spacingPx);
+            const frac = Math.abs(phase - Math.round(phase));
+            if (frac < weight * 0.28) m = Math.max(m, 255 * 0.72);
+          }
+        } else if (style === 'stipple') {
+          // Clustered grain: a smooth field for the clumps, a hard hash for the
+          // grain, so the dots gather the way a burin stipple does.
+          const grain = valueNoise(x, y, seed ^ 0x51ed270b, Math.max(1, scale)) / 255;
+          const fine = hash32((x * 73856093) ^ (y * 19349663) ^ seed) / 4294967296;
+          const dot = grain * 0.72 + fine * 0.28;
+          const density = clamp01(dark * (0.55 + weight) * 1.35);
+          m = 255 * clamp01((density - dot) * 6.5);
+        } else {
+          const ca = Math.cos(a), sa = Math.sin(a);
+          let phase = (x * ca + y * sa) / spacingPx;
+          if (rough > 0) phase += (valueNoise(x * 1.7, y * 1.7, seed, 3) / 255 - 0.5) * rough * 1.9;
+          const frac = Math.abs(phase - Math.round(phase));
+          const half = clamp01(baseHalf * (0.35 + dark * 1.3));
+          if (half > 0 && frac < half) {
+            m = Math.max(m, 255 * (1 - (frac / half) * 0.35) * clamp01(0.16 + dark * 1.15));
+          }
+          // Cross hatch adds a second and a third family as the plate darkens.
+          if (style === 'cross' && dark > 0.3 && half > 0) {
+            const a2 = a + Math.PI / 2;
+            let p2 = (x * Math.cos(a2) + y * Math.sin(a2)) / spacingPx;
+            if (rough > 0) p2 += (valueNoise(x * 1.7 + 31, y * 1.7 + 17, seed ^ 0x9e3779b1, 3) / 255 - 0.5) * rough * 1.9;
+            const f2 = Math.abs(p2 - Math.round(p2));
+            if (f2 < half) {
+              m = Math.max(m, 255 * clamp01((dark - 0.3) * 2.4) * (1 - (f2 / half) * 0.35));
+            }
+          }
+          if (style === 'cross' && dark > 0.62 && half > 0) {
+            const a3 = a - Math.PI / 4;
+            const p3 = (x * Math.cos(a3) + y * Math.sin(a3)) / spacingPx;
+            const f3 = Math.abs(p3 - Math.round(p3));
+            if (f3 < half * 0.9) {
+              m = Math.max(m, 255 * clamp01((dark - 0.62) * 2.2) * 0.9);
+            }
+          }
+          if (style === 'contour') {
+            // Iso-luma bands: one line per level, drawn where the picture's own
+            // tone crosses it, so the plate reads as a contour map.
+            const levels = Math.max(3, Math.round(spacing * 1.6));
+            const f = l * levels;
+            const band = Math.abs(f - Math.round(f));
+            const width = 0.07 + weight * 0.16;
+            if (band < width) {
+              m = Math.max(m, 255 * clamp01((dark - 0.06) * 1.7) * (1 - (band / width) * 0.25));
+            }
+          }
+        }
+        ink[i] = m;
+      }
+    }
+    return ink;
   }
 
   // `strength` scales every mask away from mid-grey: at 0 the screen is a plain
@@ -1258,7 +1383,7 @@
     }
 
     if (kind === 'threshold' || kind === 'ordered' || kind === 'noise' || kind === 'bluenoise' ||
-        kind === 'clustered-noise' || kind === 'formula' || kind === 'structure') {
+        kind === 'clustered-noise' || kind === 'formula' || kind === 'structure' || kind === 'woodcut') {
       const mat = kind === 'ordered' ? matrixFor(algo.id) : null;
       const m = mat ? Math.round(Math.sqrt(mat.length)) : 0;
       for (let y = 0; y < h; y++) {
@@ -1521,6 +1646,45 @@
 
   // ---- glitch stack (post-dither, at chunk resolution) ----
 
+  // Glyphwright's glyph shelf. `auto` keeps the six historical Glyphwright
+  // sets; every other entry draws one crisp geometric glyph in its cell. The
+  // catalogue is data, so the picker, an exported pack and a direct API call
+  // all read the same list.
+  const SHAPES = [
+    { id: 'auto', name: 'Shape set (mode)', glyph: '▦' },
+    { id: 'square', name: 'Square', glyph: '■' },
+    { id: 'rounded', name: 'Rounded square', glyph: '▢' },
+    { id: 'circle', name: 'Circle', glyph: '●' },
+    { id: 'diamond', name: 'Diamond', glyph: '◆' },
+    { id: 'triangle', name: 'Triangle', glyph: '▲' },
+    { id: 'triangle-down', name: 'Triangle down', glyph: '▼' },
+    { id: 'cross', name: 'Cross', glyph: '✚' },
+    { id: 'x', name: 'Saltire', glyph: '✕' },
+    { id: 'star4', name: 'Star 4', glyph: '✦' },
+    { id: 'star5', name: 'Star 5', glyph: '★' },
+    { id: 'ring', name: 'Ring', glyph: '◎' },
+    { id: 'hex', name: 'Hexagon', glyph: '⬢' },
+    { id: 'pentagon', name: 'Pentagon', glyph: '⬟' },
+    { id: 'heart', name: 'Heart', glyph: '♥' },
+    { id: 'arrow', name: 'Arrow', glyph: '↑' },
+    { id: 'sparkle', name: 'Sparkle', glyph: '✧' },
+    { id: 'brick', name: 'Brick', glyph: '▬' },
+    { id: 'bar-h', name: 'Bar (horizontal)', glyph: '━' },
+    { id: 'bar-v', name: 'Bar (vertical)', glyph: '┃' },
+    { id: 'dots', name: 'Dot', glyph: '•' },
+    { id: 'flower', name: 'Flower', glyph: '✿' },
+    { id: 'cloud', name: 'Cloud', glyph: '☁' },
+    { id: 'eye', name: 'Eye', glyph: '◉' },
+  ];
+  const SHAPE_IDS = SHAPES.map(function (s) { return s.id; });
+  const SHAPE_SCATTERS = [
+    { id: 'none', name: 'Grid' },
+    { id: 'rows', name: 'Offset rows' },
+    { id: 'diagonal', name: 'Diagonal' },
+    { id: 'radial', name: 'Radial' },
+    { id: 'noise', name: 'Noise' },
+  ];
+
   const GLITCHES = [
     { id: 'aberration', name: 'Chromatic aberration', hint: 'splits the red and blue channels' },
     { id: 'blocks', name: 'JPEG blocks', hint: 'shifts and crushes 8×8 blocks' },
@@ -1557,7 +1721,7 @@
       modes: [{ id: 'wave', name: 'Wave' }, { id: 'drift', name: 'Drift' }, { id: 'pulse', name: 'Pulse' }],
     },
     {
-      id: 'shapepress', name: 'Shape Press', hint: 'draws the frame as editable shape sets (Shape Press plugin)',
+      id: 'shapepress', name: 'Glyphwright', hint: 'draws the frame as a shape set or one Glyphwright glyph (Glyphwright plugin)',
       plugin: 'shape-press',
       modes: [
         { id: 'barcode', name: 'Barcode' },
@@ -1567,6 +1731,22 @@
         { id: 'diamond', name: 'Diamond' },
         { id: 'rings', name: 'Rings' },
       ],
+      // Glyphwright parameters. `shape: auto` keeps the six sets above;
+      // choosing a glyph replaces them with one shape per cell.
+      options: {
+        shape: 'auto', cell: 6, sizeStart: 34, sizeEnd: 90,
+        widthStart: 100, widthEnd: 42, scatter: 0,
+        scatterPattern: 'none', tone: 50, jitter: 12, scaling: 100,
+      },
+      ranges: {
+        cell: [3, 24], sizeStart: [5, 100], sizeEnd: [5, 100],
+        widthStart: [5, 100], widthEnd: [5, 100], scatter: [0, 100],
+        tone: [0, 100], jitter: [0, 100], scaling: [20, 150],
+      },
+      choices: {
+        shape: SHAPE_IDS,
+        scatterPattern: SHAPE_SCATTERS.map(function (s) { return s.id; }),
+      },
     },
     {
       id: 'crepuscular', name: 'Crepuscular rays', hint: 'volumetric radial light shafts from bright pixels (Crepuscular Rays plugin)',
@@ -1659,7 +1839,7 @@
       if (amount <= 0) continue;
       const idx = GLITCH_SEED_INDEX.get(item.id) || 1;
       const rng = makeRng((((seed >>> 0) ^ hash32(s + 1)) ^ hash32(idx)) >>> 0);
-      GLITCH_FNS[item.id](rgba, w, h, amount, rng, item.mode, frame, item.origin);
+      GLITCH_FNS[item.id](rgba, w, h, amount, rng, item.mode, frame, item.origin, item.options);
     }
     return rgba;
   }
@@ -2045,11 +2225,10 @@
     }
   }
 
-  // Shape Press: one 4x4 cell becomes a small shape chosen by the cell's
-  // luminance. Inspired by Studio AAA's Shape Shifter — barcode, cross-stitch,
-  // halftone, bitmap, diamond and concentric rings — running post-dither so
-  // every algorithm, palette, animation and export routes through it.
-  function glitchShapePress(d, w, h, amount, rng, mode) {
+  // Glyphwright, the original six sets: one 4x4 cell (6x6 for rings) becomes a
+  // small shape chosen by the cell's luminance. Kept whole for existing recipes
+  // and for `shape: auto`; the Glyphwright below covers single glyphs.
+  function glitchShapePressLegacy(d, w, h, amount, rng, mode) {
     const src = d.slice();
     const cell = mode === 'rings' ? 6 : 4;
     const k = amount / 100;
@@ -2103,6 +2282,152 @@
               const rank = bayer4[dy & 3][dx & 3];
               on = lumaValue * 16 > rank;
             }
+            const p = (y * w + x) * 4;
+            const tr = on ? mr : darkR;
+            const tg = on ? mg : darkG;
+            const tb = on ? mb : darkB;
+            d[p] = clamp255(src[p] * (1 - k) + tr * k);
+            d[p + 1] = clamp255(src[p + 1] * (1 - k) + tg * k);
+            d[p + 2] = clamp255(src[p + 2] * (1 - k) + tb * k);
+          }
+        }
+      }
+    }
+  }
+
+  // One glyph test in a cell's own normalised space: u and v run -1..1, and
+  // `width` is the stroke half-width the width sliders ask for. Everything is
+  // analytic, so a shape stays crisp at any cell size.
+  function starRadiusAt(u, v, points, inner) {
+    const a = Math.atan2(v, u);
+    const seg = ((a / (Math.PI * 2)) * points * 2 + 0.5) % 1;
+    const tri = 1 - Math.abs(seg * 2 - 1);
+    return Math.hypot(u, v) <= inner + (1 - inner) * tri;
+  }
+
+  function insidePentagon(u, v) {
+    let inside = false;
+    for (let i = 0, j = 4; i < 5; j = i++) {
+      const ai = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+      const aj = -Math.PI / 2 + (j * Math.PI * 2) / 5;
+      const xi = Math.cos(ai), yi = Math.sin(ai);
+      const xj = Math.cos(aj), yj = Math.sin(aj);
+      if ((yi > v) !== (yj > v) && u < ((xj - xi) * (v - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  function shapeAt(shape, u, v, width) {
+    const ax = Math.abs(u), ay = Math.abs(v);
+    switch (shape) {
+      case 'square': return ax <= 1 && ay <= 1;
+      case 'rounded': return ax * ax * ax * ax + ay * ay * ay * ay <= 1;
+      case 'circle': return u * u + v * v <= 1;
+      case 'diamond': return ax + ay <= 1;
+      case 'triangle': return v >= -1 && v <= 1 && ax <= (v + 1) * 0.5;
+      case 'triangle-down': return v >= -1 && v <= 1 && ax <= (1 - v) * 0.5;
+      case 'cross': return ax <= width || ay <= width;
+      case 'x': return Math.abs(ax - ay) <= width * 1.4;
+      case 'star4': return starRadiusAt(u, v, 4, 0.3);
+      case 'star5': return starRadiusAt(u, v, 5, 0.42);
+      case 'ring': { const r = Math.hypot(u, v); return Math.abs(r - 0.72) <= 0.28; }
+      case 'hex': return ax * 0.866 + ay * 0.5 <= 0.95;
+      case 'pentagon': return insidePentagon(u, v);
+      case 'heart': {
+        const hx = u * 1.15, hy = -v * 1.15 + 0.05;
+        const q = hx * hx + hy * hy - 1;
+        return q * q * q - hx * hx * hy * hy * hy <= 0;
+      }
+      case 'arrow': return (v <= -0.1 && ax <= (1 + v) * 0.9) || (v > -0.25 && ax <= width * 0.7);
+      case 'sparkle': return ax <= width * 0.45 || ay <= width * 0.45 || ax + ay <= 0.42;
+      case 'brick': return ax <= 0.98 && ay <= 0.55;
+      case 'bar-h': return ay <= 0.3;
+      case 'bar-v': return ax <= 0.3;
+      case 'dots': return u * u + v * v <= 0.36;
+      case 'flower': {
+        const a = Math.atan2(v, u);
+        return Math.hypot(u, v) <= 0.5 + 0.5 * Math.abs(Math.cos(2.5 * a));
+      }
+      case 'cloud': return Math.hypot(u + 0.35, v - 0.05) <= 0.5
+        || Math.hypot(u - 0.3, v) <= 0.6 || Math.hypot(u, v - 0.2) <= 0.55;
+      case 'eye': return u * u + (v / 0.62) * (v / 0.62) <= 1 && u * u + v * v > 0.16;
+      default: return ax <= 1 && ay <= 1;
+    }
+  }
+
+  // Glyphwright: one glyph per cell, drawn from the catalogue above. The
+  // sliders map directly onto the reference controls — cell size, start and end
+  // size and width, size scaling, scatter and its pattern, start tone and
+  // jitter — so a shared pack of settings reproduces exactly.
+  function glitchShapePress(d, w, h, amount, rng, mode, frame, origin, options) {
+    const o = options || {};
+    const shape = SHAPE_IDS.indexOf(o.shape) >= 0 ? o.shape : 'auto';
+    if (shape === 'auto') {
+      glitchShapePressLegacy(d, w, h, amount, rng, mode);
+      return;
+    }
+    const src = d.slice();
+    const cell = clampInt(Math.round(num(o.cell, 6)), 3, 24);
+    const k = amount / 100;
+    const sizeStart = clampInt(Math.round(num(o.sizeStart, 34)), 5, 100) / 100;
+    const sizeEnd = clampInt(Math.round(num(o.sizeEnd, 90)), 5, 100) / 100;
+    const widthStart = clampInt(Math.round(num(o.widthStart, 100)), 5, 100) / 100;
+    const widthEnd = clampInt(Math.round(num(o.widthEnd, 42)), 5, 100) / 100;
+    const scatter = clampInt(Math.round(num(o.scatter, 0)), 0, 100) / 100;
+    const pattern = o.scatterPattern || 'none';
+    const tone = clampInt(Math.round(num(o.tone, 50)), 0, 100) / 100;
+    const jitter = clampInt(Math.round(num(o.jitter, 12)), 0, 100) / 100;
+    const scaling = clampInt(Math.round(num(o.scaling, 100)), 20, 150) / 100;
+    for (let by = 0; by < h; by += cell) {
+      const y1 = Math.min(h, by + cell);
+      for (let bx = 0; bx < w; bx += cell) {
+        const x1 = Math.min(w, bx + cell);
+        let r = 0, g = 0, b = 0, count = 0;
+        for (let y = by; y < y1; y++) {
+          for (let x = bx; x < x1; x++) {
+            const p = (y * w + x) * 4;
+            r += src[p]; g += src[p + 1]; b += src[p + 2]; count++;
+          }
+        }
+        const mr = r / count, mg = g / count, mb = b / count;
+        const lumaValue = luma(mr, mg, mb) / 255;
+        const dark = clamp01(1 - lumaValue + (tone - 0.5) * 0.7);
+        const bright = clamp01(1 - dark);
+        const size = (sizeStart + (sizeEnd - sizeStart) * bright) * scaling;
+        const width = clamp01(widthStart + (widthEnd - widthStart) * bright);
+        const half = Math.max(0.4, size * cell * 0.5);
+        const rot = (rng() - 0.5) * Math.PI * 0.6 * jitter;
+        const cos = Math.cos(rot), sin = Math.sin(rot);
+        const shake = 1 + (rng() - 0.5) * 0.35 * jitter;
+        // Scatter slides a cell's shape within a one-cell field. The patterns
+        // give it a grain (offset rows, a staircase, rays from the middle)
+        // rather than pure noise.
+        let ox = 0, oy = 0;
+        if (scatter > 0) {
+          const cx = bx / cell, cy = by / cell;
+          if (pattern === 'rows') ox = (cy % 2 ? 0.5 : -0.5);
+          else if (pattern === 'diagonal') ox = ((cx + cy) % 2 ? 0.5 : -0.5);
+          else if (pattern === 'radial') {
+            const dx = bx + cell * 0.5 - w * 0.5, dy = by + cell * 0.5 - h * 0.5;
+            const len = Math.hypot(dx, dy) || 1;
+            ox = (dx / len) * 0.8; oy = (dy / len) * 0.8;
+          } else {
+            ox = rng() * 2 - 1; oy = rng() * 2 - 1;
+          }
+          ox *= cell * 0.5 * scatter;
+          oy *= cell * 0.5 * scatter;
+        }
+        const cxp = bx + cell * 0.5 + ox;
+        const cyp = by + cell * 0.5 + oy;
+        const stroke = 0.1 + width * 0.32;
+        const darkR = mr * 0.055, darkG = mg * 0.055, darkB = mb * 0.055;
+        for (let y = by; y < y1; y++) {
+          for (let x = bx; x < x1; x++) {
+            const px = (x + 0.5 - cxp) / (half * shake);
+            const py = (y + 0.5 - cyp) / (half * shake);
+            const u = px * cos + py * sin;
+            const v = -px * sin + py * cos;
+            const on = half * shake >= 0.5 && shapeAt(shape, u, v, stroke);
             const p = (y * w + x) * 4;
             const tr = on ? mr : darkR;
             const tg = on ? mg : darkG;
@@ -2828,7 +3153,7 @@
     }
   }
 
-  // Neo glow: inspired by Studio AAA's Dither Boy Neo Glow & Script Slayer
+  // Neo glow: inspired by Studio AAA's Dither Boy Neo Glow & Glyph Foundry
   // workflows. Renders luminous 5x5 bitmap ASCII or medieval rune glyphs over
   // bright cells with a soft linear-light phosphor halo so the subject emerges
   // from glowing characters.
@@ -3076,6 +3401,7 @@
     ditherStrength: 100,
     serpentine: false,
     screen: { smooth: 3, flow: 60, streak: 0 },
+    woodcut: { scale: 1, threshold: 128, spacing: 5, weight: 55, roughness: 32, curve: 62, angle: 35 },
     screenShift: 0,
     frameIndex: 0,
     alphaMode: 'matte',
@@ -3109,6 +3435,15 @@
         flow: clampInt(Math.round(num((s.screen || {}).flow, DEFAULT_SETTINGS.screen.flow)), 0, 100),
         streak: clampInt(Math.round(num((s.screen || {}).streak, DEFAULT_SETTINGS.screen.streak)), 0, 100),
       },
+      woodcut: {
+        scale: clampInt(Math.round(num((s.woodcut || {}).scale, DEFAULT_SETTINGS.woodcut.scale)), 1, 8),
+        threshold: clampInt(Math.round(num((s.woodcut || {}).threshold, DEFAULT_SETTINGS.woodcut.threshold)), 0, 255),
+        spacing: clampInt(Math.round(num((s.woodcut || {}).spacing, DEFAULT_SETTINGS.woodcut.spacing)), 2, 14),
+        weight: clampInt(Math.round(num((s.woodcut || {}).weight, DEFAULT_SETTINGS.woodcut.weight)), 0, 100),
+        roughness: clampInt(Math.round(num((s.woodcut || {}).roughness, DEFAULT_SETTINGS.woodcut.roughness)), 0, 100),
+        curve: clampInt(Math.round(num((s.woodcut || {}).curve, DEFAULT_SETTINGS.woodcut.curve)), 0, 100),
+        angle: clampInt(Math.round(num((s.woodcut || {}).angle, DEFAULT_SETTINGS.woodcut.angle)), 0, 180),
+      },
       // Runtime only: video playback slides tile screens frame by frame.
       screenShift: clampInt(Math.round(num(s.screenShift, 0)), 0, 1000000),
       // Runtime only: animation and video drive frame-aware effects.
@@ -3136,6 +3471,8 @@
         const modes = meta.modes;
         const mode = modes && modes.some(function (m) { return m.id === g.mode; }) ? g.mode : (modes ? modes[0].id : undefined);
         const out = { id: g.id, amount: clampInt(Math.round(g.amount), 0, 100), mode: mode };
+        const options = sanitiseEffectOptions(meta, g.options);
+        if (options) out.options = options;
         if (meta.origin) {
           const point = g.origin && typeof g.origin === 'object' ? g.origin : {};
           out.origin = {
@@ -3151,6 +3488,32 @@
 
   function num(v, fallback) {
     return typeof v === 'number' && isFinite(v) ? v : fallback;
+  }
+
+  // An effect that declares `options` gets its whole parameter set rebuilt from
+  // the catalogue defaults here: unknown keys are dropped, numbers are clamped
+  // to the declared range, choices must be one of the declared ids. A preset
+  // written by an older build therefore keeps loading.
+  function sanitiseEffectOptions(meta, raw) {
+    if (!meta.options) return undefined;
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const ranges = meta.ranges || {};
+    const choices = meta.choices || {};
+    const out = {};
+    Object.keys(meta.options).forEach(function (key) {
+      const fallback = meta.options[key];
+      const allowed = choices[key];
+      if (allowed) {
+        out[key] = allowed.indexOf(src[key]) >= 0 ? src[key] : fallback;
+      } else if (typeof fallback === 'number') {
+        const range = ranges[key] || [fallback, fallback];
+        const value = Number(src[key]);
+        out[key] = clampInt(Math.round(isFinite(value) ? value : fallback), range[0], range[1]);
+      } else {
+        out[key] = typeof src[key] === 'string' ? src[key] : fallback;
+      }
+    });
+    return out;
   }
 
   // --- video: the temporal rules ---
@@ -3207,7 +3570,7 @@
   ];
   const ANIMATION_PROPERTY_BY_ID = new Map(ANIMATION_PROPERTIES.map(function (p) { return [p.id, p]; }));
   const ANIMATION_EASE_IDS = ANIMATION_EASES.map(function (e) { return e.id; });
-  const SEEDED_KINDS = { noise: true, bluenoise: true, 'clustered-noise': true, structure: true };
+  const SEEDED_KINDS = { noise: true, bluenoise: true, 'clustered-noise': true, structure: true, woodcut: true };
 
   // How a seed reaches this press: directly through the noise, through the
   // screen's own shift on a fixed tiled screen, or not at all. The timeline
@@ -3328,7 +3691,8 @@
     const rng = makeRng(settings.seed);
     // Structure-aware screens read the image, so they are built once, here, at
     // the chunk resolution the dither itself runs at.
-    const screen = algo.kind === 'structure' ? buildScreen(data, dw, dh, algo, settings) : null;
+    const screen = algo.kind === 'structure' ? buildScreen(data, dw, dh, algo, settings)
+      : algo.kind === 'woodcut' ? buildChapbook(data, dw, dh, algo, settings) : null;
     let rgb;
     if (algo.kind === 'none') {
       rgb = new Uint8ClampedArray(dw * dh * 3);
@@ -3420,6 +3784,8 @@
     ALGORITHMS: ALGORITHMS,
     PALETTES: PALETTES,
     GLITCHES: GLITCHES,
+    SHAPES: SHAPES,
+    SHAPE_SCATTERS: SHAPE_SCATTERS,
     KERNELS: KERNELS,
     TONE_MAPS: TONE_MAPS,
     ALPHA_MODES: ALPHA_MODES,
@@ -3428,6 +3794,7 @@
     bayerRanks: bayerRanks,
     matrixFor: matrixFor,
     buildScreen: buildScreen,
+    buildChapbook: buildChapbook,
     clusteredDotRanks: clusteredDotRanks,
     spiralRanks: spiralRanks,
     lineRanks: lineRanks,

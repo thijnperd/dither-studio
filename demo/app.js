@@ -19,7 +19,7 @@
   'use strict';
 
   const D = window.DitherLib;
-  // The demo has no plugin manager, so plugin-owned effects (Shape Press) are
+  // The demo has no plugin manager, so plugin-owned effects (Glyphwright) are
   // not part of its stack. The engine still knows how to draw them; the demo
   // simply does not offer what it cannot install.
   const EFFECTS = D.GLITCHES.filter(function (g) { return !g.plugin; });
@@ -57,14 +57,29 @@
     smooth: $('smooth'), smoothValue: $('smooth-value'), smoothRow: $('smooth-row'),
     flow: $('flow'), flowValue: $('flow-value'), flowRow: $('flow-row'),
     streak: $('streak'), streakValue: $('streak-value'), streakRow: $('streak-row'),
+    woodcutScale: $('woodcut-scale'), woodcutScaleValue: $('woodcut-scale-value'), woodcutScaleRow: $('woodcut-scale-row'),
+    woodcutThreshold: $('woodcut-threshold'), woodcutThresholdValue: $('woodcut-threshold-value'), woodcutThresholdRow: $('woodcut-threshold-row'),
+    woodcutSpacing: $('woodcut-spacing'), woodcutSpacingValue: $('woodcut-spacing-value'), woodcutSpacingRow: $('woodcut-spacing-row'),
+    woodcutWeight: $('woodcut-weight'), woodcutWeightValue: $('woodcut-weight-value'), woodcutWeightRow: $('woodcut-weight-row'),
+    woodcutRoughness: $('woodcut-roughness'), woodcutRoughnessValue: $('woodcut-roughness-value'), woodcutRoughnessRow: $('woodcut-roughness-row'),
+    woodcutCurve: $('woodcut-curve'), woodcutCurveValue: $('woodcut-curve-value'), woodcutCurveRow: $('woodcut-curve-row'),
+    woodcutAngle: $('woodcut-angle'), woodcutAngleValue: $('woodcut-angle-value'), woodcutAngleRow: $('woodcut-angle-row'),
     black: $('black'), blackValue: $('black-value'),
     white: $('white'), whiteValue: $('white-value'),
     gamma: $('gamma'), gammaValue: $('gamma-value'),
     toneMap: $('tone-map'), toneInk: $('tone-ink'), tonePaper: $('tone-paper'), inkCustom: $('ink-custom'),
     alphaMode: $('alpha-mode'),
-    textMode: $('text-mode'), textCharset: $('text-charset'), textCharsetRow: $('text-charset-row'),
+    textMode: $('text-mode'), textCategory: $('text-category'), textCategoryRow: $('text-category-row'),
+    textCharset: $('text-charset'), textCharsetRow: $('text-charset-row'),
     textSize: $('text-size'), textSizeValue: $('text-size-value'), textSizeRow: $('text-size-row'),
-    textExportRow: $('text-export-row'), exportTxt: $('export-txt'),
+    textDistribution: $('text-distribution'), textDistributionRow: $('text-distribution-row'),
+    textOffset: $('text-offset'), textOffsetValue: $('text-offset-value'), textOffsetRow: $('text-offset-row'),
+    textInject: $('text-inject'), textInjectRow: $('text-inject-row'),
+    textFont: $('text-font'), textFontRow: $('text-font-row'),
+    textUsePalette: $('text-use-palette'), textPaletteRow: $('text-palette-row'),
+    textTransparent: $('text-transparent'), textTransparentRow: $('text-transparent-row'),
+    textInk: $('text-ink'), textBg: $('text-bg'), textColoursRow: $('text-colours-row'),
+    textExportRow: $('text-export-row'), exportTxt: $('export-txt'), exportTextPng: $('export-text-png'),
     random: $('random'), copy: $('copy'),
     brightness: $('brightness'), brightnessValue: $('brightness-value'),
     contrast: $('contrast'), contrastValue: $('contrast-value'),
@@ -148,18 +163,32 @@
     glitches.mode[g.id] = g.modes ? g.modes[0].id : undefined;
   });
 
-  // Character ramps for text mode, darkest first. Kept here rather than in
-  // the core: the core prints pixels, the shell picks the type.
+  // Character sets for text mode, darkest first. The non-Latin sets are the
+  // Glyph Foundry family: the ramp is the ink, and choosing one changes the
+  // voice of the proof without touching the dither.
   const TEXT_RAMPS = [
-    { id: 'ascii', name: 'ASCII  ·  .:-=+*#%@', chars: ' .:-=+*#%@' },
-    { id: 'blocks', name: 'Blocks · ░▒▓█', chars: ' ░▒▓█' },
-    { id: 'shades', name: 'Shades · .·:;+=xX$@', chars: ' .·:;+=xX$@' },
-    { id: 'hex', name: 'Hex · 0123456789ABCDEF', chars: '0123456789ABCDEF' },
-    { id: 'binary', name: 'Binary · .01', chars: ' .01' },
+    { id: 'ascii', name: 'Classic ASCII · .:-=+*#%@', category: 'Classic', chars: ' .:-=+*#%@' },
+    { id: 'shades', name: 'Dense shades · .·:;+=xX$@', category: 'Classic', chars: ' .·:;+=xX$@' },
+    { id: 'blocks', name: 'Blocks · ░▒▓█', category: 'Block', chars: ' ░▒▓█' },
+    { id: 'script', name: 'Glyph Foundry · runes', category: 'Foundry', plugin: 'glyph-foundry', chars: ' ᛫᛬ᚦᚱᚲᚷᚹᚺᚾᛁᛃᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ' },
+    { id: 'script-dense', name: 'Glyph Foundry · illuminated', category: 'Foundry', plugin: 'glyph-foundry', chars: ' .,;:†‡✠☩⸸ᛟᛞᛗᚨᚱᚦ' },
+    { id: 'symbols', name: 'Symbols · ·+×✦✧◈◆◉●', category: 'Symbol', chars: ' ·+×✦✧◈◆◉●' },
+    { id: 'hex', name: 'Hex · 0123456789ABCDEF', category: 'Data', chars: '0123456789ABCDEF' },
+    { id: 'binary', name: 'Binary · .01', category: 'Data', chars: ' .01' },
   ];
   const TEXT_CELL_CAP = 30000;   // fillText calls per frame; above this, text mode is off
-
-  const text = { on: false, ramp: 'ascii', size: 10 };
+  const TEXT_FONTS = {
+    mono: '"SF Mono", "Cascadia Code", Consolas, "JetBrains Mono", Menlo, monospace',
+    serif: 'Georgia, "Times New Roman", "Songti SC", serif',
+    sans: '"Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif',
+    typewriter: '"Courier New", Courier, monospace',
+  };
+  const TEXT_DEFAULTS = {
+    on: false, category: 'all', ramp: 'ascii', size: 10, distribution: 'classic', offset: 0,
+    inject: '', font: 'mono', usePalette: false, transparent: false,
+    ink: '#e8eaf0', bg: '#0b0c10',
+  };
+  const text = Object.assign({}, TEXT_DEFAULTS);
 
   // slider <-> settings bindings, also used to write settings back into the UI
   const plain = function (v) { return String(v); };
@@ -171,6 +200,13 @@
     { input: el.smooth, label: el.smoothValue, path: 'screen.smooth', fmt: plain },
     { input: el.flow, label: el.flowValue, path: 'screen.flow', fmt: plain },
     { input: el.streak, label: el.streakValue, path: 'screen.streak', fmt: plain },
+    { input: el.woodcutScale, label: el.woodcutScaleValue, path: 'woodcut.scale', fmt: plain },
+    { input: el.woodcutThreshold, label: el.woodcutThresholdValue, path: 'woodcut.threshold', fmt: plain },
+    { input: el.woodcutSpacing, label: el.woodcutSpacingValue, path: 'woodcut.spacing', fmt: plain },
+    { input: el.woodcutWeight, label: el.woodcutWeightValue, path: 'woodcut.weight', fmt: plain },
+    { input: el.woodcutRoughness, label: el.woodcutRoughnessValue, path: 'woodcut.roughness', fmt: plain },
+    { input: el.woodcutCurve, label: el.woodcutCurveValue, path: 'woodcut.curve', fmt: plain },
+    { input: el.woodcutAngle, label: el.woodcutAngleValue, path: 'woodcut.angle', fmt: function (v) { return v + '°'; } },
     { input: el.black, label: el.blackValue, path: 'adjustments.black', fmt: plain },
     { input: el.white, label: el.whiteValue, path: 'adjustments.white', fmt: plain },
     { input: el.gamma, label: el.gammaValue, path: 'adjustments.gamma', fmt: fixed2 },
@@ -241,20 +277,43 @@
 
   function syncTextUI() {
     el.textMode.checked = text.on;
+    el.textCategory.value = text.category;
     el.textCharset.value = text.ramp;
+    const chars = textChars();
     el.textSize.value = String(text.size);
     el.textSizeValue.textContent = String(text.size);
-    el.textCharsetRow.hidden = !text.on;
-    el.textSizeRow.hidden = !text.on;
-    el.textExportRow.hidden = !text.on;
+    el.textDistribution.value = text.distribution;
+    el.textOffset.max = String(Math.max(0, chars.length - 1));
+    el.textOffset.value = String(Math.min(text.offset, Math.max(0, chars.length - 1)));
+    el.textOffsetValue.textContent = String(text.offset);
+    el.textInject.value = text.inject;
+    el.textFont.value = text.font;
+    el.textUsePalette.checked = !!text.usePalette;
+    el.textTransparent.checked = !!text.transparent;
+    el.textInk.value = text.ink;
+    el.textBg.value = text.bg;
+    [el.textCategoryRow, el.textCharsetRow, el.textDistributionRow, el.textSizeRow, el.textOffsetRow,
+      el.textInjectRow, el.textFontRow, el.textPaletteRow, el.textTransparentRow,
+      el.textColoursRow, el.textExportRow].forEach(function (row) {
+      if (row) row.hidden = !text.on;
+    });
   }
 
-  // The screen sliders only mean something to the structure-aware screens.
+  // The screen sliders only mean something to the screens that read them.
   function syncScreenRows() {
-    const structure = algorithmById(state.settings.algorithm).kind === 'structure';
+    const kind = algorithmById(state.settings.algorithm).kind;
+    const structure = kind === 'structure';
+    const woodcut = kind === 'woodcut';
     el.smoothRow.hidden = !structure;
     el.flowRow.hidden = !structure;
     el.streakRow.hidden = !structure;
+    el.woodcutScaleRow.hidden = !woodcut;
+    el.woodcutThresholdRow.hidden = !woodcut;
+    el.woodcutSpacingRow.hidden = !woodcut;
+    el.woodcutWeightRow.hidden = !woodcut;
+    el.woodcutRoughnessRow.hidden = !woodcut;
+    el.woodcutCurveRow.hidden = !woodcut;
+    el.woodcutAngleRow.hidden = !woodcut;
   }
 
   function syncUI() {
@@ -596,12 +655,25 @@
   }
 
   function buildTextSelect() {
-    TEXT_RAMPS.forEach(function (ramp) {
+    const all = text.category === 'all';
+    const list = all ? TEXT_RAMPS : TEXT_RAMPS.filter(function (ramp) { return ramp.category === text.category; });
+    if (!list.some(function (ramp) { return ramp.id === text.ramp; })) text.ramp = list[0].id;
+    el.textCharset.textContent = '';
+    let group = null;
+    let category = '';
+    list.forEach(function (ramp) {
+      if (all && ramp.category !== category) {
+        category = ramp.category;
+        group = document.createElement('optgroup');
+        group.label = category;
+        el.textCharset.appendChild(group);
+      }
       const option = document.createElement('option');
       option.value = ramp.id;
       option.textContent = ramp.name;
-      el.textCharset.appendChild(option);
+      (group || el.textCharset).appendChild(option);
     });
+    el.textCharset.value = text.ramp;
   }
 
   // The effects stack: only what is switched on is on screen, added through
@@ -963,7 +1035,7 @@
           + '<a href="https://github.com/thijnperd/dither-studio/releases/latest">Get the desktop app →</a>'
         : '<b>The demo has six recipes, no plugins and no custom palette import.</b> '
           + 'The desktop app adds all ' + PRESETS.length + ' recipes, plugin packs, the Ink Extractor, '
-          + 'Shape Press and the animation timeline. '
+          + 'Glyphwright and the animation timeline. '
           + '<a href="https://github.com/thijnperd/dither-studio/releases/latest">Get the app →</a>';
     }
   }
@@ -1026,88 +1098,121 @@
     return (found || TEXT_RAMPS[0]).chars;
   }
 
+  // The ramp plus whatever the inject field added. Array.from splits surrogate
+  // pairs, so a rune or a symbol stays one cell instead of two.
+  function textChars() {
+    const extra = String(text.inject || '').replace(/\s+/g, '');
+    return Array.from(rampFor(text.ramp) + extra);
+  }
+
   function textCellSize(res) {
     const scale = res.width / Math.max(1, state.source.width);
     return Math.max(3, Math.round(text.size * scale));
   }
 
-  // The character grid: one character per cell, picked by the mean luminance
-  // of the *dithered* cell, so the dither texture still shows through in
-  // which character is chosen.
+  function textFontStack() {
+    return TEXT_FONTS[text.font] || TEXT_FONTS.mono;
+  }
+
+  // The character grid: one glyph per cell, chosen from the dithered proof. All
+  // three distributions share the grid and the palette read: classic maps the
+  // cell's tone, dither mixes two neighbouring glyphs through a Bayer rank, and
+  // contour pushes the picture's edges toward the dense end of the ramp.
   function textGrid(res) {
     const cell = textCellSize(res);
     const cols = Math.max(1, Math.ceil(res.width / cell));
     const rows = Math.max(1, Math.ceil(res.height / cell));
-    const chars = rampFor(text.ramp);
+    const base = textChars();
+    const n = base.length;
+    const offset = ((text.offset % n) + n) % n;
+    const chars = base.slice(offset).concat(base.slice(0, offset));
     const lumas = new Float32Array(cols * rows);
+    const colors = new Uint8ClampedArray(cols * rows * 3);
     let min = Infinity, max = -Infinity;
     for (let cy = 0; cy < rows; cy++) {
       const y0 = cy * cell, y1 = Math.min(res.height, y0 + cell);
       for (let cx = 0; cx < cols; cx++) {
         const x0 = cx * cell, x1 = Math.min(res.width, x0 + cell);
-        let sum = 0, count = 0;
+        let sum = 0, sr = 0, sg = 0, sb = 0, count = 0;
         for (let y = y0; y < y1; y++) {
           for (let x = x0; x < x1; x++) {
             const i = (y * res.width + x) * 4;
             sum += 0.2126 * res.data[i] + 0.7152 * res.data[i + 1] + 0.0722 * res.data[i + 2];
+            sr += res.data[i]; sg += res.data[i + 1]; sb += res.data[i + 2];
             count++;
           }
         }
+        const i = cy * cols + cx;
         const luma = count ? sum / count : 0;
-        lumas[cy * cols + cx] = luma;
+        lumas[i] = luma;
+        colors[i * 3] = count ? Math.round(sr / count) : 0;
+        colors[i * 3 + 1] = count ? Math.round(sg / count) : 0;
+        colors[i * 3 + 2] = count ? Math.round(sb / count) : 0;
         if (luma < min) min = luma;
         if (luma > max) max = luma;
       }
     }
-    // Stretch the ramp over the proof's own luminance range: a dark proof (a
-    // night scene, or any dark palette) would otherwise print as a field of
-    // blanks and commas. The tone controls remain the way to change contrast.
+    const edges = new Float32Array(cols * rows);
+    let edgeMax = 1;
+    if (text.distribution === 'contour') {
+      for (let cy = 0; cy < rows; cy++) {
+        const up = (cy > 0 ? cy - 1 : 0) * cols;
+        const down = (cy < rows - 1 ? cy + 1 : rows - 1) * cols;
+        for (let cx = 0; cx < cols; cx++) {
+          const gx = lumas[cy * cols + (cx < cols - 1 ? cx + 1 : cols - 1)] - lumas[cy * cols + (cx > 0 ? cx - 1 : 0)];
+          const gy = lumas[down + cx] - lumas[up + cx];
+          const mag = Math.sqrt(gx * gx + gy * gy);
+          edges[cy * cols + cx] = mag;
+          if (mag > edgeMax) edgeMax = mag;
+        }
+      }
+    }
     const span = max - min;
+    const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
     const lines = [];
     for (let cy = 0; cy < rows; cy++) {
       let line = '';
       for (let cx = 0; cx < cols; cx++) {
-        const t = span > 1 ? (lumas[cy * cols + cx] - min) / span : 0.5;
-        line += chars[Math.min(chars.length - 1, Math.max(0, Math.round(t * (chars.length - 1))))];
+        const i = cy * cols + cx;
+        let t = span > 1 ? (lumas[i] - min) / span : 0.5;
+        if (text.distribution === 'dither' && n > 1) {
+          t += (bayer[cy & 3][cx & 3] / 16 - 0.5) * 1.15 / (n - 1);
+        } else if (text.distribution === 'contour') {
+          t = t * 0.55 + (edges[i] / edgeMax) * 0.75;
+        }
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        line += chars[Math.min(n - 1, Math.max(0, Math.round(t * (n - 1))))];
       }
       lines.push(line);
     }
-    return { cell: cell, cols: cols, rows: rows, lines: lines };
-  }
-
-  // The ink and paper for the type: the tone map's own colours when one is on,
-  // otherwise the console's.
-  function inkColors() {
-    const map = D.TONE_MAPS.find(function (m) { return m.id === state.settings.toneMap; });
-    if (map && map.id !== 'none') {
-      const custom = map.id === 'custom';
-      return {
-        ink: rgbToHex(custom ? state.settings.toneInk : map.ink),
-        paper: rgbToHex(custom ? state.settings.tonePaper : map.paper),
-      };
-    }
-    return { ink: '#e8eaf0', paper: '#0b0c10' };
+    return { cell: cell, cols: cols, rows: rows, lines: lines, colors: colors };
   }
 
   function drawTextResult(res) {
     const grid = textGrid(res);
     if (grid.cols * grid.rows > TEXT_CELL_CAP) return false;
-    const ink = inkColors();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (state.settings.alphaMode === 'matte') {
-      ctx.fillStyle = ink.paper;
-      ctx.fillRect(0, 0, res.width, res.height);
-    } else {
+    if (text.transparent) {
       ctx.clearRect(0, 0, res.width, res.height);
+    } else {
+      ctx.fillStyle = text.bg || '#0b0c10';
+      ctx.fillRect(0, 0, res.width, res.height);
     }
-    ctx.font = grid.cell + 'px ' + MONO_STACK;
+    ctx.font = grid.cell + 'px ' + textFontStack();
     ctx.textBaseline = 'top';
-    ctx.fillStyle = ink.ink;
+    ctx.textAlign = 'left';
     const glyph = ctx.measureText('M').width || grid.cell * 0.6;
-    const dx = (grid.cell - glyph) / 2;
+    const dx = Math.max(0, (grid.cell - glyph) / 2);
+    const flat = text.ink || '#e8eaf0';
     for (let cy = 0; cy < grid.rows; cy++) {
       const line = grid.lines[cy];
       for (let cx = 0; cx < grid.cols; cx++) {
+        if (text.usePalette) {
+          const i = (cy * grid.cols + cx) * 3;
+          ctx.fillStyle = 'rgb(' + grid.colors[i] + ',' + grid.colors[i + 1] + ',' + grid.colors[i + 2] + ')';
+        } else {
+          ctx.fillStyle = flat;
+        }
         ctx.fillText(line[cx], cx * grid.cell + dx, cy * grid.cell);
       }
     }
@@ -1551,8 +1656,21 @@
       syncTextUI();
       render(true);
     });
+    el.textCategory.addEventListener('change', function () {
+      text.category = el.textCategory.value;
+      buildTextSelect();
+      text.offset = Math.min(text.offset, Math.max(0, textChars().length - 1));
+      syncTextUI();
+      render(true);
+    });
     el.textCharset.addEventListener('change', function () {
       text.ramp = el.textCharset.value;
+      text.offset = Math.min(text.offset, Math.max(0, textChars().length - 1));
+      syncTextUI();
+      render(true);
+    });
+    el.textDistribution.addEventListener('change', function () {
+      text.distribution = el.textDistribution.value;
       render(true);
     });
     el.textSize.addEventListener('input', function () {
@@ -1564,7 +1682,61 @@
       text.size = parseInt(el.textSize.value, 10) || 10;
       render(true);
     });
+    el.textOffset.addEventListener('input', function () {
+      text.offset = parseInt(el.textOffset.value, 10) || 0;
+      el.textOffsetValue.textContent = String(text.offset);
+      schedulePreview();
+    });
+    el.textOffset.addEventListener('change', function () {
+      text.offset = parseInt(el.textOffset.value, 10) || 0;
+      render(true);
+    });
+    el.textOffset.addEventListener('dblclick', function () {
+      text.offset = 0;
+      syncTextUI();
+      render(true);
+    });
+    el.textInject.addEventListener('input', function () {
+      text.inject = el.textInject.value;
+      const limit = Math.max(0, textChars().length - 1);
+      el.textOffset.max = String(limit);
+      if (text.offset > limit) {
+        text.offset = limit;
+        el.textOffset.value = String(limit);
+        el.textOffsetValue.textContent = String(limit);
+      }
+      schedulePreview();
+    });
+    el.textInject.addEventListener('change', function () {
+      text.inject = el.textInject.value;
+      render(true);
+    });
+    el.textFont.addEventListener('change', function () {
+      text.font = el.textFont.value;
+      render(true);
+    });
+    el.textUsePalette.addEventListener('change', function () {
+      text.usePalette = el.textUsePalette.checked;
+      render(true);
+    });
+    el.textTransparent.addEventListener('change', function () {
+      text.transparent = el.textTransparent.checked;
+      render(true);
+    });
+    [el.textInk, el.textBg].forEach(function (input) {
+      input.addEventListener('input', function () {
+        text.ink = el.textInk.value;
+        text.bg = el.textBg.value;
+        schedulePreview();
+      });
+      input.addEventListener('change', function () {
+        text.ink = el.textInk.value;
+        text.bg = el.textBg.value;
+        render(true);
+      });
+    });
     el.exportTxt.addEventListener('click', exportTXT);
+    el.exportTextPng.addEventListener('click', exportPNG);
     el.copy.addEventListener('click', copyPNG);
     el.random.addEventListener('click', randomize);
 
@@ -1991,10 +2163,11 @@
     swatches: function () { return el.swatches.children.length; },
     stepAlgorithm: function (delta) { return stepAlgorithm(delta === undefined ? 1 : delta); },
     stepPalette: function (delta) { return stepPalette(delta === undefined ? 1 : delta); },
-    setText: function (on, ramp, size) {
+    setText: function (on, ramp, size, extra) {
       text.on = !!on;
       if (ramp) text.ramp = ramp;
       if (size) text.size = size;
+      if (extra && typeof extra === 'object') Object.assign(text, extra);
       syncTextUI();
       render(true);
     },
