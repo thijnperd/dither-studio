@@ -167,7 +167,9 @@
       input.addEventListener('change', function () { onChange(input.checked); });
       const row = Dialog.field(label, input);
       row.classList.add('tool-row');
-      row.control = input;
+      // A label's own `control` is a read-only accessor, so the checkbox is kept
+      // under a name of our own.
+      row.checkbox = input;
       return row;
     }
 
@@ -208,7 +210,7 @@
         pages.addEventListener('change', function () {
           options.pages = Number(pages.value);
           if (options.pages < 4) options.fold = false;
-          if (foldInput && foldInput.control) foldInput.control.checked = options.fold;
+          if (foldInput && foldInput.checkbox) foldInput.checkbox.checked = options.fold;
           render();
         });
         gridEl.appendChild(Dialog.field('Pages', pages));

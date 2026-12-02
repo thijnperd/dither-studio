@@ -195,7 +195,14 @@
       if (event.key === 'Tab' && global.DitherModal) global.DitherModal.trapFocus(overlay, event);
     });
 
-    if (typeof tool.build === 'function') tool.build(body, handle);
+    // A tool that throws while building must not leave a half-made overlay in
+    // the document: put it away before passing the error on.
+    try {
+      if (typeof tool.build === 'function') tool.build(body, handle);
+    } catch (err) {
+      close();
+      throw err;
+    }
     currentId = String(tool.id || '');
     overlay.hidden = false;
     restoreFocus = document.activeElement;
