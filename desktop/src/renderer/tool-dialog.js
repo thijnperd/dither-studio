@@ -200,11 +200,18 @@
     overlay.hidden = false;
     restoreFocus = document.activeElement;
     if (global.DitherModal) global.DitherModal.markOpen(overlay);
-    global.requestAnimationFrame(function () {
-      overlay.classList.add('is-in');
-      const first = overlay.querySelector('button, input, select, textarea');
-      if (first && first.focus) first.focus();
-    });
+    if (global.requestAnimationFrame) {
+      const opening = overlay;
+      global.requestAnimationFrame(function () {
+        // The window can be closed before the first paint (a double click on
+        // Use, or a test that closes it at once); the frame must not touch a
+        // dialog that is already gone.
+        if (opening !== overlay) return;
+        opening.classList.add('is-in');
+        const first = opening.querySelector('button, input, select, textarea');
+        if (first && first.focus) first.focus();
+      });
+    }
     current = handle;
     return handle;
   }

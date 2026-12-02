@@ -820,6 +820,13 @@
 
   /* ---- the rune recipe and the preset type block ------------------ */
 
+  // The recipe's light half is Neo Glow's vellum-amber mode, and Neo Glow is a
+  // plugin like the others: a fresh profile has to install it for the bloom to
+  // reach the stack, exactly as a user would.
+  const neoPack = pluginApi ? await pluginApi.install('neo-glow', true) : null;
+  check('the GitHub pull path installs Neo Glow for the rune recipe',
+    !!neoPack && neoPack.id === 'neo-glow', neoPack && neoPack.id);
+
   const runeRecipe = DS.catalogues.PRESETS.filter(function (entry) { return entry.id === 'noctua-eclipse-scripture-foundry'; })[0];
   check('the rune recipe ships in the box, with its Foundry set',
     !!runeRecipe && !!runeRecipe.text && runeRecipe.text.on === true && runeRecipe.text.ramp === 'script-dense',
