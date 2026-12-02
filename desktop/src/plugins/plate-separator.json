@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "plate-separator",
+  "name": "Plate Separator",
+  "version": "1.0.0",
+  "kind": "tool",
+  "capability": "plate-separator",
+  "summary": "Split the proof into one positive per ink with its coverage, then save the plate sheet or the separate positives as PNGs.",
+  "author": "Dither Studio",
+  "homepage": "https://github.com/thijnperd/dither-studio",
+  "data": {
+    "modes": [
+      "single",
+      "sheet"
+    ]
+  }
+}

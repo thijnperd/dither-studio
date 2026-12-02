@@ -78,6 +78,23 @@
   check('About carries an in-app update row', /Updates/.test(aboutText) && !!checkButton);
   check('About does not open a native update dialog', !/dialog/i.test(aboutText));
 
+  // ---- What's New carries the rune-look recovery ------------------------
+  window.DitherHelp.close();
+  window.__shell.run('help-whats-new');
+  const notesReady = await until(function () {
+    return window.DitherHelp.isOpen() &&
+      document.getElementById('help-title').textContent === 'What’s new' &&
+      !/on their way/.test(document.getElementById('help-body').textContent);
+  }, 1500);
+  const restoreButton = Array.prototype.find.call(
+    document.querySelectorAll('#help-body .help-action'),
+    function (button) { return /Restore/.test(button.textContent); }
+  );
+  check('the release notes offer the one-click rune restore', notesReady && !!restoreButton);
+  check('the rune row explains the split in the same place',
+    notesReady && /Type mode/.test(document.getElementById('help-body').textContent));
+  window.DitherHelp.close();
+
   // ---- Ctrl+? opens the shortcuts page ----------------------------------
   window.DitherHelp.close();
   document.dispatchEvent(new KeyboardEvent('keydown', {

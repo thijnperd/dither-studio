@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "recipe-shelf",
+  "name": "Recipe Shelf",
+  "version": "1.0.0",
+  "kind": "tool",
+  "capability": "recipe-shelf",
+  "summary": "A local shelf of named recipes, saved with their Type setting, with one-click apply, rename, delete and a bundle export.",
+  "author": "Dither Studio",
+  "homepage": "https://github.com/thijnperd/dither-studio",
+  "data": {}
+}

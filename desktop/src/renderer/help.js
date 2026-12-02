@@ -341,6 +341,33 @@
       }];
     }
 
+    // A one-click way back for the recipes the light/letters split changed.
+    // The notes are the page a returning user lands on, so the action sits
+    // beside them rather than a menu away; it only appears on notes that talk
+    // about both halves of the split.
+    if (release.state === 'ready' && /Neo Glow/i.test(release.notes || '') && /runes?/i.test(release.notes || '')) {
+      sections[0].rows.push({
+        title: 'Restore the rune look',
+        note: 'Neo Glow prints light only now; the illuminated characters live in Type mode. This applies the Foundry set to the same dither and vellum-amber bloom.',
+        search: 'restore rune look neo glow glyph foundry type',
+        action: {
+          label: 'Restore',
+          run: function (button) {
+            const app = window.DS;
+            if (!app || typeof app.restoreRuneLook !== 'function') return;
+            const result = app.restoreRuneLook();
+            if (result && result.ok) {
+              button.textContent = 'Rune look restored';
+              button.disabled = true;
+            } else if (result && result.needsPlugin) {
+              button.textContent = 'Install ' + result.pluginName;
+              if (window.DitherPlugins && window.DitherPlugins.open) window.DitherPlugins.open();
+            }
+          },
+        },
+      });
+    }
+
     return {
       id: 'whats-new',
       group: 'This build',
@@ -558,7 +585,7 @@
     button.type = 'button';
     if (action.disabled) button.disabled = true;
     button.addEventListener('click', function () {
-      if (typeof action.run === 'function') action.run();
+      if (typeof action.run === 'function') action.run(button);
       else runAction(action);
     });
     return button;

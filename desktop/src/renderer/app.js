@@ -369,8 +369,85 @@
     on: false, category: 'all', ramp: 'ascii', size: 10, distribution: 'classic', offset: 0,
     inject: '', font: 'mono', usePalette: false, transparent: false,
     ink: '#e8eaf0', bg: '#0b0c10',
+    // Type layout (Foundry Setting plugin). The defaults are the identity: the
+    // grid fills the frame exactly as it did before the layout fields existed.
+    align: 'left', margin: 0, leading: 1, tracking: 1,
   };
   const text = Object.assign({}, TEXT_DEFAULTS);
+
+  // A recipe can carry the Type setting beside the dither settings. Preset
+  // files grew this as an optional `text` block in schema version 2: it is an
+  // addition, so a version 1 file still applies its settings and leaves Type
+  // mode exactly where it was. It is what lets a recipe that used to draw
+  // glyphs inside Neo Glow carry the Glyph Foundry set that draws them now,
+  // instead of losing the characters in the light/letters split.
+  const TEXT_DISTRIBUTIONS = ['classic', 'dither', 'contour'];
+  const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
+
+  function presetTextNumber(value, lo, hi) {
+    if (typeof value !== 'number' || !isFinite(value)) return null;
+    return Math.max(lo, Math.min(hi, Math.round(value)));
+  }
+
+  function presetTextFloat(value, lo, hi) {
+    if (typeof value !== 'number' || !isFinite(value)) return null;
+    return Math.max(lo, Math.min(hi, value));
+  }
+
+  // Only known keys, and only values of the right kind: a preset arrives from
+  // a file or a pack, and this is the boundary where it becomes UI state.
+  function cleanTextBlock(block) {
+    if (!block || typeof block !== 'object' || Array.isArray(block)) return null;
+    const out = {};
+    if (typeof block.on === 'boolean') out.on = block.on;
+    if (typeof block.category === 'string' &&
+        (block.category === 'all' || TEXT_RAMPS.some(function (ramp) { return ramp.category === block.category; }))) {
+      out.category = block.category;
+    }
+    if (typeof block.ramp === 'string' && byId(TEXT_RAMPS, block.ramp)) out.ramp = block.ramp;
+    if (TEXT_DISTRIBUTIONS.indexOf(block.distribution) >= 0) out.distribution = block.distribution;
+    if (typeof block.font === 'string' && TEXT_FONTS[block.font]) out.font = block.font;
+    if (typeof block.usePalette === 'boolean') out.usePalette = block.usePalette;
+    if (typeof block.transparent === 'boolean') out.transparent = block.transparent;
+    if (typeof block.ink === 'string' && HEX_COLOUR.test(block.ink)) out.ink = block.ink.toLowerCase();
+    if (typeof block.bg === 'string' && HEX_COLOUR.test(block.bg)) out.bg = block.bg.toLowerCase();
+    if (typeof block.inject === 'string') out.inject = block.inject.slice(0, 24);
+    if (typeof block.align === 'string' && ['left', 'center', 'right'].indexOf(block.align) >= 0) out.align = block.align;
+    const size = presetTextNumber(block.size, 4, 40);
+    if (size !== null) out.size = size;
+    const offset = presetTextNumber(block.offset, 0, 40);
+    if (offset !== null) out.offset = offset;
+    const margin = presetTextNumber(block.margin, 0, 30);
+    if (margin !== null) out.margin = margin;
+    const leading = presetTextFloat(block.leading, 0.6, 2.5);
+    if (leading !== null) out.leading = leading;
+    const tracking = presetTextFloat(block.tracking, 0.5, 2.5);
+    if (tracking !== null) out.tracking = tracking;
+    return out;
+  }
+
+  function textRampNeedsPlugin(id) {
+    const ramp = byId(TEXT_RAMPS, id);
+    return !!(ramp && ramp.plugin && !pluginUnlocked(ramp.plugin));
+  }
+
+  // Returns what the caller should say about the block: whether a character
+  // set it names still needs its plugin installed. A set whose plugin is
+  // missing leaves Type mode off rather than printing ASCII in its place; the
+  // caller names the plugin, and picking the recipe again after installing it
+  // applies the block for real.
+  function applyTextBlock(block) {
+    const clean = cleanTextBlock(block);
+    if (!clean) return null;
+    Object.assign(text, TEXT_DEFAULTS, clean);
+    if (textRampNeedsPlugin(text.ramp)) {
+      text.on = false;
+      text.ramp = TEXT_RAMPS[0].id;
+      return { missingPlugin: 'Glyph Foundry' };
+    }
+    text.offset = Math.min(text.offset, Math.max(0, textChars().length - 1));
+    return { missingPlugin: null };
+  }
 
   // A warm studio skin, one class on the body: the whole application re-inks
   // from the token block in tokens.css, so every panel, menu and dialog follows
@@ -1457,6 +1534,12 @@
     render(true);
   }
 
+  // The built-in recipe that restores the rune look an old Neo Glow medieval
+  // proof had. It ships in the box rather than in a pack: the people who need
+  // it are the ones still holding a 1.1.0 recipe, and an installed pack copy
+  // from before the split would not carry a new entry.
+  const RUNE_RECIPE_ID = 'noctua-eclipse-scripture-foundry';
+
   const PRESETS = [
     { id: 'gameboy', name: 'Retro Game Boy', settings: {
       algorithm: 'bayer4', palette: 'gameboy', pixelSize: 4,
@@ -1585,6 +1668,21 @@
       adjustments: { contrast: 1.1 },
       glitches: [{ id: 'channelroll', amount: 45 }, { id: 'aberration', amount: 25 }, { id: 'wave', amount: 15 }],
     } },
+    // 1.1.2: the rune look, back. Neo Glow's old medieval mode drew illuminated
+    // characters over a vellum-amber bloom; the split moved the characters to
+    // Type mode, so this recipe carries the Foundry set beside the same dither,
+    // ink and bloom. *Noctua · Eclipse Scripture* in its pack stays light-only.
+    { id: 'noctua-eclipse-scripture-foundry', name: 'Noctua · Eclipse Scripture (Foundry)',
+      settings: {
+        algorithm: 'sierra', palette: 'bw', pixelSize: 1,
+        adjustments: { contrast: 1.28, gamma: 0.95 },
+        glitches: [{ id: 'neoglow', amount: 58, mode: 'medieval' }, { id: 'vignette', amount: 35 }],
+      },
+      text: {
+        on: true, category: 'all', ramp: 'script-dense', distribution: 'classic',
+        size: 8, offset: 0, font: 'serif', usePalette: false, transparent: false,
+        ink: '#e7c98d', bg: '#0b0c10',
+      } },
   ];
 
   // Installed preset packs join the same catalogue as the built-in recipes.
@@ -1728,10 +1826,59 @@
     if (label) el.statStatus.textContent = label;
   }
 
+  // The exported file: the settings are what they always were, and schema 2
+  // adds the Type setting beside them so a rune recipe survives a round trip.
+  // An older reader ignores the extra block and loads the settings alone.
+  function presetPayload() {
+    state.settings.glitches = deriveGlitches();
+    return {
+      app: 'dither-studio',
+      version: 2,
+      settings: state.settings,
+      text: Object.assign({}, text),
+    };
+  }
+
   function applyPreset(id) {
     const preset = byId(PRESETS, id);
     if (!preset) return;
-    applySettings(preset.settings, preset.name);
+    const note = preset.text ? applyTextBlock(preset.text) : null;
+    let label = preset.name;
+    if (note && note.missingPlugin) label += ' · install ' + note.missingPlugin + ' for its type set';
+    applySettings(preset.settings, label);
+  }
+
+  // The one-click recovery the release notes point at. It applies the shipped
+  // recipe, and says so plainly when the character set still needs its plugin
+  // instead of quietly printing ASCII into the runes' place.
+  function restoreRuneLook() {
+    const preset = byId(PRESETS, RUNE_RECIPE_ID);
+    if (!preset) return { ok: false, reason: 'missing' };
+    if (preset.text && textRampNeedsPlugin(preset.text.ramp)) {
+      return { ok: false, needsPlugin: 'glyph-foundry', pluginName: 'Glyph Foundry' };
+    }
+    applyPreset(RUNE_RECIPE_ID);
+    el.statStatus.textContent = 'Rune look restored · ' + preset.name;
+    return { ok: true, preset: RUNE_RECIPE_ID };
+  }
+
+  // One reader for both routes: the file input in the browser build, and the
+  // native open dialog (which hands over the text) in the desktop build. The
+  // text block is applied before the settings so the render that follows has
+  // both halves of the recipe.
+  function applyPresetText(value) {
+    try {
+      const parsed = JSON.parse(String(value));
+      const settings = parsed && parsed.settings ? parsed.settings : parsed;
+      const block = parsed && parsed.settings ? parsed.text : null;
+      const note = applyTextBlock(block);
+      const label = note && note.missingPlugin
+        ? 'Preset imported · install ' + note.missingPlugin + ' for its type set'
+        : 'Preset imported';
+      applySettings(settings, label);
+    } catch (err) {
+      el.statStatus.textContent = 'That preset file could not be read';
+    }
   }
 
   // One install or removal can change both catalogues. Rebuild them in place:
@@ -2721,16 +2868,30 @@
     const glyph = ctx.measureText('M').width || grid.cell * 0.6;
     const dx = Math.max(0, (grid.cell - glyph) / 2);
     const flat = text.ink || '#e8eaf0';
+    // Type layout: the Foundry Setting plugin's margin, alignment and leading.
+    // At the defaults (0, left, 1, 1) this is the old full-frame grid exactly.
+    const margin = Math.round((text.margin / 100) * res.width);
+    const stepX = Math.max(1, Math.round(grid.cell * text.tracking));
+    const stepY = Math.max(1, Math.round(grid.cell * text.leading));
+    const room = Math.max(0, res.width - margin * 2);
+    const blockWidth = grid.cols * stepX;
+    const startX = text.align === 'center' ? margin + Math.max(0, (room - blockWidth) / 2)
+      : text.align === 'right' ? margin + Math.max(0, room - blockWidth)
+      : margin;
     for (let cy = 0; cy < grid.rows; cy++) {
       const line = grid.lines[cy];
+      const y = margin + cy * stepY;
+      if (y + grid.cell > res.height) break;
       for (let cx = 0; cx < grid.cols; cx++) {
+        const x = startX + cx * stepX;
+        if (x + grid.cell > res.width) break;
         if (text.usePalette) {
           const i = (cy * grid.cols + cx) * 3;
           ctx.fillStyle = 'rgb(' + grid.colors[i] + ',' + grid.colors[i + 1] + ',' + grid.colors[i + 2] + ')';
         } else {
           ctx.fillStyle = flat;
         }
-        ctx.fillText(line[cx], cx * grid.cell + dx, cy * grid.cell);
+        ctx.fillText(line[cx], x + dx, y);
       }
     }
     return true;
@@ -3703,23 +3864,10 @@
     });
 
     el.presetExport.addEventListener('click', function () {
-      state.settings.glitches = deriveGlitches();
-      const payload = { app: 'dither-studio', version: 1, settings: state.settings };
+      const payload = presetPayload();
       download(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), 'dither-studio-preset.json');
       el.statStatus.textContent = 'Preset exported';
     });
-
-    // One reader for both routes: the file input in the browser build, and the
-    // native open dialog (which hands over the text) in the desktop build.
-    function applyPresetText(text) {
-      try {
-        const parsed = JSON.parse(String(text));
-        const settings = parsed && parsed.settings ? parsed.settings : parsed;
-        applySettings(settings, 'Preset imported');
-      } catch (err) {
-        el.statStatus.textContent = 'That preset file could not be read';
-      }
-    }
 
     el.presetImport.addEventListener('click', function () {
       if (!desktop) { el.presetFile.click(); return; }
@@ -4446,6 +4594,8 @@
       };
     },
     applyPreset: function (id) { applyPreset(id); },
+    importPresetText: function (value) { applyPresetText(value); },
+    presetPayload: presetPayload,
     randomize: randomize,
     exportTxt: exportTXT,
     // --- plugins, animation and the plugin tools --------------------------
@@ -4790,6 +4940,41 @@
     }
   }
 
+  // Every installable tool has one opener. Effect plugins never land in this
+  // map: they join the stack instead, which openPlugin still handles below.
+  function openWindowTool(id, globalName, name) {
+    closeFeatureMenu();
+    const pkg = window.DitherPlugins && window.DitherPlugins.tool(id);
+    if (!pkg) {
+      el.statStatus.textContent = 'Install ' + name + ' from File › Plugin Manager first';
+      return false;
+    }
+    const api = window[globalName];
+    if (!api || typeof api.open !== 'function') {
+      el.statStatus.textContent = 'The ' + name + ' window is not available';
+      return false;
+    }
+    return api.open();
+  }
+
+  const PLUGIN_TOOLS = {
+    'ink-extractor': openInkExtractor,
+    'color-scheme-maker': openColorSchemeMaker,
+    'plate-separator': function () { return openWindowTool('plate-separator', 'DitherPlateSeparator', 'Plate Separator'); },
+    'proof-kit': function () { return openWindowTool('proof-kit', 'DitherProofKit', 'Proof Kit'); },
+    'recipe-shelf': function () { return openWindowTool('recipe-shelf', 'DitherRecipeShelf', 'Recipe Shelf'); },
+    'ink-ration': function () { return openWindowTool('ink-ration', 'DitherInkRation', 'Ink Ration'); },
+    'ink-check': function () { return openWindowTool('ink-check', 'DitherInkCheck', 'Ink Check'); },
+    'chop': function () { return openWindowTool('chop', 'DitherChop', 'Chop'); },
+    'reel': function () { return openWindowTool('reel', 'DitherReel', 'Reel'); },
+    'foundry-setting': function () { return openWindowTool('foundry-setting', 'DitherFoundrySetting', 'Foundry Setting'); },
+  };
+
+  function openPluginTool(id) {
+    const opener = PLUGIN_TOOLS[id];
+    return opener ? opener() : openPluginManager();
+  }
+
   // A shelf row is a verb, not a shortcut to the manager. Tool packages open
   // their own dialog; effect plugins join the stack and show the effects panel;
   // packs open the shelf they feed. Only an unknown package falls back to the
@@ -4799,8 +4984,7 @@
       return entry.id === id;
     });
     if (!pkg) return openPluginManager();
-    if (id === 'ink-extractor') return openInkExtractor();
-    if (id === 'color-scheme-maker') return openColorSchemeMaker();
+    if (PLUGIN_TOOLS[id]) return PLUGIN_TOOLS[id]();
     if (id === 'chapbook-press') return runCommand('window-panel-open', 'press');
     if (id === 'glyph-foundry') return runCommand('window-panel-open', 'type');
     const effect = pkg.capability && D.GLITCHES.find(function (g) { return g.plugin === pkg.capability; });
@@ -4948,6 +5132,7 @@
   const COMMANDS = {
     'file-open': function () { openImageDialog(); },
     'file-plugin-manager': openPluginManager,
+    'plugins-tool': function (arg) { openPluginTool(arg); },
     'file-extract-palette': openInkExtractor,
     'file-color-scheme': openColorSchemeMaker,
     'file-manage-palettes': openPaletteManager,
@@ -5073,6 +5258,80 @@
   window.DS = {
     command: runCommand,
     commands: Object.keys(COMMANDS),
+    restoreRuneLook: restoreRuneLook,
+    openTool: function (id) { return openPluginTool(id); },
+    // --- the print, ink and motion tools ----------------------------------
+    // A tool reads the proof and the source as plain RGBA buffers so it never
+    // holds the live canvas, and writes palettes back through the same importer
+    // the Color Scheme Maker uses.
+    proofImage: function () {
+      if (!state.result) return null;
+      return {
+        data: new Uint8ClampedArray(state.result.data),
+        width: state.result.width,
+        height: state.result.height,
+      };
+    },
+    sourceImage: function () {
+      if (!state.source) return null;
+      return {
+        data: new Uint8ClampedArray(state.source.data),
+        width: state.source.width,
+        height: state.source.height,
+      };
+    },
+    currentPalette: function () {
+      const palette = paletteById(state.settings.palette);
+      if (!palette) return null;
+      return {
+        id: palette.id,
+        name: palette.name,
+        colors: palette.colors.map(function (color) { return color.slice(); }),
+      };
+    },
+    currentSettings: function () { return JSON.parse(JSON.stringify(state.settings)); },
+    currentText: function () { return JSON.parse(JSON.stringify(text)); },
+    applyRecipe: function (settings, textBlock) {
+      const note = applyTextBlock(textBlock);
+      let label = 'Recipe applied';
+      if (note && note.missingPlugin) label += ' · install ' + note.missingPlugin + ' for its type set';
+      applySettings(settings, label);
+      return true;
+    },
+    addPalette: function (name, colors) { return importPalette({ name: name, colors: colors }); },
+    animationInfo: function () { return animation ? animation.stats() : null; },
+    renderFrame: function (settings, source) {
+      if (!source || !source.data || typeof D.process !== 'function') return null;
+      return D.process(
+        { data: new Uint8ClampedArray(source.data), width: source.width, height: source.height },
+        D.mergeSettings(settings)
+      );
+    },
+    textLayout: function () {
+      return { align: text.align, margin: text.margin, leading: text.leading, tracking: text.tracking };
+    },
+    setTextLayout: function (next) {
+      const block = next || {};
+      if (['left', 'center', 'right'].indexOf(block.align) >= 0) text.align = block.align;
+      if (typeof block.margin === 'number' && isFinite(block.margin)) {
+        text.margin = Math.max(0, Math.min(30, Math.round(block.margin)));
+      }
+      if (typeof block.leading === 'number' && isFinite(block.leading)) {
+        text.leading = Math.max(0.6, Math.min(2.5, block.leading));
+      }
+      if (typeof block.tracking === 'number' && isFinite(block.tracking)) {
+        text.tracking = Math.max(0.5, Math.min(2.5, block.tracking));
+      }
+      syncTextUI();
+      render(true);
+      return { align: text.align, margin: text.margin, leading: text.leading, tracking: text.tracking };
+    },
+    setTextMode: function (on) {
+      text.on = !!on;
+      syncTextUI();
+      render(true);
+      return text.on;
+    },
     state: currentState,
     syncUI: syncUI,
     desktop: !!desktop,

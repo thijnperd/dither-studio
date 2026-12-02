@@ -344,6 +344,25 @@ test('a plugin package cannot smuggle a script or a bad preset', function () {
   }, /settings object/);
 });
 
+test('a preset keeps its optional type block and only plain values from it', function () {
+  const pkg = Core.validatePluginPackage({
+    schema: 1, id: 'rune-pack', name: 'Rune Pack', version: '1.0.0', kind: 'preset-pack', summary: 'x',
+    data: { presets: [{
+      id: 'rune-recipe',
+      name: 'Rune Recipe',
+      settings: { algorithm: 'sierra' },
+      text: { on: true, ramp: 'script-dense', size: 8, ink: '#e7c98d', run: function () {}, nested: { a: 1 } },
+    }] },
+  });
+  assert.deepStrictEqual(pkg.data.presets[0].text, { on: true, ramp: 'script-dense', size: 8, ink: '#e7c98d' });
+  assert.throws(function () {
+    Core.validatePluginPackage({
+      schema: 1, id: 'bad-text', name: 'Bad Text', version: '1.0.0', kind: 'preset-pack', summary: 'x',
+      data: { presets: [{ id: 'ok', name: 'Ok', settings: {}, text: [] }] },
+    });
+  }, /type block/);
+});
+
 // ---- catalogues ----
 
 group('catalogues');
@@ -468,12 +487,12 @@ test('buildSelect falls back to the entry name, then to its id', function () {
 
 group('v1.0.0 plugins & layers');
 
-test('all 26 bundled plugin packages validate cleanly', function () {
+test('all 34 bundled plugin packages validate cleanly', function () {
   const fs = require('fs');
   const path = require('path');
   const dir = path.join(__dirname, '..', 'src', 'plugins');
   const cat = JSON.parse(fs.readFileSync(path.join(dir, 'catalogue.json'), 'utf8'));
-  assert(cat.plugins.length >= 26, 'expected >= 26 catalogue entries, got ' + cat.plugins.length);
+  assert(cat.plugins.length >= 34, 'expected >= 34 catalogue entries, got ' + cat.plugins.length);
   cat.plugins.forEach(function (entry) {
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, entry.file), 'utf8'));
     const valid = Core.validatePluginPackage(pkg);
@@ -545,6 +564,202 @@ test('mask fill helpers fill enclosed holes, bucket-fill regions and fill/clear 
   assert.strictEqual(mask[0], 0);
 });
 
+
+// ---- the print and ink tools ----
+
+group('the print and ink tools');
+
+test('a plate map is black on white and its coverage adds up', function () {
+  const data = new Uint8ClampedArray([
+    0, 0, 0, 255, 255, 255, 255, 255,
+    255, 255, 255, 255, 0, 0, 0, 255,
+  ]);
+  const result = Core.separatePlates(data, 2, 2, [[0, 0, 0], [255, 255, 255]]);
+  assert.strictEqual(result.plates.length, 2);
+  assert.strictEqual(result.total, 4);
+  assert.strictEqual(result.plates[0].coverage, 0.5);
+  assert.strictEqual(result.plates[1].coverage, 0.5);
+  assert.deepStrictEqual(Array.from(result.plates[0].mask.slice(0, 4)), [0, 0, 0, 255]);
+  assert.deepStrictEqual(Array.from(result.plates[0].mask.slice(4, 8)), [255, 255, 255, 255]);
+});
+
+test('a plate map leaves transparent pixels off every plate', function () {
+  const data = new Uint8ClampedArray([0, 0, 0, 0, 0, 0, 0, 255]);
+  const result = Core.separatePlates(data, 2, 1, [[0, 0, 0], [255, 255, 255]]);
+  // Coverage is over the whole plate area, so one inked pixel of two is half.
+  assert.strictEqual(result.plates[0].coverage, 0.5);
+  assert.deepStrictEqual(Array.from(result.plates[0].mask.slice(0, 4)), [255, 255, 255, 255]);
+});
+
+test('ration keeps the extremes and asks for the count', function () {
+  const colors = [[10, 10, 10], [40, 40, 40], [90, 90, 90], [140, 140, 140], [250, 250, 250]];
+  const two = Core.reducePalette(colors, 2);
+  assert.deepStrictEqual(two, [[10, 10, 10], [250, 250, 250]]);
+  assert.strictEqual(Core.reducePalette(colors, 4).length, 4);
+  assert.strictEqual(Core.reducePalette(colors, 9).length, 5, 'a palette smaller than the ask is returned whole');
+});
+
+test('contrast is the WCAG ratio and a palette audit finds the close pair', function () {
+  assert.strictEqual(Math.round(Core.contrastRatio([0, 0, 0], [255, 255, 255])), 21);
+  const audit = Core.auditPalette([[0, 0, 0], [12, 12, 12], [255, 255, 255]]);
+  assert.strictEqual(audit.pairs.length, 3);
+  assert.strictEqual(audit.low.length, 1);
+  assert.strictEqual(audit.low[0].a, 0);
+  assert.strictEqual(audit.low[0].b, 1);
+  assert.strictEqual(audit.max, 21);
+});
+
+test('CVD simulation is deterministic and changes red', function () {
+  const a = Core.simulateCvd([255, 0, 0], 'protan');
+  const b = Core.simulateCvd([255, 0, 0], 'protan');
+  assert.deepStrictEqual(a, b);
+  assert.notDeepStrictEqual(a, [255, 0, 0]);
+  assert.deepStrictEqual(Core.simulateCvd([255, 0, 0], 'nonsense'), Core.simulateCvd([255, 0, 0], 'deutan'));
+});
+
+test('imposition lays out one, two and four pages inside the margins', function () {
+  const one = Core.impositionSlots(1, 1000, 800, 20, 40);
+  assert.deepStrictEqual(one, [{ x: 40, y: 40, w: 920, h: 720 }]);
+  const two = Core.impositionSlots(2, 1000, 800, 20, 40);
+  assert.strictEqual(two.length, 2);
+  assert.strictEqual(two[0].h, 720);
+  assert.strictEqual(two[1].x, two[0].x + two[0].w + 20);
+  const four = Core.impositionSlots(4, 1000, 800, 20, 40);
+  assert.strictEqual(four.length, 4);
+  assert.strictEqual(four[3].y, four[0].y + four[0].h + 20);
+});
+
+// A minimal GIF reader: header, global table, frames and their LZW data. It is
+// the other half of encodeGif, and the reason the encoder can be trusted.
+function decodeGif(bytes) {
+  let at = 0;
+  const u8 = function () { return bytes[at++]; };
+  const u16 = function () { const value = bytes[at] | (bytes[at + 1] << 8); at += 2; return value; };
+  const signature = String.fromCharCode.apply(null, Array.prototype.slice.call(bytes, 0, 6));
+  at = 6;
+  const width = u16();
+  const height = u16();
+  const packed = u8();
+  u8(); u8();
+  const gctSize = 1 << ((packed & 7) + 1);
+  const gct = [];
+  for (let i = 0; i < gctSize; i++) gct.push([u8(), u8(), u8()]);
+  const frames = [];
+  function decodeLzw(data, minCode, pixels) {
+    const clear = 1 << minCode;
+    const end = clear + 1;
+    let dict = [];
+    let size = minCode + 1;
+    let next = end + 1;
+    const reset = function () {
+      dict = [];
+      for (let i = 0; i < clear; i++) dict[i] = [i];
+      next = end + 1;
+      size = minCode + 1;
+    };
+    reset();
+    const out = [];
+    let chunk = 0;
+    let chunkAt = 0;
+    let bits = 0;
+    let previous = null;
+    const read = function () {
+      while (bits < size) {
+        if (chunkAt >= data.length) return null;
+        chunk |= data[chunkAt++] << bits;
+        bits += 8;
+      }
+      const code = chunk & ((1 << size) - 1);
+      chunk >>= size;
+      bits -= size;
+      return code;
+    };
+    while (true) {
+      const code = read();
+      if (code === null || code === end) break;
+      if (code === clear) { reset(); previous = null; continue; }
+      let entry;
+      if (dict[code]) entry = dict[code].slice();
+      else if (previous && code === next) entry = previous.concat(previous[0]);
+      else throw new Error('bad LZW code ' + code);
+      out.push.apply(out, entry);
+      if (previous) {
+        dict[next] = previous.concat(entry[0]);
+        next += 1;
+        // The decoder is one dictionary entry behind the encoder, so it widens
+        // its codes one step before the encoder's own next === 1 << size rule.
+        if (next === (1 << size) - 1 && size < 12) size += 1;
+      }
+      previous = entry;
+      if (out.length >= pixels) break;
+    }
+    return out.slice(0, pixels);
+  }
+  while (at < bytes.length) {
+    const marker = u8();
+    if (marker === 0x3b) break;
+    if (marker === 0x21) {
+      u8();
+      let block = u8();
+      while (block) { at += block; block = u8(); }
+      continue;
+    }
+    if (marker !== 0x2c) throw new Error('unexpected GIF block ' + marker);
+    u16(); u16();
+    const frameW = u16();
+    const frameH = u16();
+    u8();
+    const minCode = u8();
+    const data = [];
+    let block = u8();
+    while (block) {
+      for (let i = 0; i < block; i++) data.push(u8());
+      block = u8();
+    }
+    frames.push({ width: frameW, height: frameH, indices: decodeLzw(data, minCode, frameW * frameH) });
+  }
+  return { signature: signature, width: width, height: height, gct: gct, frames: frames };
+}
+
+test('the GIF encoder writes a readable looping file', function () {
+  const w = 8;
+  const h = 8;
+  const frame = function (offset) {
+    const data = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const on = ((x + y + offset) % 2) === 0;
+        const at = (y * w + x) * 4;
+        const value = on ? 255 : 0;
+        data[at] = value; data[at + 1] = value; data[at + 2] = value; data[at + 3] = 255;
+      }
+    }
+    return { data: data };
+  };
+  const frames = [frame(0), frame(1)];
+  const gif = Core.encodeGif(frames, w, h, 8);
+  assert(gif instanceof Uint8Array && gif.length > 40);
+  const decoded = decodeGif(gif);
+  assert.strictEqual(decoded.signature, 'GIF89a');
+  assert.strictEqual(decoded.width, w);
+  assert.strictEqual(decoded.height, h);
+  assert.strictEqual(decoded.frames.length, 2);
+  frames.forEach(function (source, index) {
+    const got = decoded.frames[index];
+    assert.strictEqual(got.indices.length, w * h);
+    for (let p = 0; p < w * h; p++) {
+      const color = decoded.gct[got.indices[p]];
+      const at = p * 4;
+      assert.deepStrictEqual(color, [source.data[at], source.data[at + 1], source.data[at + 2]],
+        'frame ' + index + ' pixel ' + p);
+    }
+  });
+});
+
+test('the GIF encoder refuses empty or mismatched frames', function () {
+  assert.strictEqual(Core.encodeGif([], 4, 4, 10), null);
+  assert.strictEqual(Core.encodeGif([{ data: new Uint8ClampedArray(4) }], 2, 2, 10), null);
+});
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 if (failed) process.exitCode = 1;

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "proof-kit",
+  "name": "Proof Kit",
+  "version": "1.0.0",
+  "kind": "tool",
+  "capability": "proof-kit",
+  "summary": "Crop and registration marks, fold marks, a slug line and a 2-up or 4-up imposition on a print-ready page.",
+  "author": "Dither Studio",
+  "homepage": "https://github.com/thijnperd/dither-studio",
+  "data": {
+    "modes": [
+      "proof",
+      "imposition"
+    ]
+  }
+}

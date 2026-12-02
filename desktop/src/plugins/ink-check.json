@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "ink-check",
+  "name": "Ink Check",
+  "version": "1.0.0",
+  "kind": "tool",
+  "capability": "ink-check",
+  "summary": "Contrast ratios for every ink pair with the closest pairs flagged, plus protan, deutan and tritan previews of the proof.",
+  "author": "Dither Studio",
+  "homepage": "https://github.com/thijnperd/dither-studio",
+  "data": {
+    "modes": [
+      "contrast",
+      "cvd"
+    ]
+  }
+}

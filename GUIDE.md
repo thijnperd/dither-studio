@@ -4,7 +4,7 @@ Dither Studio is a print shop for pixels that lives in a folder. You load an
 image or a video, choose a press and an ink set, grade and stack a few effects,
 and pull a proof — as pixels, as characters, as a PNG, or as a WebM recording.
 Fifty-two algorithms (including No dither passthrough), thirty built-in
-palettes, twenty-five built-in presets, twenty-five effects. No install, no
+palettes, twenty-six built-in presets, twenty-five effects. No install, no
 build step, no uploads; the press works offline.
 
 The five-minute path: **open the web demo** at
@@ -137,7 +137,7 @@ rail lights up as you scroll, so the strip doubles as a position readout.
 | **Glow** | A blurred screen-blend pass after the effects: **Radius** 0–8 and **Intensity** 0–100, added in linear light. |
 | **Motion** | Video mode: **Webcam** / **Open video…**, then frame rate, temporal rule and **Record WebM**. The transport (Play/Pause and the frame readout) sits under the viewport. |
 | **Type** | **Print with characters**, then **Distribution** (Classic, Dither or Contour), **Character category** and **set** (classic ASCII, shades, blocks, runes, illuminated script, symbols, hex, binary), **Inject characters**, **Character offset**, **Font style** (mono, serif, sans, typewriter), **Use palette**, **Transparent background**, **Ink** and **Background** colours, the **cell** size in pixels (4–40), **Export .txt** and **Export PNG**. |
-| **Presets** | Twenty-five recipes, and **Export JSON** / **Import JSON** for the current settings. |
+| **Presets** | Twenty-six built-in recipes on desktop (twenty-five in the web builds), and **Export JSON** / **Import JSON** for the current settings — the recipe file carries the Type setting beside the press, so the Foundry rune recipe survives a round trip. |
 
 Above the canvas:
 
@@ -381,7 +381,7 @@ no shader pipeline.
 | **Clipboard** | **Copy PNG** | Pastes straight into a document or chat |
 | **Text** | **Type → Print with characters**, then **Export .txt** | The character grid as displayed |
 | **WebM** | **Motion → ● Record WebM** | Video mode only; VP9 where the browser supports it, 60 s cap |
-| **Recipe** | **Presets → Export JSON** / **Import JSON** | A settings file you can share or keep; import merges it over the defaults |
+| **Recipe** | **Presets → Export JSON** / **Import JSON** | A settings file you can share or keep; import merges it over the defaults, and a version 2 file also carries Type mode |
 
 Practical notes:
 

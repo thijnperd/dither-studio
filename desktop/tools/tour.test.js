@@ -303,15 +303,28 @@ test('the tour never promises a value the app does not ship', function () {
   // The numbers in the prose are the app's own catalogues: a new algorithm or
   // recipe that is not reflected in the lesson text is a stale sentence.
   const spoken = steps.map(function (step) { return step.body + ' ' + (step.why || ''); }).join(' ');
-  const words = { 46: D.ALGORITHMS.length, 47: D.ALGORITHMS.length, 52: D.ALGORITHMS.length, 30: D.PALETTES.length, 27: D.PALETTES.length, 22: D.GLITCHES.length, 25: PRESETS.length };
+  // 25 is the effect stack and 26 the built-in recipes; the recipe count has
+  // its own check below, because the two catalogues share the number words.
+  const words = { 46: D.ALGORITHMS.length, 47: D.ALGORITHMS.length, 52: D.ALGORITHMS.length, 30: D.PALETTES.length, 27: D.PALETTES.length, 22: D.GLITCHES.length, 25: D.GLITCHES.length };
   Object.keys(words).forEach(function (number) {
     const spelled = {
-      22: 'twenty-two', 25: 'twenty-five', 27: 'twenty-seven', 30: 'thirty', 46: 'forty-six', 47: 'forty-seven', 52: 'fifty-two',
+      22: 'twenty-two', 25: 'twenty-five', 26: 'twenty-six', 27: 'twenty-seven', 30: 'thirty', 46: 'forty-six', 47: 'forty-seven', 52: 'fifty-two',
     }[number];
     if (words[number] !== Number(number)) {
       assert(spoken.indexOf(spelled) < 0 && spoken.indexOf(number) < 0,
         'the tour says ' + number + ' but the app has ' + words[number]);
     }
+  });
+});
+
+test('the tour states the built-in recipe count it ships', function () {
+  const spoken = steps.map(function (step) { return step.body + ' ' + (step.why || ''); }).join(' ');
+  const spelled = { 'twenty-five': 25, 'twenty-six': 26, 'twenty-seven': 27, 'twenty-eight': 28 };
+  const claims = Array.from(spoken.matchAll(/(twenty-\w+|\d+) (?:built-in )?recipes/g)).map(function (match) { return match[1]; });
+  assert(claims.length, 'the tour never states the recipe count');
+  claims.forEach(function (claim) {
+    const number = spelled[claim] || Number(claim);
+    assert.strictEqual(number, PRESETS.length, 'the tour says ' + claim + ' recipes but the app has ' + PRESETS.length);
   });
 });
 

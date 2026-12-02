@@ -153,7 +153,7 @@ and Detail panels.
 dither passthrough and the five Chapbook presses (Chapbook Press plugin), each with its `name` as
 written in the app), the full
 palette menu, previous/next for both (`Ctrl+↑↓`, `Ctrl+←→`), Serpentine Sweep,
-and the 25 built-in recipe presets (plus any installed preset packs). The item
+and the 26 built-in recipe presets (plus any installed preset packs). A recipe may carry Type mode as well as the press settings — the Foundry rune recipe does — so one pick can bring back both halves of a look. Without the set's plugin the app names the plugin instead of substituting another ramp. The item
 you are on is ticked, so the menu doubles as a readout of the current press.
 
 **Effects** — add any effect from the stack catalogue; the stack is ordered and
@@ -303,6 +303,28 @@ Studio.
 - **Ink Extractor** (tool) opens a dialog that pulls a limited palette out of the
   open image with CINS, median-cut, octree or polarity clustering; the result is
   previewed and can be imported as a palette.
+- **Plate Separator** (tool) shows one positive per ink with the coverage each
+  plate would carry, saved as one labelled sheet or as a PNG per ink.
+- **Proof Kit** (tool) puts the proof on a print page — one, two or four up —
+  with crop and registration marks, fold marks, an adjustable margin, gutter and
+  a slug line naming the press, then saves the page as a PNG.
+- **Ink Ration** (tool) reduces the current palette to a chosen number of inks
+  by farthest-point colour, showing the share of the proof each reduced ink
+  would carry, and installs the result as a palette in one pick.
+- **Ink Check** (tool) lists the WCAG contrast ratio of every ink pair, flags
+  pairs too close to read apart, and previews the proof through protan, deutan
+  and tritan simulation.
+- **Chop** (tool) stamps an artist's seal — square, circle or oval cut, up to
+  three initials, a palette or custom ink, and a corner or centre placement —
+  onto the proof for export.
+- **Reel** (tool) encodes a looping GIF of the seed drift, or of the animation
+  timeline's tracks, with frame count, speed and output size set in the window.
+- **Recipe Shelf** (tool) keeps named recipes on this machine beside the built-in
+  ones; a recipe saved here carries its Type setting too, and the shelf exports
+  and imports as one bundle.
+- **Foundry Setting** (tool) sets where the Type block sits — margin, left/
+  centred/right alignment, leading and tracking. It is layout only: the
+  character set, font and inks stay in Type mode and Glyph Foundry.
 - **Color Scheme Maker** (tool) opens *File ▸ Color Scheme Maker…*. Start from a
   base ink and choose Free, Analogous, Complementary, Split complementary,
   Triadic, Tetradic or Monochrome. Generate the unlocked swatches, lock the ones

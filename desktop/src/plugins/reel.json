@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "reel",
+  "name": "Reel",
+  "version": "1.0.0",
+  "kind": "tool",
+  "capability": "reel",
+  "summary": "A looping GIF of the seed drift or the animation tracks, encoded inside the app, with frame count, size and speed.",
+  "author": "Dither Studio",
+  "homepage": "https://github.com/thijnperd/dither-studio",
+  "data": {
+    "modes": [
+      "seed",
+      "timeline"
+    ]
+  }
+}

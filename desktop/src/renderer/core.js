@@ -563,11 +563,44 @@
     'ink-extractor', 'shape-press', 'color-scheme-maker', 'chapbook-press', 'glyph-foundry',
     'crepuscular-rays', 'epsilon-glow', 'modulation-lines', 'neo-glow', 'paper-distress',
     'riso-misprint', 'phosphor-mask', 'guilloche-plate',
+    'plate-separator', 'proof-kit', 'recipe-shelf', 'ink-ration', 'ink-check', 'chop',
+    'reel', 'foundry-setting',
   ];
+
+  // A tool package may name the modes it lights up. The list is deliberately
+  // small and per capability: a pack can describe a tool, never extend one.
+  const TOOL_MODES = {
+    'plate-separator': ['single', 'sheet'],
+    'proof-kit': ['proof', 'imposition'],
+    'ink-ration': ['luma', 'perceptual'],
+    'ink-check': ['contrast', 'cvd'],
+    'chop': ['square', 'circle', 'oval'],
+    'reel': ['seed', 'timeline'],
+    'foundry-setting': ['left', 'center', 'right'],
+  };
   const EXTRACT_LABELS = { cins: 'CINS', median: 'Median cut', octree: 'Octree', polarity: 'Polarity' };
 
   function pluginSlug(value) {
     return /^[a-z][a-z0-9-]{1,47}$/.test(String(value || ''));
+  }
+
+  // The optional Type block a preset may carry (schema 2). Kept to plain JSON
+  // scalars of a known shape: a pack can describe the type setting, never a
+  // function or an object that the panel would later have to trust.
+  const PRESET_TEXT_KEYS = ['on', 'category', 'ramp', 'size', 'distribution', 'offset', 'inject', 'font', 'usePalette', 'transparent', 'ink', 'bg', 'align', 'margin', 'leading', 'tracking'];
+
+  function cleanPresetText(block, index) {
+    if (!block || typeof block !== 'object' || Array.isArray(block)) {
+      throw new Error('Preset ' + index + ' has a type block that is not an object');
+    }
+    const out = {};
+    PRESET_TEXT_KEYS.forEach(function (key) {
+      const value = block[key];
+      if (value === undefined) return;
+      if (typeof value === 'boolean' || (typeof value === 'number' && isFinite(value))) out[key] = value;
+      else if (typeof value === 'string' && value.length <= 120) out[key] = value;
+    });
+    return out;
   }
 
   function validatePluginPackage(pkg) {
@@ -601,9 +634,11 @@
           if (Array.isArray(pkg.data.methods)) {
             out.data.methods = pkg.data.methods.filter(function (m) { return EXTRACT_METHODS.indexOf(m) >= 0; });
           }
+          const allowedModes = TOOL_MODES[pkg.capability] || null;
           if (Array.isArray(pkg.data.modes)) {
             out.data.modes = pkg.data.modes
               .filter(function (m) { return typeof m === 'string' && /^[a-z0-9-]{1,32}$/.test(m); })
+              .filter(function (m) { return !allowedModes || allowedModes.indexOf(m) >= 0; })
               .slice(0, 16);
           }
           if (pkg.data.defaultCount) out.data.defaultCount = Math.max(2, Math.min(32, Math.round(pkg.data.defaultCount)));
@@ -651,9 +686,255 @@
       let settings;
       try { settings = JSON.parse(JSON.stringify(preset.settings)); }
       catch (err) { throw new Error('Preset ' + (index + 1) + ' has settings that cannot be stored'); }
-      return { id: preset.id, name: preset.name.trim(), settings: settings };
+      const entry = { id: preset.id, name: preset.name.trim(), settings: settings };
+      if (preset.text !== undefined) entry.text = cleanPresetText(preset.text, index + 1);
+      return entry;
     });
     return out;
+  }
+
+  // ---- the print and ink tools -------------------------------------------
+
+  // The nearest ink to a pixel, by the same squared distance the extractor
+  // uses. Ties go to the earlier ink, so a plate map is deterministic.
+  function nearestInk(r, g, b, colors) {
+    let best = 0;
+    let bestDistance = Infinity;
+    for (let i = 0; i < colors.length; i++) {
+      const color = colors[i];
+      const d = colourDistance(color, [r, g, b]);
+      if (d < bestDistance) { bestDistance = d; best = i; }
+    }
+    return best;
+  }
+
+  // One positive per ink: black where the proof uses that ink, white elsewhere.
+  // Coverage is the share of the proof's pixels the plate would carry, which is
+  // the number a screen printer wants before burning a screen.
+  function separatePlates(data, w, h, colors) {
+    if (!data || w < 1 || h < 1 || !colors || !colors.length) return { plates: [], total: 0 };
+    const plates = colors.map(function (color) {
+      const mask = new Uint8ClampedArray(w * h * 4);
+      for (let p = 0; p < w * h; p++) {
+        mask[p * 4] = 255; mask[p * 4 + 1] = 255; mask[p * 4 + 2] = 255; mask[p * 4 + 3] = 255;
+      }
+      return { color: color.slice(), count: 0, mask: mask };
+    });
+    for (let p = 0; p < w * h; p++) {
+      const at = p * 4;
+      if (data[at + 3] === 0) continue;
+      const ink = nearestInk(data[at], data[at + 1], data[at + 2], colors);
+      const plate = plates[ink];
+      const to = p * 4;
+      plate.mask[to] = 0; plate.mask[to + 1] = 0; plate.mask[to + 2] = 0;
+      plate.count += 1;
+    }
+    const total = w * h;
+    plates.forEach(function (plate) { plate.coverage = total ? plate.count / total : 0; });
+    return { plates: plates, total: total };
+  }
+
+  // Farthest-point sampling in RGB keeps the two extremes and then the inks
+  // furthest from everything chosen so far: predictable, and it never invents
+  // a colour that is not already in the palette.
+  function reducePalette(colors, count) {
+    const source = (colors || []).filter(function (c) {
+      return c && c.length >= 3 && c.every(function (v) { return typeof v === 'number' && isFinite(v); });
+    }).map(function (c) { return [clampByte(c[0]), clampByte(c[1]), clampByte(c[2])]; });
+    const want = Math.max(2, Math.min(32, Math.round(Number(count) || 2)));
+    const unique = [];
+    source.forEach(function (color) {
+      if (!unique.some(function (seen) { return seen[0] === color[0] && seen[1] === color[1] && seen[2] === color[2]; })) unique.push(color);
+    });
+    if (unique.length <= want) return unique.sort(function (a, b) { return lumaOf(a) - lumaOf(b); });
+    const sorted = unique.slice().sort(function (a, b) { return lumaOf(a) - lumaOf(b); });
+    const chosen = [sorted[0], sorted[sorted.length - 1]];
+    while (chosen.length < want) {
+      let pick = null;
+      let pickDistance = -1;
+      sorted.forEach(function (color) {
+        if (chosen.indexOf(color) >= 0) return;
+        let distance = Infinity;
+        chosen.forEach(function (seen) { distance = Math.min(distance, colourDistance(seen, color)); });
+        if (distance > pickDistance) { pickDistance = distance; pick = color; }
+      });
+      if (!pick) break;
+      chosen.push(pick);
+    }
+    return chosen.sort(function (a, b) { return lumaOf(a) - lumaOf(b); });
+  }
+
+  const CVD_MATRICES = {
+    protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+    deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+    tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]],
+  };
+
+  // A dichromacy approximation (the Machado/Brettel matrices) for previewing a
+  // palette the way a protan, deutan or tritan reader may see it.
+  function simulateCvd(rgb, kind) {
+    const m = CVD_MATRICES[kind] || CVD_MATRICES.deutan;
+    return [0, 1, 2].map(function (row) {
+      return clampByte(m[row][0] * rgb[0] + m[row][1] * rgb[1] + m[row][2] * rgb[2]);
+    });
+  }
+
+  // Every pair in a palette, its WCAG ratio, and the pairs that sit too close to
+  // read as separate inks. The threshold is deliberately conservative: 1.5:1 is
+  // about where two flat areas stop looking like different colours on paper.
+  function auditPalette(colors) {
+    const list = (colors || []).slice(0, 64);
+    const pairs = [];
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const ratio = contrastRatio(list[i], list[j]);
+        pairs.push({ a: i, b: j, ratio: Math.round(ratio * 100) / 100 });
+      }
+    }
+    const ratios = pairs.map(function (pair) { return pair.ratio; });
+    return {
+      colors: list,
+      pairs: pairs,
+      low: pairs.filter(function (pair) { return pair.ratio < 1.5; }),
+      min: ratios.length ? Math.min.apply(null, ratios) : 1,
+      max: ratios.length ? Math.max.apply(null, ratios) : 1,
+    };
+  }
+
+  // Where a proof kit puts its pages: one, two side by side, or a four-up grid.
+  function impositionSlots(count, pageW, pageH, gutter, margin) {
+    const pages = Math.max(1, Math.min(4, Math.round(Number(count) || 1)));
+    const cols = pages === 1 ? 1 : 2;
+    const rows = pages <= 2 ? 1 : 2;
+    const gap = Math.max(0, Number(gutter) || 0);
+    const edge = Math.max(0, Number(margin) || 0);
+    const cellW = Math.max(1, Math.floor((pageW - edge * 2 - gap * (cols - 1)) / cols));
+    const cellH = Math.max(1, Math.floor((pageH - edge * 2 - gap * (rows - 1)) / rows));
+    const slots = [];
+    for (let i = 0; i < pages; i++) {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      slots.push({
+        x: edge + col * (cellW + gap),
+        y: edge + row * (cellH + gap),
+        w: cellW,
+        h: cellH,
+      });
+    }
+    return slots;
+  }
+
+  // ---- GIF ----
+
+  // GIF's LZW: codes of a growing width, a dictionary reset when it fills, and
+  // the stream packed into 255-byte sub-blocks by the caller.
+  function gifLzw(indices, minCodeSize) {
+    const clearCode = 1 << minCodeSize;
+    const endCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let nextCode = endCode + 1;
+    let dict = new Map();
+    const out = [];
+    let chunk = 0;
+    let bits = 0;
+    function emit(code) {
+      chunk |= code << bits;
+      bits += codeSize;
+      while (bits >= 8) {
+        out.push(chunk & 0xff);
+        chunk >>= 8;
+        bits -= 8;
+      }
+    }
+    emit(clearCode);
+    let prefix = indices.length ? indices[0] : 0;
+    for (let i = 1; i < indices.length; i++) {
+      const next = indices[i];
+      const key = prefix * 4096 + next;
+      const found = dict.get(key);
+      if (found !== undefined) { prefix = found; continue; }
+      emit(prefix);
+      if (nextCode < 4096) {
+        dict.set(key, nextCode);
+        nextCode += 1;
+        if (nextCode === (1 << codeSize) && codeSize < 12) codeSize += 1;
+      } else {
+        emit(clearCode);
+        dict = new Map();
+        codeSize = minCodeSize + 1;
+        nextCode = endCode + 1;
+      }
+      prefix = next;
+    }
+    emit(prefix);
+    emit(endCode);
+    if (bits > 0) out.push(chunk & 0xff);
+    return out;
+  }
+
+  // A looping GIF89a with one global palette taken from the first frame. The
+  // frames are RGBA buffers of the same size; delay is in hundredths of a
+  // second. Nothing here reaches the network or a library.
+  function encodeGif(frames, width, height, delayCs) {
+    const w = Math.max(1, Math.round(Number(width) || 0));
+    const h = Math.max(1, Math.round(Number(height) || 0));
+    const list = (frames || []).filter(function (frame) {
+      return frame && frame.data && frame.data.length === w * h * 4;
+    });
+    if (!list.length) return null;
+    let palette = [];
+    try { palette = extractPalette(list[0].data, w, h, 250, 'median') || []; } catch (err) { palette = []; }
+    if (palette.length < 2) palette = [[0, 0, 0], [255, 255, 255]];
+    palette = palette.slice(0, 256);
+    let gctBits = 1;
+    while ((1 << gctBits) < palette.length) gctBits += 1;
+    const gctSize = 1 << gctBits;
+    const minCodeSize = Math.max(2, gctBits);
+    const bytes = [];
+    const u8 = function (v) { bytes.push(v & 0xff); };
+    const u16 = function (v) { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+    'GIF89a'.split('').forEach(function (c) { u8(c.charCodeAt(0)); });
+    u16(w); u16(h);
+    u8(0x80 | ((gctBits - 1) << 4) | (gctBits - 1));
+    u8(0); u8(0);
+    for (let i = 0; i < gctSize; i++) {
+      const color = palette[i] || palette[0];
+      u8(color[0]); u8(color[1]); u8(color[2]);
+    }
+    // Netscape looping extension: loop forever.
+    [0x21, 0xff, 0x0b].forEach(u8);
+    'NETSCAPE2.0'.split('').forEach(function (c) { u8(c.charCodeAt(0)); });
+    [0x03, 0x01, 0x00, 0x00, 0x00].forEach(u8);
+    const delay = Math.max(2, Math.round(Number(delayCs) || 10));
+    list.forEach(function (frame) {
+      u8(0x21); u8(0xf9); u8(0x04); u8(0x04); u16(delay); u8(0); u8(0);
+      u8(0x2c); u16(0); u16(0); u16(w); u16(h); u8(0);
+      const data = frame.data;
+      const indices = new Uint8Array(w * h);
+      for (let p = 0; p < w * h; p++) {
+        const at = p * 4;
+        const r = data[at], g = data[at + 1], b = data[at + 2];
+        let best = 0;
+        let bestDistance = Infinity;
+        for (let i = 0; i < palette.length; i++) {
+          const c = palette[i];
+          const dr = r - c[0], dg = g - c[1], db = b - c[2];
+          const distance = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11;
+          if (distance < bestDistance) { bestDistance = distance; best = i; }
+        }
+        indices[p] = best;
+      }
+      u8(minCodeSize);
+      const coded = gifLzw(indices, minCodeSize);
+      for (let i = 0; i < coded.length; i += 255) {
+        const block = coded.slice(i, i + 255);
+        u8(block.length);
+        block.forEach(u8);
+      }
+      u8(0);
+    });
+    u8(0x3b);
+    return new Uint8Array(bytes);
   }
 
   // Every catalogue in the app is `[{ id, ... }]` and every lookup is the
@@ -762,6 +1043,14 @@
     EXTRACT_LABELS: EXTRACT_LABELS,
     validatePluginPackage: validatePluginPackage,
     PLUGIN_KINDS: PLUGIN_KINDS,
+    separatePlates: separatePlates,
+    nearestInk: nearestInk,
+    reducePalette: reducePalette,
+    simulateCvd: simulateCvd,
+    CVD_KINDS: ['protan', 'deutan', 'tritan'],
+    auditPalette: auditPalette,
+    impositionSlots: impositionSlots,
+    encodeGif: encodeGif,
     byId: byId,
     indexOfId: indexOfId,
     stepThrough: stepThrough,

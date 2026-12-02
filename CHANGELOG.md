@@ -10,6 +10,83 @@ extracts it with `awk` — so the release page and this file cannot drift apart.
 A tag with no section here fails the build instead of publishing an empty
 release page; that is deliberate.
 
+## 1.2.0 — Eight tools, and recipes that carry Type mode (2026-12-02)
+
+**Eight new plugin tools, all declarative packages that switch on app-owned
+code: plates, print pages, palette rations, accessibility checks, a seal, a GIF,
+a recipe shelf and a Type layout setting.**
+
+- **Plate Separator.** One positive per ink, black where the proof uses that
+  ink and white elsewhere, with each plate's coverage of the page. Save the
+  labelled plate sheet as one PNG, or every positive as its own file for
+  burning screens.
+- **Proof Kit.** Places the proof on a print page: one, two side by side or four
+  up, with an adjustable margin and gutter, crop and registration marks, fold
+  marks and a slug line naming the press. Saved as a page PNG.
+- **Ink Ration.** Reduces any palette to a chosen ink count by farthest-point
+  colour, keeping the darkest and lightest inks, and reports the share of the
+  proof each reduced ink carries. The result can be installed as a palette from
+  the window.
+- **Ink Check.** Every ink pair's WCAG contrast ratio, lowest first, with pairs
+  under 1.5:1 flagged, plus protan, deutan and tritan previews of the proof and
+  a plain-text report.
+- **Chop.** An artist's seal in a square, circle or oval cut, up to three
+  initials, inked from the palette or a custom colour, placed in a corner or the
+  centre, stamped onto the full-resolution proof.
+- **Reel.** A looping GIF of the seed drift, or of the animation timeline's
+  tracks, encoded in the app: 8–48 frames at 4–24 fps, half or third size, one
+  global palette taken from the first frame.
+- **Recipe Shelf.** Named recipes saved on this machine, carrying the Type
+  setting as well as the press settings; apply, rename-in-place by saving under
+  a new name, delete with a second click, and export or import the whole shelf
+  as one bundle.
+- **Foundry Setting.** Margin, alignment, leading and tracking for the Type
+  block, part of the recipe and identity at the defaults. Layout only: it adds
+  no character sets, so it does not overlap Glyph Foundry.
+- **Under the hood.** The pure parts live in `core.js` — `separatePlates`,
+  `reducePalette`, `auditPalette`, `simulateCvd`, `impositionSlots` and a
+  dependency-free `encodeGif` with its own LZW writer. The eight windows share
+  one modal shell (`tool-dialog.js`), so each tool is its own file and no new
+  markup sits in `index.html`. Node tests cover the plate maths, the ratio
+  audit, the imposition geometry and a full GIF decode round trip.
+
+### Recipes that carry Type mode, and the rune look restored
+
+**A preset can hold the Type setting beside the dither settings, and the recipe
+the light/letters split changed gets a one-click way back.**
+
+- **Preset schema 2: the Type setting travels with the recipe.** *Presets →
+  Export JSON* now writes `{ app, version: 2, settings, text }`, and a preset
+  pack's recipes may carry the same `text` block: on, category, set,
+  distribution, cell size, offset, injection, font, palette ink, transparent
+  paper and the ink and paper colours. Import applies the block before the
+  settings, so one file reproduces the characters as well as the press. A
+  version 1 file is untouched: it still loads its settings and leaves Type mode
+  exactly where it was, which is what every recipe written before this release
+  is. Unknown keys, and values of the wrong type, are dropped at the plugin
+  boundary and again when a file is read.
+- **Noctua · Eclipse Scripture (Foundry).** A built-in recipe that puts the old
+  rune look back in one pick: the same Sierra dither, black-and-white inks and
+  vellum-amber **Neo Glow** bloom as *Noctua · Eclipse Scripture*, with Type
+  mode's illuminated **Glyph Foundry** set over it in amber ink. The pack
+  recipe keeps its light-only rendering, so nothing changes twice; the Foundry
+  twin ships in the box rather than in a pack, so a manually installed pack
+  from an older release cannot hide it. Without the Glyph Foundry plugin the
+  set is not offered, and the app names the plugin instead of quietly printing
+  ASCII in its place.
+- **One-click restore in What's New.** The release-notes page grows a *Restore
+  the rune look* row when the notes describe the light/letters split. It applies
+  the Foundry recipe and reports whether the character set still needs its
+  plugin. That is the page an updating user already lands on, so nobody has to
+  find the recipe picker to get their **runes** back.
+- **Tests and docs.** The engine suite is unchanged; the desktop core suite
+  covers a preset's type block (kept, and stripped to plain values); the smoke
+  run covers the built-in recipe, the restore, a version 1 file loading
+  unchanged and a version 2 file round-tripping through the exporter; and the
+  Help smoke checks the restore row on the What's New page. The guides describe
+  the type block beside the export row, and the tour copy follows the
+  twenty-sixth built-in recipe.
+
 ## 1.1.1 — Chapbook Press, Glyph Foundry, Ink Atlas and Glyphwright (2026-12-02)
 
 **Four new plugin-backed tools for the press: relief printing, character type,

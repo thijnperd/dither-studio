@@ -119,7 +119,7 @@ saved from the engine this way and carries its own recipe.*
   size written on its row and the installed total below the list. A package
   switches on a capability or adds recipes; installed packages stay on the
   machine, and a declarative palette pack can also be installed from a file.
-  The bundled catalogue has **twenty-six packages** — thirteen tools, five
+  The bundled catalogue has **thirty-four packages** — twenty-one tools, five
   inspired palette packs, and eight preset packs. **Ink Extractor** pulls a
   palette out of the open photo; **Chapbook Press** adds five relief-print
   presses to the algorithm picker; **Glyph Foundry** adds the Foundry category
@@ -146,7 +146,17 @@ saved from the engine this way and carries its own recipe.*
   **Euphoria & Light**, **Dreamy Cyberpunk**, **Niko's Glitch Universe**,
   **Caroline's Undead Dithering**, **2_s0ur's Broken Signal**, **Inspired: Retro
   Noctua**, **Inspired: Dread.jpg Punk** and **Inspired: Allan Parker Marathon**
-  — add whole recipes. Installed tools can be launched directly with **Use**
+  — add whole recipes. Eight tools cover the print and ink side: **Plate
+  Separator** cuts the proof into one positive per ink with each plate's
+  coverage; **Proof Kit** lays one, two or four proofs on a print page with
+  crop, registration and fold marks and a slug line; **Ink Ration** reduces a
+  palette to a chosen ink count; **Ink Check** lists every ink-pair contrast
+  ratio and previews the proof for protan, deutan and tritan readers; **Chop**
+  stamps an artist's seal; **Reel** encodes a looping GIF of the seed drift or
+  the animation tracks; **Recipe Shelf** keeps named recipes, with or without
+  their Type setting, and exports them as a bundle; and **Foundry Setting** sets
+  the Type margin, alignment, leading and tracking — layout only, so it never
+  replaces a character set. Installed tools can be launched directly with **Use**
   from the Plugin Manager or the Studio menu. Saved schemes can be renamed,
   reopened in the maker or deleted from *File ▸ Manage Color Schemes…*, and the
   Presets picker gives each installed pack its own heading after the built-in
@@ -160,9 +170,11 @@ saved from the engine this way and carries its own recipe.*
   in parchment, charcoal and terracotta — panels, menus, dialogs, sliders and
   the checkerboard follow the same tokens — and remembers the choice per
   machine.
-- **25 built-in recipes.** Whole setups — algorithm, palette, grading, effects
+- **26 built-in recipes.** Whole setups — algorithm, palette, grading, effects
   and glow — applied in one pick, from Newsprint and Halftone Noir to VHS Decay,
-  Sweetie Postcard, Tape Deck and the three structure-aware looks. The bundled
+  Sweetie Postcard, Tape Deck and the three structure-aware looks.
+  *Noctua · Eclipse Scripture (Foundry)* also carries Type mode, so the rune
+  look an old Neo Glow proof had comes back in one pick. The bundled
   preset packs add more, including the two Dreamy Cyberpunk recipes adapted from
   Studio AAA's Dither Boy download. (The frozen launcher keeps its 21.)
 - **Any screen.** The console contracts for a phone or tablet instead of being
@@ -375,7 +387,7 @@ and the video rules.
 | Clipboard | **Copy PNG** puts the current proof on the system clipboard |
 | Text | **Text mode** on, then **Export .txt** — the character grid itself |
 | WebM | **Record** in video mode, which stops itself after 60 s |
-| Recipe | **Presets → Export JSON** writes the current settings; importing merges them over the defaults |
+| Recipe | **Presets → Export JSON** writes the current settings, and Type mode beside them; importing merges them over the defaults and applies the type block when the file has one |
 | Palette pack | **Color Scheme Maker → Export pack…** writes a declarative plugin package that installs through **Plugin Manager → Install from file…** |
 
 Nothing leaves the machine. The web builds are static files — one page, one

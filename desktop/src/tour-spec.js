@@ -368,7 +368,7 @@
           },
           {
             title: 'Or take the whole look',
-            body: 'The Presets panel holds twenty-five recipes. Matrix Rain, Ice Dot Field and Riso Duotone set the screen, the ink, the pixel size and the grade in one move, a starting point you then push around.',
+            body: 'The Presets panel holds twenty-six recipes. Matrix Rain, Ice Dot Field and Riso Duotone set the screen, the ink, the pixel size and the grade in one move, a starting point you then push around.',
             target: '#preset',
             show: [['window-panel-open', 'preset'], ['press-preset', 'matrixrain']],
             when: function (s) { return s.preset === 'matrixrain'; },
@@ -431,7 +431,7 @@
         steps: [
           {
             title: 'A recipe is the whole press',
-            body: 'A recipe holds the algorithm, the ink, the pixel size, the seed, the grade, the effects stack and the glow. Twenty-five are in the box, and the one you are on is always shown here.',
+            body: 'A recipe holds the algorithm, the ink, the pixel size, the seed, the grade, the effects stack and the glow. Twenty-six are in the box, and the one you are on is always shown here.',
             target: '#g-preset',
             open: 'preset',
           },
@@ -444,7 +444,7 @@
           },
           {
             title: 'Pass a look on',
-            body: 'Export JSON writes the current recipe to a file; Import JSON merges one back over the defaults. Two small files are enough to move a look between machines, or to keep the eight you actually use.',
+            body: 'Export JSON writes the current recipe to a file — the press, the effects and the Type setting, so a rune recipe keeps its characters — and Import JSON merges one back over the defaults. Two small files are enough to move a look between machines, or to keep the eight you actually use.',
             target: '#preset-export',
           },
           {
@@ -471,7 +471,7 @@
         steps: [
           {
             title: 'The whole catalogue is in the menus',
-            body: 'File, Edit, Image, Press, Effects, View, Window and Help hold all fifty-two algorithms, thirty palettes, twenty-five effects, thirteen tone maps and twenty-five built-in recipes, with the accelerators beside them.',
+            body: 'File, Edit, Image, Press, Effects, View, Window and Help hold all fifty-two algorithms, thirty palettes, twenty-five effects, thirteen tone maps and twenty-six built-in recipes, with the accelerators beside them.',
             why: 'The menus are expanded from the same tables the panels are built from, so a new algorithm can never be missing from one of them.',
             target: '#menubar',
           },

@@ -182,6 +182,7 @@
           id: preset.id,
           name: preset.name,
           settings: preset.settings,
+          text: preset.text,
           plugin: pkg.id,
           pluginName: pkg.name,
         });

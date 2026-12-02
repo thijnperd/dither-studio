@@ -86,7 +86,7 @@
   const paletteMeta = document.querySelector('[data-fm-view="palettes"] .fm-feature-meta');
   check('the shelf counts installed packages', /3 installed/i.test(pluginMeta.textContent), pluginMeta.textContent);
   check('the shelf counts the effect stack', /2 in the stack/i.test(effectMeta.textContent), effectMeta.textContent);
-  check('the shelf counts recipes', /27 recipes/i.test(presetMeta.textContent), presetMeta.textContent);
+  check('the shelf counts recipes', /28 recipes/i.test(presetMeta.textContent), presetMeta.textContent);
   check('the shelf counts saved schemes', /1 saved/i.test(paletteMeta.textContent), paletteMeta.textContent);
 
   document.querySelector('[data-fm-view="plugins"]').click();
@@ -142,7 +142,7 @@
   });
   check('recipes are grouped by pack', groups[0] === 'BUILT-IN RECIPES' && groups.indexOf('DREAMY CYBERPUNK') > 0,
     groups.join('|'));
-  check('the recipe route lists every recipe', document.querySelectorAll('[data-fm-preset]').length === 27,
+  check('the recipe route lists every recipe', document.querySelectorAll('[data-fm-preset]').length === 28,
     document.querySelectorAll('[data-fm-preset]').length);
   document.querySelector('[data-fm-preset="dreamy-cyberpunk-1"]').click();
   await wait(160);

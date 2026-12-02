@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "chop",
+  "name": "Chop",
+  "version": "1.0.0",
+  "kind": "tool",
+  "capability": "chop",
+  "summary": "An artist's seal in a square, circle or oval cut, inked in the palette and stamped onto the proof for export.",
+  "author": "Dither Studio",
+  "homepage": "https://github.com/thijnperd/dither-studio",
+  "data": {
+    "modes": [
+      "square",
+      "circle",
+      "oval"
+    ]
+  }
+}

@@ -797,6 +797,71 @@
     document.getElementById('algorithm').options.length);
   const foundryPack = pluginApi ? await pluginApi.install('glyph-foundry', true) : null;
   check('the GitHub pull path installs Glyph Foundry', !!foundryPack && foundryPack.id === 'glyph-foundry', foundryPack && foundryPack.id);
+
+  /* ---- the print, ink and motion tools ---------------------------- */
+
+  const toolIds = ['plate-separator', 'proof-kit', 'recipe-shelf', 'ink-ration',
+    'ink-check', 'chop', 'reel', 'foundry-setting'];
+  const gatedTools = toolIds.filter(function (id) { return DS.openTool(id) !== false; });
+  check('the eight new tools stay shut until their package is installed',
+    gatedTools.length === 0, gatedTools.join(','));
+  let toolPacks = 0;
+  for (const toolId of toolIds) {
+    const pack = pluginApi ? await pluginApi.install(toolId, true) : null;
+    if (pack && pack.id === toolId) toolPacks += 1;
+  }
+  check('the GitHub pull path installs all eight tool packages',
+    toolPacks === toolIds.length, toolPacks + '/' + toolIds.length);
+  const toolOpened = DS.openTool('ink-ration');
+  check('an installed tool opens its own window',
+    toolOpened === true && !!window.DitherInkRation && window.DitherInkRation.isOpen());
+  if (window.DitherToolDialog) window.DitherToolDialog.close();
+  check('the tool window closes again', !!window.DitherInkRation && !window.DitherInkRation.isOpen());
+
+  /* ---- the rune recipe and the preset type block ------------------ */
+
+  const runeRecipe = DS.catalogues.PRESETS.filter(function (entry) { return entry.id === 'noctua-eclipse-scripture-foundry'; })[0];
+  check('the rune recipe ships in the box, with its Foundry set',
+    !!runeRecipe && !!runeRecipe.text && runeRecipe.text.on === true && runeRecipe.text.ramp === 'script-dense',
+    runeRecipe ? runeRecipe.text.ramp : null);
+  const restored = DS.restoreRuneLook();
+  await wait(200);
+  check('the one-click restore turns Type mode on with the Foundry set',
+    !!restored && restored.ok === true && DS.state().textMode === true && DS.state().textRamp === 'script-dense',
+    JSON.stringify({ ok: restored && restored.ok, mode: DS.state().textMode, ramp: DS.state().textRamp }));
+  check('the restore also applies the light half of the recipe',
+    window.__dither.stats().glitches.indexOf('neoglow:58:medieval') >= 0,
+    window.__dither.stats().glitches.join(','));
+
+  // A version 1 file has no type block: it must load exactly as it always did,
+  // leaving Type mode where the user left it.
+  window.__dither.importPresetText(JSON.stringify({
+    app: 'dither-studio', version: 1,
+    settings: { algorithm: 'bayer8', palette: 'c64', pixelSize: 3 },
+  }));
+  await wait(200);
+  check('a version 1 preset still loads and leaves Type mode as it was',
+    DS.state().algorithm === 'bayer8' && DS.state().textMode === true && DS.state().textRamp === 'script-dense',
+    DS.state().algorithm + '/' + DS.state().textMode + '/' + DS.state().textRamp);
+
+  // Version 2 carries the type block beside the settings.
+  window.__dither.importPresetText(JSON.stringify({
+    app: 'dither-studio', version: 2,
+    settings: { algorithm: 'atkinson', palette: 'bw', pixelSize: 1 },
+    text: { on: true, ramp: 'script', size: 12, font: 'mono', ink: '#c0ffee', distribution: 'dither', junk: 'dropped' },
+  }));
+  await wait(200);
+  check('a version 2 preset carries Type mode with its settings',
+    DS.state().algorithm === 'atkinson' && DS.state().textMode === true && DS.state().textRamp === 'script',
+    DS.state().algorithm + '/' + DS.state().textMode + '/' + DS.state().textRamp);
+  const exportedPreset = window.__dither.presetPayload();
+  check('the exported file is schema 2 and round-trips the type block',
+    exportedPreset.version === 2 && exportedPreset.text && exportedPreset.text.on === true &&
+      exportedPreset.text.ramp === 'script' && exportedPreset.text.ink === '#c0ffee',
+    JSON.stringify(exportedPreset.text));
+  window.__dither.setText(false);
+  await wait(120);
+
   const presetBefore = DS.catalogues.PRESETS.length;
   const nikoPack = pluginApi ? await pluginApi.install('nikos-glitch', true) : null;
   const presetAfter = DS.catalogues.PRESETS.length;

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "ink-ration",
+  "name": "Ink Ration",
+  "version": "1.0.0",
+  "kind": "tool",
+  "capability": "ink-ration",
+  "summary": "Reduce any palette to a chosen ink count by farthest-point colour, keeping the darkest and lightest inks, and use the result in one pick.",
+  "author": "Dither Studio",
+  "homepage": "https://github.com/thijnperd/dither-studio",
+  "data": {
+    "modes": [
+      "luma",
+      "perceptual"
+    ]
+  }
+}
