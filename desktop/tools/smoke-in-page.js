@@ -836,6 +836,20 @@
     const closed = !!(api && !api.isOpen());
     check('the ' + pair[0] + ' window opens and closes', opened && closed,
       JSON.stringify({ opened: opened, open: openNow, closed: closed }));
+    if (pair[0] === 'reel') {
+      // The caption has to name the size the encoder writes, not the full-size
+      // frame the preview draws from, or a half-width GIF claims to be full size.
+      const figure = document.querySelector('#reel-preview') &&
+        document.querySelector('#reel-preview').parentElement;
+      const captionText = (figure && figure.querySelector('figcaption') ?
+        figure.querySelector('figcaption').textContent : '') || '';
+      const source = DS.sourceImage();
+      const expectedWidth = Math.max(16, Math.round(source.width / 2));
+      const expectedHeight = Math.max(1, Math.round(source.height * (expectedWidth / source.width)));
+      const expected = expectedWidth + '×' + expectedHeight;
+      check('the Reel caption names the size the GIF exports',
+        captionText.indexOf(expected) === 0, JSON.stringify({ caption: captionText, expected: expected }));
+    }
     await wait(60);
   }
   if (!textWasOn) DS.setTextMode(false);

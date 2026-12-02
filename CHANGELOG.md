@@ -10,6 +10,16 @@ extracts it with `awk` — so the release page and this file cannot drift apart.
 A tag with no section here fails the build instead of publishing an empty
 release page; that is deliberate.
 
+## 1.2.1 — The Reel caption names the GIF's own size (2026-12-02)
+
+**The Reel window said 1011×1462 while the GIF it saves is half width; the
+caption now names the exported size.**
+
+- The caption is built from the same width and height the encoder writes, so
+  half- and third-width reels state the size of the file they produce.
+- The eight-window smoke reads the Reel caption and fails if it stops naming
+  that size.
+
 ## 1.2.0 — Eight tools, and recipes that carry Type mode (2026-12-02)
 
 **Eight new plugin tools, all declarative packages that switch on app-owned

@@ -135,7 +135,9 @@
           }
           const frameCanvas = Dialog.canvasFor(firstFrame);
           context.drawImage(frameCanvas, 0, 0, preview.width, preview.height);
-          caption.textContent = firstFrame.width + '×' + firstFrame.height + ' · ' +
+          // The preview is the full frame scaled down; the caption names the
+          // size the GIF is actually encoded at, not the size it is drawn from.
+          caption.textContent = width + '×' + height + ' · ' +
             state.frames + ' frames · ' + state.fps + ' fps · ' + (state.mode === 'timeline' ? 'timeline' : 'seed drift');
         }
 
