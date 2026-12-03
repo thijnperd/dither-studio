@@ -295,7 +295,8 @@ the app when GitHub is unreachable), groups it into **Functionality** and
 **Presets & color schemes**, and installs or removes a package. Every row is
 labelled with what the package does — **Color & ink**, **Light & screen**,
 **Print & paper**, **Type & glyphs**, **Recipes** or **Workflow & output** — and
-rows are sorted by that label. The **Plugins** route in the Studio menu groups
+rows are sorted by that label, and the list beside the filters narrows the rows
+to one category. The **Plugins** route in the Studio menu groups
 the installed packages under the same headings, so a package is found by its
 job. Every row says how much space the package takes; the line below the list
 totals what is stored on this machine. Installed packages are kept in this

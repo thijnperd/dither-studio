@@ -561,24 +561,46 @@
   const PLUGIN_KINDS = ['tool', 'preset-pack', 'palette-pack'];
 
   // What a package does, in the order every surface lists it. `category` is
-  // optional metadata: an older package, a hand-made pack or a file someone
-  // exported without one still installs, and is filed by its kind instead.
+  // optional metadata: a package without one is filed by the capability it
+  // switches on (a file exported before categories existed still names its
+  // tool), and a pack by its kind, so every package still lands on a shelf.
   const PLUGIN_CATEGORIES = [
-    { id: 'color', label: 'Color & ink' },
-    { id: 'light', label: 'Light & screen' },
-    { id: 'print', label: 'Print & paper' },
-    { id: 'type', label: 'Type & glyphs' },
+    {
+      id: 'color', label: 'Color & ink',
+      capabilities: ['ink-extractor', 'color-scheme-maker', 'ink-ration', 'ink-check'],
+    },
+    {
+      id: 'light', label: 'Light & screen',
+      capabilities: ['crepuscular-rays', 'epsilon-glow', 'modulation-lines', 'neo-glow', 'phosphor-mask'],
+    },
+    {
+      id: 'print', label: 'Print & paper',
+      capabilities: ['paper-distress', 'riso-misprint', 'guilloche-plate', 'chapbook-press',
+        'plate-separator', 'proof-kit', 'chop'],
+    },
+    {
+      id: 'type', label: 'Type & glyphs',
+      capabilities: ['shape-press', 'glyph-foundry', 'foundry-setting'],
+    },
     { id: 'recipes', label: 'Recipes' },
-    { id: 'workflow', label: 'Workflow & output' },
+    {
+      id: 'workflow', label: 'Workflow & output',
+      capabilities: ['recipe-shelf', 'reel'],
+    },
   ];
   const PLUGIN_CATEGORY_IDS = PLUGIN_CATEGORIES.map(function (category) { return category.id; });
 
   // The one place a package without a category is filed, so the manager and the
   // studio menu cannot disagree about where it went.
   function pluginCategory(pkg) {
-    if (pkg && PLUGIN_CATEGORY_IDS.indexOf(pkg.category) >= 0) return pkg.category;
-    if (pkg && pkg.kind === 'preset-pack') return 'recipes';
-    if (pkg && pkg.kind === 'palette-pack') return 'color';
+    if (!pkg) return 'more';
+    if (PLUGIN_CATEGORY_IDS.indexOf(pkg.category) >= 0) return pkg.category;
+    const shelf = PLUGIN_CATEGORIES.find(function (category) {
+      return (category.capabilities || []).indexOf(pkg.capability) >= 0;
+    });
+    if (shelf) return shelf.id;
+    if (pkg.kind === 'preset-pack') return 'recipes';
+    if (pkg.kind === 'palette-pack') return 'color';
     return 'more';
   }
 

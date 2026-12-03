@@ -304,6 +304,16 @@
     Array.prototype.every.call(managerRows, function (row) {
       return / · (Color & ink|Light & screen|Print & paper|Type & glyphs|Recipes|Workflow & output|More tools) · v/.test(row.querySelector('.plugin-meta').textContent);
     }), Array.prototype.map.call(managerRows, function (row) { return row.querySelector('.plugin-meta').textContent; }).slice(0, 3).join(' | '));
+  const categoryFilter = document.getElementById('plugin-category');
+  categoryFilter.value = 'print';
+  categoryFilter.dispatchEvent(new Event('change', { bubbles: true }));
+  const printRows = document.querySelectorAll('#plugin-list .plugin-row');
+  check('the category filter keeps only the print packages',
+    printRows.length > 0 && Array.prototype.every.call(printRows, function (row) {
+      return /Print & paper/.test(row.querySelector('.plugin-meta').textContent);
+    }), printRows.length);
+  categoryFilter.value = 'all';
+  categoryFilter.dispatchEvent(new Event('change', { bubbles: true }));
   check('every plugin row states a package size',
     Array.prototype.every.call(managerRows, function (row) {
       return Number(row.dataset.bytes) > 0 && /(?:\d+ B|\d+(?:\.\d+)? KB|\d+(?:\.\d+)? MB)/.test(row.querySelector('.plugin-meta').textContent);

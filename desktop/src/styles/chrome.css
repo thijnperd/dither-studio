@@ -863,9 +863,14 @@ body.theme-studio .obtn[aria-pressed="true"] {
 
 .plugin-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
+}
+
+.plugin-category {
+  width: auto;
+  font-size: var(--fs-small);
 }
 
 .plugin-list {

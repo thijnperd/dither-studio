@@ -36,6 +36,8 @@
   let filterGroup = null;
   let searchQuery = '';
   let activeFilter = 'all';
+  let categorySelect = null;
+  let activeCategory = 'all';
   let restoreFocus = null;
   let opener = null;
 
@@ -359,6 +361,7 @@
     if (activeFilter === 'installed' && !installed.has(entry.id)) return false;
     if (activeFilter === 'tools' && entry.kind !== 'tool') return false;
     if (activeFilter === 'packs' && entry.kind !== 'preset-pack' && entry.kind !== 'palette-pack') return false;
+    if (activeCategory !== 'all' && Core.pluginCategory(entry) !== activeCategory) return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     const hay = [entry.id, entry.name, entry.summary, entry.author, entry.kind, categoryLabel(entry)].join(' ').toLowerCase();
@@ -383,7 +386,10 @@
     // need a Remove button, and they are the ones already lighting up tools.
     installed.forEach(function (pkg) {
       if (entries.some(function (entry) { return entry.id === pkg.id; })) return;
-      entries.push({ id: pkg.id, name: pkg.name, summary: pkg.summary, version: pkg.version, kind: pkg.kind, category: pkg.category, author: pkg.author });
+      entries.push({
+        id: pkg.id, name: pkg.name, summary: pkg.summary, version: pkg.version,
+        kind: pkg.kind, category: pkg.category, capability: pkg.capability, author: pkg.author,
+      });
     });
     const visible = entries.filter(matchesFilter).sort(byCategoryThenName);
     const tools = visible.filter(function (entry) { return entry.kind === 'tool'; });
@@ -428,6 +434,7 @@
     storageLine = $('plugin-storage');
     searchInput = $('plugin-search');
     filterGroup = $('plugin-filter');
+    categorySelect = $('plugin-category');
     if (!overlay || !list) return false;
     $('plugin-close').addEventListener('click', close);
     const xBtn = $('plugin-x');
@@ -459,6 +466,22 @@
           target.focus();
           render();
         });
+      });
+    }
+    if (categorySelect) {
+      // The shelves come from core, so the list cannot offer one the rows do
+      // not use. "All categories" then the six, then the catch-all.
+      [{ id: 'all', label: 'All categories' }].concat(Core.PLUGIN_CATEGORIES, [
+        { id: 'more', label: Core.pluginCategoryLabel('more') },
+      ]).forEach(function (choice) {
+        const option = document.createElement('option');
+        option.value = choice.id;
+        option.textContent = choice.label;
+        categorySelect.appendChild(option);
+      });
+      categorySelect.addEventListener('change', function () {
+        activeCategory = categorySelect.value || 'all';
+        render();
       });
     }
     const fileInput = $('plugin-file-input');
@@ -504,7 +527,9 @@
     if (global.DitherToolDialog && global.DitherToolDialog.isOpen && global.DitherToolDialog.isOpen()) global.DitherToolDialog.close();
     searchQuery = '';
     activeFilter = 'all';
+    activeCategory = 'all';
     if (searchInput) searchInput.value = '';
+    if (categorySelect) categorySelect.value = 'all';
     syncFilterButtons();
     overlay.hidden = false;
     restoreFocus = document.activeElement;
