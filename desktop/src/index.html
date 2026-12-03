@@ -819,6 +819,18 @@
           <span class="pimport-hint" id="plugin-status" role="status" aria-live="polite"></span>
           <input type="file" id="plugin-file-input" accept="application/json,.json" hidden />
         </div>
+        <div class="plugin-toolbar">
+          <label class="tool-search">
+            <span class="ui-glyph ui-glyph--sm" style="--ui-icon: url('../assets/icons/search.svg')" aria-hidden="true"></span>
+            <input id="plugin-search" type="search" placeholder="Search plugins…" aria-label="Search plugins" />
+          </label>
+          <div class="seg" id="plugin-filter" role="radiogroup" aria-label="Filter plugins">
+            <button class="seg-btn is-on" type="button" role="radio" aria-checked="true" data-filter="all">All</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-filter="installed" tabindex="-1">Installed</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-filter="tools" tabindex="-1">Tools</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-filter="packs" tabindex="-1">Packs</button>
+          </div>
+        </div>
         <div class="plugin-list" id="plugin-list"></div>
         <p class="plugin-storage" id="plugin-storage"></p>
         <p class="plugin-note">Installed packages stay on this machine. The catalogue is fetched over HTTPS from

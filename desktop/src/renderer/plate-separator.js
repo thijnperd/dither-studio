@@ -2,7 +2,7 @@
  *
  * A screen printer needs a separate black-on-white positive for every ink in
  * the proof, and the coverage of each before burning a screen. Core owns the
- * separation (nearest ink per pixel); this window owns the preview, the sheet
+ * separation (nearest ink per pixel); this window owns the inspector, the sheet
  * with its labels, and the saves.
  *
  * Exposes: window.DitherPlateSeparator - { open, close, isOpen }.
@@ -26,8 +26,14 @@
     return (plate.coverage * 100).toFixed(1) + '%';
   }
 
-  // The same RGBA mask as a small canvas: a proof can be 1600px wide and eight
-  // full-size thumbnails would cost more memory than the preview is worth.
+  function swatch(color) {
+    const chip = document.createElement('span');
+    chip.className = 'tool-swatch';
+    chip.style.background = 'rgb(' + color.join(',') + ')';
+    chip.title = hex(color);
+    return chip;
+  }
+
   function thumb(image, maxWidth) {
     const full = Dialog.canvasFor(image);
     const scale = Math.min(1, maxWidth / image.width);
@@ -40,51 +46,156 @@
     return out;
   }
 
-  function buildPreview(body, proof, palette, result) {
+  function saveSinglePlate(handle, plate, index, proof) {
+    const order = String(index + 1).padStart(2, '0');
+    const name = 'dither-plate-' + order + '-' + hex(plate.color).slice(1) + '.png';
+    const canvas = Dialog.canvasFor({ data: plate.mask, width: proof.width, height: proof.height });
+    handle.saveCanvas(canvas, name);
+    handle.setStatus('Saved plate ' + order + ' · ' + hex(plate.color) + ' (' + coverage(plate) + ')');
+  }
+
+  function buildPreview(body, handle, proof, palette, result) {
     if (!result || !result.plates.length) {
-      body.appendChild(Dialog.note('Open an image first, then separate its plates.'));
+      body.appendChild(Dialog.empty('Open an image first, then separate its plates.'));
       return;
     }
 
-    const intro = Dialog.note(
-      palette.name + ' · ' + result.plates.length + ' inks · ' + proof.width + ' × ' + proof.height + ' px'
-    );
-    intro.className = 'tool-status';
-    body.appendChild(intro);
+    let heaviestIndex = 0;
+    result.plates.forEach(function (plate, idx) {
+      if (plate.coverage > result.plates[heaviestIndex].coverage) heaviestIndex = idx;
+    });
+    const heaviest = result.plates[heaviestIndex];
+
+    body.appendChild(Dialog.statStrip([
+      { label: 'Palette', value: palette.name },
+      { label: 'Inks', value: String(result.plates.length) },
+      { label: 'Proof size', value: proof.width + ' × ' + proof.height + ' px' },
+      { label: 'Heaviest', value: hex(heaviest.color) + ' · ' + coverage(heaviest) },
+    ]));
+
+    const hero = document.createElement('div');
+    hero.className = 'tool-plate-hero';
+    const heroCanvasBox = document.createElement('div');
+    heroCanvasBox.className = 'tool-plate-hero-canvas';
+    const heroMeta = document.createElement('div');
+    heroMeta.className = 'tool-plate-hero-meta';
+    hero.appendChild(heroCanvasBox);
+    hero.appendChild(heroMeta);
+    body.appendChild(hero);
+
+    let selected = heaviestIndex;
+    const cards = [];
+
+    function renderHero() {
+      const plate = result.plates[selected];
+      const order = String(selected + 1).padStart(2, '0');
+      heroCanvasBox.textContent = '';
+      const big = thumb({ data: plate.mask, width: proof.width, height: proof.height }, 360);
+      big.setAttribute('role', 'img');
+      big.setAttribute('aria-label', 'Selected positive for ' + hex(plate.color));
+      heroCanvasBox.appendChild(big);
+
+      heroMeta.textContent = '';
+      const title = document.createElement('div');
+      title.className = 'tool-plate-hero-title';
+      title.appendChild(swatch(plate.color));
+      title.appendChild(document.createTextNode('Plate ' + order + ' · ' + hex(plate.color)));
+      heroMeta.appendChild(title);
+
+      const readout = document.createElement('p');
+      readout.className = 'tool-readout';
+      readout.style.margin = '0';
+      readout.textContent = coverage(plate) + ' coverage · ' + plate.count.toLocaleString() + ' px';
+      heroMeta.appendChild(readout);
+
+      const meter = document.createElement('div');
+      meter.className = 'tool-meter';
+      const fill = document.createElement('div');
+      fill.className = 'tool-meter-fill';
+      fill.style.width = Math.max(2, Math.min(100, plate.coverage * 100)).toFixed(1) + '%';
+      meter.appendChild(fill);
+      heroMeta.appendChild(meter);
+
+      const note = document.createElement('p');
+      note.className = 'tool-status';
+      note.textContent = 'Black shows where this ink prints; white is clear film.';
+      heroMeta.appendChild(note);
+
+      const saveOne = document.createElement('button');
+      saveOne.type = 'button';
+      saveOne.className = 'btn';
+      saveOne.textContent = 'Save this positive';
+      saveOne.addEventListener('click', function () {
+        saveSinglePlate(handle, plate, selected, proof);
+      });
+      heroMeta.appendChild(saveOne);
+
+      cards.forEach(function (entry, idx) {
+        const isCurrent = idx === selected;
+        entry.card.classList.toggle('is-selected', isCurrent);
+        entry.pick.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+      });
+    }
+
+    body.appendChild(Dialog.sectionHead('Plates', result.plates.length + ' positives · click to inspect'));
 
     const plates = document.createElement('div');
     plates.className = 'tool-plates';
-    result.plates.forEach(function (plate) {
-      const figure = document.createElement('figure');
-      figure.className = 'tool-plate';
-      const canvas = thumb(
-        { data: plate.mask, width: proof.width, height: proof.height },
-        220
-      );
+    result.plates.forEach(function (plate, index) {
+      const card = document.createElement('article');
+      card.className = 'tool-plate';
+
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'tool-plate-pick';
+      const canvas = thumb({ data: plate.mask, width: proof.width, height: proof.height }, 220);
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', 'Positive for ' + hex(plate.color));
-      figure.appendChild(canvas);
+      pick.appendChild(canvas);
 
-      const caption = document.createElement('figcaption');
-      const chip = document.createElement('span');
-      chip.className = 'tool-swatch';
-      chip.style.display = 'inline-block';
-      chip.style.verticalAlign = 'middle';
-      chip.style.background = 'rgb(' + plate.color.join(',') + ')';
-      chip.title = hex(plate.color);
-      caption.appendChild(chip);
-      caption.appendChild(document.createTextNode(' ' + hex(plate.color) + ' · ' + coverage(plate)));
-      figure.appendChild(caption);
-      plates.appendChild(figure);
+      const info = document.createElement('span');
+      info.className = 'tool-plate-ink';
+      info.appendChild(swatch(plate.color));
+      info.appendChild(document.createTextNode(hex(plate.color)));
+      pick.appendChild(info);
+
+      const meter = document.createElement('span');
+      meter.className = 'tool-meter';
+      const fill = document.createElement('span');
+      fill.className = 'tool-meter-fill';
+      fill.style.display = 'block';
+      fill.style.width = Math.max(2, Math.min(100, plate.coverage * 100)).toFixed(1) + '%';
+      meter.appendChild(fill);
+      pick.appendChild(meter);
+
+      pick.addEventListener('click', function () {
+        selected = index;
+        renderHero();
+      });
+
+      const foot = document.createElement('div');
+      foot.className = 'tool-plate-foot';
+      const pct = document.createElement('span');
+      pct.className = 'tool-readout';
+      pct.textContent = coverage(plate);
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'btn';
+      saveBtn.textContent = 'Save';
+      saveBtn.setAttribute('aria-label', 'Save plate for ' + hex(plate.color));
+      saveBtn.addEventListener('click', function () {
+        saveSinglePlate(handle, plate, index, proof);
+      });
+      foot.appendChild(pct);
+      foot.appendChild(saveBtn);
+
+      card.appendChild(pick);
+      card.appendChild(foot);
+      plates.appendChild(card);
+      cards.push({ card: card, pick: pick });
     });
     body.appendChild(plates);
-
-    const hint = Dialog.note(
-      'Each positive is black where its ink prints and white everywhere else. '
-      + '"Save positives" opens one save dialog per plate.'
-    );
-    hint.className = 'tool-status';
-    body.appendChild(hint);
+    renderHero();
   }
 
   // One labelled sheet for a client or a notebook: every positive on a white
@@ -134,11 +245,12 @@
 
     Dialog.open({
       id: 'plate-separator',
+      size: 'wide',
       kicker: 'Plugins · Plate Separator',
       title: 'Plate Separator',
-      note: 'One black-on-white positive per ink in the current palette, with the share of the proof each ink carries. The plate sheet puts them all on one page; the positives are what a screen or a riso drum takes.',
-      build: function (body) {
-        buildPreview(body, proof, palette, result);
+      note: 'One black-on-white positive per ink in the current palette, with the share of the proof each ink carries. Save the contact sheet or individual plates.',
+      build: function (body, handle) {
+        buildPreview(body, handle, proof, palette, result);
       },
       actions: [
         {
@@ -153,7 +265,7 @@
           },
         },
         {
-          label: 'Save positives',
+          label: 'Save all positives',
           disabled: !ready,
           onClick: function (handle) {
             if (!ready) return;

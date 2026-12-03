@@ -79,34 +79,96 @@
       .join(' · ') + (recipe.text && recipe.text.on ? ' · type on' : '');
   }
 
+  function paletteColorsFor(app, paletteId) {
+    const list = app && app.catalogues && Array.isArray(app.catalogues.PALETTES)
+      ? app.catalogues.PALETTES : [];
+    const found = list.find(function (p) { return p.id === paletteId; });
+    return found && Array.isArray(found.colors) && found.colors.length
+      ? found.colors
+      : [[0, 0, 0], [255, 255, 255]];
+  }
+
+  function swatchStrip(colors, name) {
+    const strip = document.createElement('span');
+    strip.className = 'palette-manager-swatches';
+    strip.setAttribute('aria-label', 'Palette inks for ' + name);
+    const shown = colors.length > 16 ? 16 : colors.length;
+    for (let i = 0; i < shown; i++) {
+      const color = colors[i];
+      const chip = document.createElement('span');
+      chip.className = 'palette-manager-swatch';
+      chip.style.background = 'rgb(' + color[0] + ',' + color[1] + ',' + color[2] + ')';
+      strip.appendChild(chip);
+    }
+    return strip;
+  }
+
   function open() {
     const app = global.DS;
     if (!app || typeof app.applyRecipe !== 'function') return false;
     let recipes = readStore();
     let fileInput = null;
     let listHost = null;
+    let filterBar = null;
+    let filterInput = null;
+    let countNote = null;
     let handle = null;
+    let query = '';
+    const activeTimers = [];
+
+    function clearTimers() {
+      while (activeTimers.length) clearTimeout(activeTimers.pop());
+    }
 
     function drawList() {
       if (!listHost) return;
+      clearTimers();
       listHost.textContent = '';
+
+      if (filterBar) filterBar.hidden = recipes.length === 0;
+      if (countNote) countNote.textContent = recipes.length + ' / ' + MAX + ' recipes';
+
       if (!recipes.length) {
-        listHost.appendChild(Dialog.note('The shelf is empty. Name the current proof and save it here.'));
+        listHost.appendChild(Dialog.empty('The shelf is empty. Name the current proof above and save it here.'));
         return;
       }
-      recipes.forEach(function (recipe) {
-        const row = document.createElement('div');
-        row.className = 'tool-list-row';
 
-        const copy = document.createElement('div');
-        copy.className = 'tool-grow';
-        const title = document.createElement('strong');
-        title.textContent = recipe.name;
-        const meta = document.createElement('small');
+      const q = query.trim().toLowerCase();
+      const shown = q
+        ? recipes.filter(function (recipe) {
+            return (recipe.name + ' ' + recipeLine(recipe)).toLowerCase().indexOf(q) >= 0;
+          })
+        : recipes;
+
+      if (!shown.length) {
+        listHost.appendChild(Dialog.empty('No recipes match “' + query.trim() + '”.'));
+        return;
+      }
+
+      shown.forEach(function (recipe) {
+        const row = document.createElement('div');
+        row.className = 'palette-manager-row tool-recipe-row';
+
+        row.appendChild(swatchStrip(paletteColorsFor(app, recipe.settings && recipe.settings.palette), recipe.name));
+
+        const main = document.createElement('div');
+        main.className = 'palette-manager-main';
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'palette-manager-name';
+        nameInput.maxLength = 60;
+        nameInput.value = recipe.name;
+        nameInput.spellcheck = false;
+        nameInput.setAttribute('aria-label', 'Name of ' + recipe.name);
+        const meta = document.createElement('span');
+        meta.className = 'palette-manager-meta';
         meta.textContent = recipeLine(recipe) + ' · ' + savedLabel(recipe.saved);
-        copy.appendChild(title);
-        copy.appendChild(document.createElement('br'));
-        copy.appendChild(meta);
+        main.appendChild(nameInput);
+        main.appendChild(meta);
+        row.appendChild(main);
+
+        const tools = document.createElement('div');
+        tools.className = 'palette-manager-tools';
 
         const use = document.createElement('button');
         use.type = 'button';
@@ -115,14 +177,55 @@
         use.setAttribute('aria-label', 'Use ' + recipe.name);
         use.addEventListener('click', function () {
           app.applyRecipe(recipe.settings, recipe.text);
-          // The proof sits behind the window: close so the applied recipe is
-          // what the user sees, with the app's own status line reporting it.
           if (handle) handle.close();
         });
+
+        const rename = document.createElement('button');
+        rename.type = 'button';
+        rename.className = 'btn';
+        rename.textContent = 'Rename';
+        rename.setAttribute('aria-label', 'Rename ' + recipe.name);
+        rename.disabled = true;
+
+        function commitRename() {
+          const next = nameInput.value.trim();
+          if (!next) {
+            if (handle) handle.setStatus('A recipe needs a name');
+            nameInput.focus();
+            return;
+          }
+          if (recipes.some(function (seen) { return seen.id !== recipe.id && seen.name === next; })) {
+            if (handle) handle.setStatus('Another recipe already uses “' + next + '”');
+            nameInput.focus();
+            return;
+          }
+          const prev = recipe.name;
+          recipe.name = next;
+          if (!writeStore(recipes)) {
+            recipe.name = prev;
+            if (handle) handle.setStatus('Could not save the new name');
+            return;
+          }
+          if (handle) handle.setStatus('Renamed “' + prev + '” to “' + next + '”');
+          drawList();
+        }
+
+        nameInput.addEventListener('input', function () {
+          const val = nameInput.value.trim();
+          rename.disabled = !val || val === recipe.name;
+        });
+        nameInput.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (!rename.disabled) commitRename();
+          }
+        });
+        rename.addEventListener('click', commitRename);
 
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'btn';
+        remove.dataset.action = 'delete';
         remove.textContent = 'Delete';
         remove.setAttribute('aria-label', 'Delete ' + recipe.name);
         let confirming = false;
@@ -130,11 +233,14 @@
         remove.addEventListener('click', function () {
           if (!confirming) {
             confirming = true;
-            remove.textContent = 'Sure?';
+            remove.textContent = 'Delete?';
+            remove.classList.add('is-confirming');
             timer = setTimeout(function () {
               confirming = false;
               remove.textContent = 'Delete';
+              remove.classList.remove('is-confirming');
             }, 3000);
+            activeTimers.push(timer);
             return;
           }
           clearTimeout(timer);
@@ -147,9 +253,10 @@
           drawList();
         });
 
-        row.appendChild(copy);
-        row.appendChild(use);
-        row.appendChild(remove);
+        tools.appendChild(use);
+        tools.appendChild(rename);
+        tools.appendChild(remove);
+        row.appendChild(tools);
         listHost.appendChild(row);
       });
     }
@@ -182,11 +289,22 @@
 
     Dialog.open({
       id: 'recipe-shelf',
+      size: 'wide',
       kicker: 'Plugins · Recipe Shelf',
       title: 'Recipe Shelf',
-      note: 'Recipes saved on this machine, with the Type setting beside the press so a rune recipe keeps its characters. The shelf stores text and settings only: no thumbnails and no network.',
+      note: 'Save complete looks locally with their Type layout, rename inline, or export and share the whole shelf as one JSON bundle.',
+      onClose: clearTimers,
       build: function (body, opened) {
         handle = opened;
+        const currentSettings = app.currentSettings();
+        const currentText = app.currentText ? app.currentText() : null;
+
+        const savePanel = document.createElement('div');
+        savePanel.className = 'tool-panel';
+        savePanel.appendChild(Dialog.sectionHead(
+          'Save current proof',
+          recipeLine({ settings: currentSettings, text: currentText })
+        ));
 
         const row = document.createElement('div');
         row.className = 'tool-row';
@@ -195,14 +313,15 @@
         name.maxLength = 60;
         name.placeholder = 'Name this recipe…';
         name.setAttribute('aria-label', 'Name for the recipe to save');
-        name.style.flex = '1 1 220px';
+        name.style.flex = '1 1 240px';
         const keep = document.createElement('button');
         keep.type = 'button';
         keep.className = 'btn btn-primary';
-        keep.textContent = 'Save the current recipe';
+        keep.textContent = 'Save current';
         row.appendChild(name);
         row.appendChild(keep);
-        body.appendChild(row);
+        savePanel.appendChild(row);
+        body.appendChild(savePanel);
 
         function saveCurrent() {
           if (recipes.length >= MAX) {
@@ -233,7 +352,9 @@
             return;
           }
           name.value = '';
-          opened.setStatus('Saved ' + entry.name);
+          query = '';
+          if (filterInput) filterInput.value = '';
+          opened.setStatus('Saved “' + entry.name + '”');
           drawList();
         }
 
@@ -245,9 +366,32 @@
           }
         });
 
-        body.appendChild(Dialog.note('The shelf keeps the current name ordering; newest last.'));
+        filterBar = document.createElement('div');
+        filterBar.className = 'tool-row';
+        const searchWrap = document.createElement('label');
+        searchWrap.className = 'tool-search tool-grow';
+        const searchIcon = document.createElement('span');
+        searchIcon.className = 'ui-glyph ui-glyph--sm';
+        searchIcon.style.setProperty('--ui-icon', "url('../assets/icons/search.svg')");
+        searchIcon.setAttribute('aria-hidden', 'true');
+        filterInput = document.createElement('input');
+        filterInput.type = 'search';
+        filterInput.placeholder = 'Filter saved recipes…';
+        filterInput.setAttribute('aria-label', 'Filter saved recipes');
+        filterInput.addEventListener('input', function () {
+          query = filterInput.value;
+          drawList();
+        });
+        searchWrap.appendChild(searchIcon);
+        searchWrap.appendChild(filterInput);
+        countNote = document.createElement('span');
+        countNote.className = 'tool-readout tool-status';
+        filterBar.appendChild(searchWrap);
+        filterBar.appendChild(countNote);
+        body.appendChild(filterBar);
+
         listHost = document.createElement('div');
-        listHost.className = 'tool-list';
+        listHost.className = 'palette-manager-list';
         body.appendChild(listHost);
 
         fileInput = document.createElement('input');

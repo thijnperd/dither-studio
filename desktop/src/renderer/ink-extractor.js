@@ -182,6 +182,7 @@
     if (global.DitherPaletteImport && global.DitherPaletteImport.isOpen && global.DitherPaletteImport.isOpen()) global.DitherPaletteImport.close();
     if (global.DitherColorScheme && global.DitherColorScheme.isOpen && global.DitherColorScheme.isOpen()) global.DitherColorScheme.close();
     if (global.DitherPaletteManager && global.DitherPaletteManager.isOpen && global.DitherPaletteManager.isOpen()) global.DitherPaletteManager.close();
+    if (global.DitherToolDialog && global.DitherToolDialog.isOpen && global.DitherToolDialog.isOpen()) global.DitherToolDialog.close();
     overlay.hidden = false;
     restoreFocus = document.activeElement;
     if (global.DitherModal) global.DitherModal.markOpen(overlay);

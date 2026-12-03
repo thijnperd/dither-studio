@@ -832,6 +832,11 @@
     const called = DS.openTool(pair[0]);
     const openNow = !!(api && api.isOpen());
     const opened = called === true && openNow;
+    if (pair[0] === 'plate-separator' && openNow) {
+      check('shared tool dialogs label their heading and render the close glyph',
+        !!document.getElementById('tool-dialog-title') &&
+          !!document.querySelector('#tool-dialog .modal-close .ui-glyph'));
+    }
     // The caption has to name the size the encoder writes, not the full-size
     // frame the preview draws from, or a half-width GIF claims to be full size.
     // Read it while the window is still open; closing takes the body away.

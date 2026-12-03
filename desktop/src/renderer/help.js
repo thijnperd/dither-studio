@@ -1029,6 +1029,9 @@
     if (window.DitherFeatureMenu && window.DitherFeatureMenu.isOpen && window.DitherFeatureMenu.isOpen()) {
       window.DitherFeatureMenu.close();
     }
+    if (window.DitherToolDialog && window.DitherToolDialog.isOpen && window.DitherToolDialog.isOpen()) {
+      window.DitherToolDialog.close();
+    }
     if (pageId && allPages().some(function (page) { return page.id === pageId; })) {
       activePage = pageId;
     }

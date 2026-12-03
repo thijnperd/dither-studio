@@ -249,7 +249,7 @@
   function closeOtherWindows() {
     [
       'DitherHelp', 'DitherPalette', 'DitherPaletteImport',
-      'DitherPlugins', 'DitherInkExtractor', 'DitherColorScheme',
+      'DitherPlugins', 'DitherInkExtractor', 'DitherColorScheme', 'DitherToolDialog',
     ].forEach(function (name) {
       const api = global[name];
       if (api && api.isOpen && api.isOpen() && api.close) api.close();

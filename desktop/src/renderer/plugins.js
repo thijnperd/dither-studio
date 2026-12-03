@@ -1,9 +1,10 @@
 /* plugins.js - the declarative plugin manager.
  *
  * A plugin is a JSON package, never a script. The app ships the capabilities
- * (the Ink Extractor and Color Scheme Maker dialogs, Glyphwright and the four
- * effect tools) and a package switches one on, or contributes presets. That keeps the offline
- * renderer intact even when a package comes from a repository nobody has reviewed.
+ * (the Ink Extractor and Color Scheme Maker dialogs, Glyphwright and the
+ * print, ink, effect and type tools) and a package switches one on, or
+ * contributes presets or palettes. That keeps the offline renderer intact even
+ * when a package comes from a repository nobody has reviewed.
  *
  * The desktop process does the HTTPS fetch (electron/plugins.js); this file
  * validates the package again with renderer/core.js, stores it in localStorage
@@ -31,6 +32,10 @@
   let list = null;
   let statusLine = null;
   let storageLine = null;
+  let searchInput = null;
+  let filterGroup = null;
+  let searchQuery = '';
+  let activeFilter = 'all';
   let restoreFocus = null;
   let opener = null;
 
@@ -54,7 +59,7 @@
     let parsed;
     try { parsed = JSON.parse(raw); } catch (err) { return; }
     const listOfPackages = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.plugins) ? parsed.plugins : [];
-    listOfPackages.slice(0, 32).forEach(function (entry) {
+    listOfPackages.slice(0, 128).forEach(function (entry) {
       try {
         const pkg = Core.validatePluginPackage(entry);
         installed.set(pkg.id, pkg);
@@ -227,6 +232,11 @@
     return (kb / 1024).toFixed(1) + ' MB';
   }
 
+  function iconFor(id) {
+    const map = global.DitherPluginIcons;
+    return (map && map[id]) || '../assets/menu/plugin-package.svg';
+  }
+
   function row(entry) {
     const pkg = installed.get(entry.id);
     const size = pkg ? packageBytes(pkg) : Number(entry.bytes) || 0;
@@ -234,10 +244,29 @@
     box.className = 'plugin-row' + (pkg ? ' is-installed' : '');
     box.dataset.plugin = entry.id;
     box.dataset.bytes = String(size || '');
+
+    const iconBox = document.createElement('span');
+    iconBox.className = 'plugin-icon';
+    iconBox.setAttribute('aria-hidden', 'true');
+    const glyph = document.createElement('span');
+    glyph.className = 'ui-glyph';
+    glyph.style.setProperty('--ui-icon', 'url("' + iconFor(entry.id) + '")');
+    iconBox.appendChild(glyph);
+
     const text = document.createElement('div');
+    const headRow = document.createElement('div');
+    headRow.className = 'plugin-head-row';
     const name = document.createElement('p');
     name.className = 'plugin-name';
     name.textContent = entry.name || entry.id;
+    headRow.appendChild(name);
+    if (pkg) {
+      const badge = document.createElement('span');
+      badge.className = 'plugin-badge';
+      badge.textContent = 'Installed';
+      headRow.appendChild(badge);
+    }
+
     const summary = document.createElement('p');
     summary.className = 'plugin-summary';
     summary.textContent = entry.summary || '';
@@ -250,9 +279,10 @@
       + (entry.author ? ' · ' + entry.author : '')
       + (size ? ' · ' + formatBytes(size) + (pkg ? ' on disk' : '') : '')
       + (pkg ? ' · installed' : '');
-    text.appendChild(name);
+    text.appendChild(headRow);
     text.appendChild(summary);
     text.appendChild(meta);
+
     const actions = document.createElement('div');
     actions.className = 'plugin-actions';
     if (pkg && typeof opener === 'function') {
@@ -279,6 +309,7 @@
       else install(entry.id);
     });
     actions.appendChild(action);
+    box.appendChild(iconBox);
     box.appendChild(text);
     box.appendChild(actions);
     return box;
@@ -302,13 +333,33 @@
     head.appendChild(count);
     box.appendChild(head);
     if (hint) {
-      const note = document.createElement('p');
-      note.className = 'plugin-section-note';
-      note.textContent = hint;
-      box.appendChild(note);
+      const noteEl = document.createElement('p');
+      noteEl.className = 'plugin-section-note';
+      noteEl.textContent = hint;
+      box.appendChild(noteEl);
     }
     entries.forEach(function (entry) { box.appendChild(row(entry)); });
     return box;
+  }
+
+  function matchesFilter(entry) {
+    if (activeFilter === 'installed' && !installed.has(entry.id)) return false;
+    if (activeFilter === 'tools' && entry.kind !== 'tool') return false;
+    if (activeFilter === 'packs' && entry.kind !== 'preset-pack' && entry.kind !== 'palette-pack') return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    const hay = [entry.id, entry.name, entry.summary, entry.author, entry.kind].join(' ').toLowerCase();
+    return q.split(/\s+/).every(function (token) { return hay.indexOf(token) >= 0; });
+  }
+
+  function syncFilterButtons() {
+    if (!filterGroup) return;
+    Array.prototype.forEach.call(filterGroup.querySelectorAll('.seg-btn'), function (btn) {
+      const on = btn.dataset.filter === activeFilter;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
+    });
   }
 
   function render() {
@@ -321,8 +372,9 @@
       if (entries.some(function (entry) { return entry.id === pkg.id; })) return;
       entries.push({ id: pkg.id, name: pkg.name, summary: pkg.summary, version: pkg.version, kind: pkg.kind, author: pkg.author });
     });
-    const tools = entries.filter(function (entry) { return entry.kind === 'tool'; });
-    const packs = entries.filter(function (entry) {
+    const visible = entries.filter(matchesFilter);
+    const tools = visible.filter(function (entry) { return entry.kind === 'tool'; });
+    const packs = visible.filter(function (entry) {
       return entry.kind === 'preset-pack' || entry.kind === 'palette-pack';
     });
     if (tools.length) list.appendChild(section('functionality', 'Functionality', 'tools', tools,
@@ -334,6 +386,11 @@
       empty.className = 'plugin-note';
       empty.textContent = catalogueError || 'No catalogue yet. Refresh from GitHub or check the connection.';
       list.appendChild(empty);
+    } else if (!visible.length) {
+      const none = document.createElement('p');
+      none.className = 'tool-empty';
+      none.textContent = 'No plugins match this filter.';
+      list.appendChild(none);
     }
     if (storageLine) {
       const packages = Array.from(installed.values());
@@ -356,11 +413,41 @@
     list = $('plugin-list');
     statusLine = $('plugin-status');
     storageLine = $('plugin-storage');
+    searchInput = $('plugin-search');
+    filterGroup = $('plugin-filter');
     if (!overlay || !list) return false;
     $('plugin-close').addEventListener('click', close);
     const xBtn = $('plugin-x');
     if (xBtn) xBtn.addEventListener('click', close);
     $('plugin-refresh').addEventListener('click', function () { fetchCatalogue(true); });
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        searchQuery = searchInput.value;
+        render();
+      });
+    }
+    if (filterGroup) {
+      const filterButtons = Array.prototype.slice.call(filterGroup.querySelectorAll('.seg-btn'));
+      filterButtons.forEach(function (btn, idx) {
+        btn.addEventListener('click', function () {
+          activeFilter = btn.dataset.filter || 'all';
+          syncFilterButtons();
+          render();
+        });
+        btn.addEventListener('keydown', function (event) {
+          const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
+            : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+          if (!step) return;
+          event.preventDefault();
+          const target = filterButtons[(idx + step + filterButtons.length) % filterButtons.length];
+          if (!target) return;
+          activeFilter = target.dataset.filter || 'all';
+          syncFilterButtons();
+          target.focus();
+          render();
+        });
+      });
+    }
     const fileInput = $('plugin-file-input');
     if (fileInput) {
       $('plugin-file').addEventListener('click', function () { fileInput.click(); });
@@ -400,13 +487,19 @@
     if (global.DitherInkExtractor && global.DitherInkExtractor.isOpen && global.DitherInkExtractor.isOpen()) global.DitherInkExtractor.close();
     if (global.DitherColorScheme && global.DitherColorScheme.isOpen && global.DitherColorScheme.isOpen()) global.DitherColorScheme.close();
     if (global.DitherPaletteManager && global.DitherPaletteManager.isOpen && global.DitherPaletteManager.isOpen()) global.DitherPaletteManager.close();
+    if (global.DitherFeatureMenu && global.DitherFeatureMenu.isOpen && global.DitherFeatureMenu.isOpen()) global.DitherFeatureMenu.close();
+    if (global.DitherToolDialog && global.DitherToolDialog.isOpen && global.DitherToolDialog.isOpen()) global.DitherToolDialog.close();
+    searchQuery = '';
+    activeFilter = 'all';
+    if (searchInput) searchInput.value = '';
+    syncFilterButtons();
     overlay.hidden = false;
     restoreFocus = document.activeElement;
     if (global.DitherModal) global.DitherModal.markOpen(overlay);
     global.requestAnimationFrame(function () {
       overlay.classList.add('is-in');
-      const refreshBtn = $('plugin-refresh');
-      if (refreshBtn) refreshBtn.focus();
+      const focusEl = searchInput || $('plugin-refresh');
+      if (focusEl) focusEl.focus();
     });
     render();
     if (!catalogue) fetchCatalogue(false);

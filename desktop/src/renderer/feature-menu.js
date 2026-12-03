@@ -35,6 +35,16 @@
     'riso-misprint': '../assets/menu/plugin-riso-misprint.svg',
     'phosphor-mask': '../assets/menu/plugin-phosphor-mask.svg',
     'guilloche-plate': '../assets/menu/plugin-guilloche-plate.svg',
+    'chapbook-press': '../assets/menu/plugin-chapbook-press.svg',
+    'glyph-foundry': '../assets/menu/plugin-glyph-foundry.svg',
+    'plate-separator': '../assets/menu/plugin-plate-separator.svg',
+    'proof-kit': '../assets/menu/plugin-proof-kit.svg',
+    'recipe-shelf': '../assets/menu/plugin-recipe-shelf.svg',
+    'ink-ration': '../assets/menu/plugin-ink-ration.svg',
+    'ink-check': '../assets/menu/plugin-ink-check.svg',
+    'chop': '../assets/menu/plugin-chop.svg',
+    'reel': '../assets/menu/plugin-reel.svg',
+    'foundry-setting': '../assets/menu/plugin-foundry-setting.svg',
     'inspired-paradise': '../assets/menu/pack-inspired-paradise.svg',
     'inspired-halloween': '../assets/menu/pack-inspired-halloween.svg',
     'inspired-moody-matrix': '../assets/menu/pack-inspired-moody-matrix.svg',
@@ -86,7 +96,7 @@
   function closeOtherWindows() {
     [
       'DitherHelp', 'DitherPalette', 'DitherPaletteImport', 'DitherPlugins',
-      'DitherInkExtractor', 'DitherColorScheme', 'DitherPaletteManager',
+      'DitherInkExtractor', 'DitherColorScheme', 'DitherPaletteManager', 'DitherToolDialog',
     ].forEach(function (name) {
       const api = global[name];
       if (api && api.isOpen && api.isOpen() && api.close) api.close();
@@ -523,6 +533,7 @@
     };
   }
 
+  global.DitherPluginIcons = PACKAGE_ICONS;
   global.DitherFeatureMenu = {
     open: open,
     close: close,

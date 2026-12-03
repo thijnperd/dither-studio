@@ -85,19 +85,22 @@
     const proof = app.proofImage();
     const ready = !!proof;
     const options = { pages: 1, margin: 10, gutter: 16, marks: true, fold: false, slug: 'Dither Studio' };
+    const proofCanvas = ready ? Dialog.canvasFor(proof) : null;
     let pageCanvas = null;
     let previewCanvas = null;
+    let captionEl = null;
 
     function render() {
-      if (!ready) return;
+      if (!ready || !proofCanvas) return;
       const shape = grid(options.pages);
       const marginPx = Math.max(
         options.marks || options.slug ? 20 : 0,
         Math.round((options.margin / 100) * proof.width)
       );
-      const pageW = proof.width * shape.cols + options.gutter * (shape.cols - 1) + marginPx * 2;
-      const pageH = proof.height * shape.rows + options.gutter * (shape.rows - 1) + marginPx * 2;
-      const slots = Core.impositionSlots(options.pages, pageW, pageH, options.gutter, marginPx);
+      const gutterPx = options.pages > 1 ? options.gutter : 0;
+      const pageW = proof.width * shape.cols + gutterPx * (shape.cols - 1) + marginPx * 2;
+      const pageH = proof.height * shape.rows + gutterPx * (shape.rows - 1) + marginPx * 2;
+      const slots = Core.impositionSlots(options.pages, pageW, pageH, gutterPx, marginPx);
 
       pageCanvas = document.createElement('canvas');
       pageCanvas.width = Math.max(1, pageW);
@@ -106,7 +109,6 @@
       context.fillStyle = '#ffffff';
       context.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
       context.imageSmoothingEnabled = false;
-      const proofCanvas = Dialog.canvasFor(proof);
       slots.forEach(function (slot) {
         context.drawImage(proofCanvas, slot.x, slot.y, slot.w, slot.h);
       });
@@ -114,7 +116,9 @@
         slots.forEach(function (slot) { drawCropMarks(context, slot); });
         drawRegistration(context, pageW, pageH, marginPx);
       }
-      if (options.fold) drawFolds(context, options.pages, pageW, pageH, marginPx);
+      if (options.fold && options.pages >= 2) {
+        drawFolds(context, options.pages, pageW, pageH, marginPx);
+      }
 
       const state = typeof app.state === 'function' ? app.state() : {};
       const slug = (options.slug || '').trim();
@@ -134,56 +138,30 @@
         const preview = previewCanvas.getContext('2d');
         preview.imageSmoothingEnabled = false;
         preview.drawImage(pageCanvas, 0, 0, previewCanvas.width, previewCanvas.height);
-        const caption = previewCanvas.parentNode && previewCanvas.parentNode.querySelector('figcaption');
-        if (caption) {
-          caption.textContent = pageW + ' × ' + pageH + ' px · ' + options.pages + '-up'
-            + (marginPx !== Math.round((options.margin / 100) * proof.width) ? ' · margin raised for the marks' : '');
+        if (captionEl) {
+          captionEl.textContent = pageW + ' × ' + pageH + ' px · ' + options.pages + '-up'
+            + (marginPx !== Math.round((options.margin / 100) * proof.width) ? ' · margin raised for marks' : '');
         }
       }
     }
 
-    function bindRange(label, min, max, value, step, onChange) {
-      const input = document.createElement('input');
-      input.type = 'range';
-      input.min = String(min);
-      input.max = String(max);
-      input.step = String(step);
-      input.value = String(value);
-      const output = document.createElement('output');
-      output.textContent = String(value);
-      input.addEventListener('input', function () {
-        output.textContent = input.value;
-        onChange(Number(input.value));
-      });
-      const row = Dialog.field(label, input);
-      row.appendChild(output);
-      return row;
-    }
-
-    function bindCheck(label, checked, onChange) {
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.checked = !!checked;
-      input.addEventListener('change', function () { onChange(input.checked); });
-      const row = Dialog.field(label, input);
-      row.classList.add('tool-row');
-      // A label's own `control` is a read-only accessor, so the checkbox is kept
-      // under a name of our own.
-      row.checkbox = input;
-      return row;
-    }
-
     Dialog.open({
       id: 'proof-kit',
+      size: 'wide',
       kicker: 'Plugins · Proof Kit',
       title: 'Proof Kit',
-      note: 'A print page around the proof: crop and registration marks, fold ticks, a slug line, and a 2-up or 4-up imposition. The page is saved as one PNG on white paper.',
+      note: 'A print sheet around the proof: 1-up, 2-up or 4-up imposition, crop and registration marks, fold guides and a slug line saved as one PNG.',
       build: function (body) {
         if (!ready) {
-          body.appendChild(Dialog.note('Open an image first; the page needs a proof to place.'));
+          body.appendChild(Dialog.empty('Open an image first; the page needs a proof to place.'));
           return;
         }
 
+        const split = document.createElement('div');
+        split.className = 'tool-split';
+
+        const stage = document.createElement('div');
+        stage.className = 'tool-stage';
         const figure = document.createElement('figure');
         figure.className = 'tool-figure';
         previewCanvas = document.createElement('canvas');
@@ -191,59 +169,88 @@
         previewCanvas.setAttribute('role', 'img');
         previewCanvas.setAttribute('aria-label', 'Print page preview');
         figure.appendChild(previewCanvas);
-        const caption = document.createElement('figcaption');
-        caption.className = 'tool-status';
-        figure.appendChild(caption);
-        body.appendChild(figure);
+        captionEl = document.createElement('figcaption');
+        figure.appendChild(captionEl);
+        stage.appendChild(figure);
 
-        const gridEl = document.createElement('div');
-        gridEl.className = 'tool-grid tool-grid--two';
+        const inspector = document.createElement('div');
+        inspector.className = 'tool-inspector';
 
-        const pages = document.createElement('select');
-        [1, 2, 4].forEach(function (count) {
-          const option = document.createElement('option');
-          option.value = String(count);
-          option.textContent = count + '-up' + (count === 1 ? ' (one proof)' : '');
-          pages.appendChild(option);
-        });
-        pages.value = String(options.pages);
-        pages.addEventListener('change', function () {
-          options.pages = Number(pages.value);
-          if (options.pages < 4) options.fold = false;
-          if (foldInput && foldInput.checkbox) foldInput.checkbox.checked = options.fold;
-          render();
-        });
-        gridEl.appendChild(Dialog.field('Pages', pages));
+        let gutterSlider = null;
+        let foldToggle = null;
 
-        gridEl.appendChild(bindRange('Margin %', 0, 20, options.margin, 1, function (value) {
-          options.margin = value;
+        function syncDependentControls() {
+          const single = options.pages < 2;
+          if (gutterSlider) gutterSlider.setDisabled(single);
+          if (foldToggle) {
+            if (single) {
+              options.fold = false;
+              foldToggle.checkbox.checked = false;
+            }
+            foldToggle.setDisabled(single);
+          }
+        }
+
+        inspector.appendChild(Dialog.segmented('Imposition', [
+          { value: '1', label: '1-up' },
+          { value: '2', label: '2-up' },
+          { value: '4', label: '4-up' },
+        ], String(options.pages), function (val) {
+          options.pages = Number(val) || 1;
+          syncDependentControls();
           render();
         }));
-        gridEl.appendChild(bindRange('Gutter px', 0, 80, options.gutter, 1, function (value) {
-          options.gutter = value;
-          render();
-        }));
-        gridEl.appendChild(bindCheck('Crop + registration marks', options.marks, function (value) {
+
+        const marginSlider = Dialog.slider('Margin', {
+          min: 0, max: 20, step: 1, value: options.margin,
+          format: function (v) { return v + '%'; },
+          onInput: function (value) {
+            options.margin = value;
+            render();
+          },
+        });
+        inspector.appendChild(marginSlider);
+
+        gutterSlider = Dialog.slider('Gutter', {
+          min: 0, max: 80, step: 1, value: options.gutter,
+          format: function (v) { return v + ' px'; },
+          onInput: function (value) {
+            options.gutter = value;
+            render();
+          },
+        });
+        inspector.appendChild(gutterSlider);
+
+        const marksPanel = document.createElement('div');
+        marksPanel.className = 'tool-panel';
+        marksPanel.appendChild(Dialog.sectionHead('Print marks'));
+        marksPanel.appendChild(Dialog.toggle('Crop & registration', options.marks, function (value) {
           options.marks = value;
           render();
-        }));
-        const foldInput = bindCheck('Fold marks', options.fold, function (value) {
+        }, 'Trim ticks & corner targets'));
+        foldToggle = Dialog.toggle('Fold marks', options.fold, function (value) {
           options.fold = value;
           render();
-        });
-        gridEl.appendChild(foldInput);
+        }, 'Available for 2-up and 4-up');
+        marksPanel.appendChild(foldToggle);
+        inspector.appendChild(marksPanel);
 
         const slug = document.createElement('input');
         slug.type = 'text';
         slug.maxLength = 60;
+        slug.placeholder = 'Optional slug text…';
         slug.value = options.slug;
         slug.addEventListener('input', function () {
           options.slug = slug.value;
           render();
         });
-        gridEl.appendChild(Dialog.field('Slug line', slug));
+        inspector.appendChild(Dialog.field('Slug line', slug));
 
-        body.appendChild(gridEl);
+        split.appendChild(stage);
+        split.appendChild(inspector);
+        body.appendChild(split);
+
+        syncDependentControls();
         render();
       },
       actions: [{

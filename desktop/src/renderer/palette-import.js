@@ -233,6 +233,9 @@
     if (window.DitherPaletteManager && window.DitherPaletteManager.isOpen && window.DitherPaletteManager.isOpen()) {
       window.DitherPaletteManager.close();
     }
+    if (window.DitherToolDialog && window.DitherToolDialog.isOpen && window.DitherToolDialog.isOpen()) {
+      window.DitherToolDialog.close();
+    }
     onImport = callback;
     nameTouched = false;
     nameField.value = '';

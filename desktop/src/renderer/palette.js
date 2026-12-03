@@ -145,6 +145,23 @@
       });
     });
 
+    if (window.DitherPlugins && typeof window.DitherPlugins.installed === 'function' && typeof DS.openTool === 'function') {
+      const TOOL_IDS = [
+        'color-scheme-maker', 'plate-separator', 'proof-kit', 'recipe-shelf',
+        'ink-ration', 'ink-check', 'chop', 'reel', 'foundry-setting',
+      ];
+      window.DitherPlugins.installed().forEach(function (pkg) {
+        if (pkg.kind !== 'tool' || TOOL_IDS.indexOf(pkg.id) < 0) return;
+        out.push({
+          group: 'Tool',
+          label: 'Open ' + pkg.name,
+          meta: 'Plugin',
+          keywords: pkg.id + ' plugin tool ' + (pkg.summary || ''),
+          run: function () { DS.openTool(pkg.id); },
+        });
+      });
+    }
+
     ACTIONS.forEach(function (action) {
       out.push({
         group: 'Action',
@@ -378,7 +395,7 @@
     // Ctrl+K is global. Close any other modal before taking the keyboard.
     [
       'DitherHelp', 'DitherPaletteImport', 'DitherFeatureMenu',
-      'DitherPlugins', 'DitherInkExtractor', 'DitherColorScheme', 'DitherPaletteManager',
+      'DitherPlugins', 'DitherInkExtractor', 'DitherColorScheme', 'DitherPaletteManager', 'DitherToolDialog',
     ].forEach(function (name) {
       const api = window[name];
       if (api && api.isOpen && api.isOpen() && api.close) api.close();

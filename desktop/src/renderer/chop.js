@@ -5,7 +5,7 @@
  * mark at two scales. Nothing is added to the recipe or the pipeline: this is
  * an export surface, and closing it leaves the proof untouched.
  *
- * Exposes: window.DitherChop - { open, close, isOpen }.
+ * Exposes: window.DitherChop - { open, close, isOpen, drawSeal }.
  */
 (function (global) {
   'use strict';
@@ -15,14 +15,46 @@
   if (!Core || !Dialog) return;
 
   const ID = 'chop';
-  const CUTS = [['square', 'Square chop'], ['circle', 'Round chop'], ['oval', 'Oval chop']];
-  const PLACES = [
-    ['bottom-right', 'Bottom right'], ['bottom-left', 'Bottom left'],
-    ['top-right', 'Top right'], ['top-left', 'Top left'], ['centre', 'Centre'],
+  const CUTS = [
+    { value: 'square', label: 'Square' },
+    { value: 'circle', label: 'Round' },
+    { value: 'oval', label: 'Oval' },
+  ];
+  const PAD_CELLS = [
+    { place: 'top-left', short: 'TL', label: 'Top left' },
+    null,
+    { place: 'top-right', short: 'TR', label: 'Top right' },
+    null,
+    { place: 'centre', short: 'Ctr', label: 'Centre' },
+    null,
+    { place: 'bottom-left', short: 'BL', label: 'Bottom left' },
+    null,
+    { place: 'bottom-right', short: 'BR', label: 'Bottom right' },
   ];
 
   function luma(rgb) {
     return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  }
+
+  function sameRgb(a, b) {
+    return !!a && !!b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  }
+
+  function bestLetterInk(sealInk, inks, invert) {
+    const candidates = inks.concat([[255, 255, 255], [0, 0, 0]]).filter(function (c) {
+      return !sameRgb(c, sealInk);
+    });
+    const sorted = candidates.slice().sort(function (a, b) {
+      return Core.contrastRatio(sealInk, b) - Core.contrastRatio(sealInk, a);
+    });
+    const primary = sorted[0] || (luma(sealInk) > 128 ? [0, 0, 0] : [255, 255, 255]);
+    if (!invert) return primary.slice();
+    const darkSeal = luma(sealInk) < 128;
+    const alt = sorted.find(function (c) {
+      return darkSeal ? luma(c) < luma(primary) && Core.contrastRatio(sealInk, c) >= 2.2
+        : luma(c) > luma(primary) && Core.contrastRatio(sealInk, c) >= 2.2;
+    });
+    return (alt || (luma(primary) > 128 ? [0, 0, 0] : [255, 255, 255])).slice();
   }
 
   function roundedRect(ctx, x, y, w, h, radius) {
@@ -108,16 +140,18 @@
         kicker: 'Plugins · Chop',
         title: 'Chop',
         note: 'Stamp a seal onto the proof for export.',
+        build: function (body) {
+          body.appendChild(Dialog.empty('Open an image first: there is no proof to stamp.'));
+        },
         actions: [],
       });
-      Dialog.current().setStatus('Open an image first: there is no proof to stamp.');
       return true;
     }
 
     const palette = app.currentPalette ? app.currentPalette() : null;
     const inks = palette && palette.colors && palette.colors.length ? palette.colors : [[0, 0, 0], [255, 255, 255]];
     const darkest = inks.slice().sort(function (a, b) { return luma(a) - luma(b); })[0];
-    const lightest = inks.slice().sort(function (a, b) { return luma(b) - luma(a); })[0];
+    let inverted = false;
 
     const state = {
       cut: 'square',
@@ -125,15 +159,21 @@
       place: 'bottom-right',
       size: 9,
       ink: darkest.slice(),
-      paper: lightest.slice(),
+      paper: bestLetterInk(darkest, inks, false),
     };
 
     Dialog.open({
       id: ID,
+      size: 'wide',
       kicker: 'Plugins · Chop',
       title: 'Chop',
-      note: 'A carved seal in the palette\'s own inks, stamped onto the proof for export. The proof and the recipe are not changed.',
+      note: 'Carve an artist’s seal in the palette’s inks and stamp it onto the full-resolution proof for export.',
       build: function (body) {
+        const split = document.createElement('div');
+        split.className = 'tool-split';
+
+        const stage = document.createElement('div');
+        stage.className = 'tool-stage';
         const figure = document.createElement('figure');
         figure.className = 'tool-figure';
         const preview = document.createElement('canvas');
@@ -142,68 +182,147 @@
         const caption = document.createElement('figcaption');
         figure.appendChild(preview);
         figure.appendChild(caption);
-        body.appendChild(figure);
+        stage.appendChild(figure);
 
-        const form = document.createElement('div');
-        form.className = 'tool-grid tool-grid--two';
-        body.appendChild(form);
+        const inspector = document.createElement('div');
+        inspector.className = 'tool-inspector';
 
-        const cut = document.createElement('select');
-        CUTS.forEach(function (pair) {
-          const option = document.createElement('option');
-          option.value = pair[0];
-          option.textContent = pair[1];
-          cut.appendChild(option);
-        });
-        cut.value = state.cut;
-        form.appendChild(Dialog.field('Cut', cut));
+        inspector.appendChild(Dialog.segmented('Cut', CUTS, state.cut, function (next) {
+          state.cut = next;
+          paint();
+        }));
 
         const initials = document.createElement('input');
         initials.type = 'text';
         initials.maxLength = 3;
         initials.value = state.initials;
         initials.autocomplete = 'off';
-        form.appendChild(Dialog.field('Initials', initials));
+        initials.placeholder = 'DS';
+        inspector.appendChild(Dialog.field('Initials', initials));
 
-        const place = document.createElement('select');
-        PLACES.forEach(function (pair) {
-          const option = document.createElement('option');
-          option.value = pair[0];
-          option.textContent = pair[1];
-          place.appendChild(option);
+        inspector.appendChild(Dialog.slider('Size', {
+          min: 4, max: 20, step: 1, value: state.size,
+          format: function (v) { return v + '%'; },
+          onInput: function (val) {
+            state.size = val;
+            paint();
+          },
+        }));
+
+        const placeField = document.createElement('div');
+        placeField.className = 'field';
+        const placeHead = document.createElement('span');
+        placeHead.textContent = 'Position';
+        placeField.appendChild(placeHead);
+        const pad = document.createElement('div');
+        pad.className = 'tool-place-pad';
+        pad.setAttribute('role', 'group');
+        pad.setAttribute('aria-label', 'Stamp position');
+        const placeButtons = [];
+        PAD_CELLS.forEach(function (cell) {
+          if (!cell) {
+            const spacer = document.createElement('span');
+            spacer.className = 'tool-place-spacer';
+            spacer.setAttribute('aria-hidden', 'true');
+            pad.appendChild(spacer);
+            return;
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn tool-place-btn';
+          btn.textContent = cell.short;
+          btn.title = cell.label;
+          btn.setAttribute('aria-label', cell.label);
+          btn.dataset.place = cell.place;
+          btn.addEventListener('click', function () {
+            state.place = cell.place;
+            syncPlaceButtons();
+            paint();
+          });
+          pad.appendChild(btn);
+          placeButtons.push(btn);
         });
-        place.value = state.place;
-        form.appendChild(Dialog.field('Position', place));
+        placeField.appendChild(pad);
+        inspector.appendChild(placeField);
 
-        const size = document.createElement('input');
-        size.type = 'range';
-        size.min = '4';
-        size.max = '20';
-        size.step = '1';
-        size.value = String(state.size);
-        const sizeOut = document.createElement('output');
-        sizeOut.textContent = state.size + '%';
-        const sizeField = Dialog.field('Size', size);
-        sizeField.appendChild(sizeOut);
-        form.appendChild(sizeField);
+        function syncPlaceButtons() {
+          placeButtons.forEach(function (btn) {
+            const on = btn.dataset.place === state.place;
+            btn.classList.toggle('is-on', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+        }
 
-        const ink = document.createElement('select');
-        inks.forEach(function (color) {
-          const option = document.createElement('option');
-          option.value = Core.rgbToHex(color);
-          option.textContent = Core.rgbToHex(color);
-          ink.appendChild(option);
+        const inkPanel = document.createElement('div');
+        inkPanel.className = 'tool-panel';
+        const inkHexReadout = document.createElement('span');
+        inkHexReadout.className = 'tool-readout';
+        inkPanel.appendChild(Dialog.sectionHead('Seal ink', Core.rgbToHex(state.ink)));
+
+        const picker = document.createElement('div');
+        picker.className = 'tool-ink-picker';
+        const inkButtons = [];
+        inks.slice(0, 24).forEach(function (color) {
+          const hexCode = Core.rgbToHex(color);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tool-ink-btn';
+          btn.style.background = 'rgb(' + color[0] + ',' + color[1] + ',' + color[2] + ')';
+          btn.title = hexCode;
+          btn.setAttribute('aria-label', 'Use ink ' + hexCode);
+          btn.dataset.hex = hexCode;
+          btn.addEventListener('click', function () {
+            setSealInk(color);
+          });
+          picker.appendChild(btn);
+          inkButtons.push(btn);
         });
-        ink.value = Core.rgbToHex(state.ink);
-        form.appendChild(Dialog.field('Ink', ink));
 
         const custom = document.createElement('input');
         custom.type = 'color';
         custom.value = Core.rgbToHex(state.ink);
-        form.appendChild(Dialog.field('Custom ink', custom));
+        custom.title = 'Custom seal colour';
+        custom.setAttribute('aria-label', 'Custom seal colour');
+        picker.appendChild(custom);
+        inkPanel.appendChild(picker);
+
+        const flipBtn = document.createElement('button');
+        flipBtn.type = 'button';
+        flipBtn.className = 'btn';
+        flipBtn.textContent = 'Flip lettering ink';
+        flipBtn.addEventListener('click', function () {
+          inverted = !inverted;
+          state.paper = bestLetterInk(state.ink, inks, inverted);
+          paint();
+        });
+        inkPanel.appendChild(flipBtn);
+        inspector.appendChild(inkPanel);
+
+        function syncInkButtons() {
+          const hexCode = Core.rgbToHex(state.ink);
+          custom.value = hexCode;
+          const meta = inkPanel.querySelector('.tool-sec-meta');
+          if (meta) meta.textContent = hexCode;
+          inkButtons.forEach(function (btn) {
+            const on = btn.dataset.hex === hexCode;
+            btn.classList.toggle('is-on', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+        }
+
+        function setSealInk(color) {
+          state.ink = color.slice();
+          state.paper = bestLetterInk(state.ink, inks, inverted);
+          syncInkButtons();
+          paint();
+        }
+
+        split.appendChild(stage);
+        split.appendChild(inspector);
+        body.appendChild(split);
 
         function previewSize() {
-          const scale = Math.min(1, 360 / Math.max(1, proof.width));
+          const scale = Math.min(1, 380 / Math.max(1, proof.width));
           return {
             width: Math.max(1, Math.round(proof.width * scale)),
             height: Math.max(1, Math.round(proof.height * scale)),
@@ -211,52 +330,33 @@
           };
         }
 
-        let previewCanvas = null;
+        const previewCanvas = Dialog.canvasFor(proof);
 
         function paint() {
           const box = previewSize();
-          const canvas = previewCanvas || Dialog.canvasFor(proof);
-          previewCanvas = canvas;
           preview.width = box.width;
           preview.height = box.height;
           const context = preview.getContext('2d');
           context.imageSmoothingEnabled = false;
           context.clearRect(0, 0, box.width, box.height);
-          context.drawImage(canvas, 0, 0, box.width, box.height);
+          context.drawImage(previewCanvas, 0, 0, box.width, box.height);
           const seal = Math.max(6, Math.round(Math.min(box.width, box.height) * (state.size / 100)));
           const at = sealBox(box.width, box.height, state.place, seal);
           drawSeal(context, at.x, at.y, seal, state);
           caption.textContent = state.cut + ' chop · ' + state.place.replace('-', ' ') +
-            ' · ' + state.size + '% of the shorter side';
+            ' · ' + state.size + '% of shorter side';
         }
 
-        function refresh() {
-          state.cut = cut.value;
+        initials.addEventListener('input', function () {
           state.initials = (initials.value || 'DS').slice(0, 3);
-          state.place = place.value;
-          state.size = Number(size.value) || 9;
-          sizeOut.textContent = state.size + '%';
-          paint();
-        }
-
-        cut.addEventListener('change', refresh);
-        initials.addEventListener('input', refresh);
-        place.addEventListener('change', refresh);
-        size.addEventListener('input', refresh);
-        ink.addEventListener('change', function () {
-          state.ink = Core.hexToRgb(ink.value);
-          custom.value = ink.value;
           paint();
         });
         custom.addEventListener('input', function () {
-          state.ink = Core.hexToRgb(custom.value);
-          const hex = Core.rgbToHex(state.ink);
-          if (Array.prototype.some.call(ink.options, function (option) { return option.value === hex; })) {
-            ink.value = hex;
-          }
-          paint();
+          setSealInk(Core.hexToRgb(custom.value));
         });
 
+        syncPlaceButtons();
+        syncInkButtons();
         paint();
       },
       actions: [{

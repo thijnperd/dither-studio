@@ -761,5 +761,75 @@ test('the GIF encoder refuses empty or mismatched frames', function () {
   assert.strictEqual(Core.encodeGif([{ data: new Uint8ClampedArray(4) }], 2, 2, 10), null);
 });
 
+group('plugin catalogue integrity and duplicate guard');
+
+test('every plugin file is catalogued, synced, and free of duplicates', function () {
+  const fs = require('fs');
+  const path = require('path');
+  const D = require('../../launcher/dither.js');
+  const dir = path.join(__dirname, '..', 'src', 'plugins');
+  const cat = JSON.parse(fs.readFileSync(path.join(dir, 'catalogue.json'), 'utf8'));
+  const diskFiles = fs.readdirSync(dir).filter(function (f) {
+    return f.endsWith('.json') && f !== 'catalogue.json';
+  }).sort();
+  const catFiles = cat.plugins.map(function (entry) { return entry.file; }).slice().sort();
+  assert.deepStrictEqual(catFiles, diskFiles, 'catalogue.json and plugin folder files must match 1:1');
+
+  const pluginIds = new Set();
+  const pluginNames = new Set();
+  const capabilities = new Set();
+  const presetIds = new Set();
+  const presetNames = new Set();
+  const paletteIds = new Set();
+  const paletteNames = new Set();
+  const paletteColors = new Map();
+
+  D.PALETTES.forEach(function (pal) {
+    paletteIds.add(pal.id);
+    paletteNames.add(pal.name.toLowerCase());
+    paletteColors.set(JSON.stringify(pal.colors), 'builtin:' + pal.id);
+  });
+
+  cat.plugins.forEach(function (entry) {
+    assert(!pluginIds.has(entry.id), 'duplicate plugin id: ' + entry.id);
+    pluginIds.add(entry.id);
+    assert(!pluginNames.has(entry.name.toLowerCase()), 'duplicate plugin name: ' + entry.name);
+    pluginNames.add(entry.name.toLowerCase());
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(dir, entry.file), 'utf8'));
+    ['id', 'name', 'version', 'kind', 'capability', 'summary'].forEach(function (field) {
+      assert.strictEqual(entry[field] || '', pkg[field] || '',
+        entry.id + ' catalogue.' + field + ' out of sync with ' + entry.file);
+    });
+
+    if (entry.kind === 'tool') {
+      assert(entry.capability, 'tool missing capability: ' + entry.id);
+      assert(!capabilities.has(entry.capability), 'duplicate capability: ' + entry.capability);
+      capabilities.add(entry.capability);
+    }
+
+    const data = pkg.data || {};
+    if (Array.isArray(data.presets)) {
+      data.presets.forEach(function (preset) {
+        assert(!presetIds.has(preset.id), 'duplicate preset id: ' + preset.id);
+        presetIds.add(preset.id);
+        assert(!presetNames.has(preset.name.toLowerCase()), 'duplicate preset name: ' + preset.name);
+        presetNames.add(preset.name.toLowerCase());
+      });
+    }
+    if (Array.isArray(data.palettes)) {
+      data.palettes.forEach(function (pal) {
+        assert(!paletteIds.has(pal.id), 'duplicate palette id: ' + pal.id);
+        paletteIds.add(pal.id);
+        assert(!paletteNames.has(pal.name.toLowerCase()), 'duplicate palette name: ' + pal.name);
+        paletteNames.add(pal.name.toLowerCase());
+        const key = JSON.stringify(pal.colors);
+        assert(!paletteColors.has(key), 'duplicate palette colors: ' + pal.name + ' matches ' + paletteColors.get(key));
+        paletteColors.set(key, entry.id + ':' + pal.id);
+      });
+    }
+  });
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 if (failed) process.exitCode = 1;

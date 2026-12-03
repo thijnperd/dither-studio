@@ -15,17 +15,17 @@
   const Dialog = global.DitherToolDialog;
   if (!Core || !Dialog) return;
 
-  function swatchRow(colors, labelFor) {
-    const strip = document.createElement('div');
-    strip.className = 'tool-swatches';
+  function rampStrip(colors) {
+    const ramp = document.createElement('div');
+    ramp.className = 'tool-ramp';
     colors.forEach(function (color) {
-      const chip = document.createElement('span');
-      chip.className = 'tool-swatch';
-      chip.style.background = 'rgb(' + color[0] + ',' + color[1] + ',' + color[2] + ')';
-      chip.title = labelFor ? labelFor(color) : Core.rgbToHex(color);
-      strip.appendChild(chip);
+      const stop = document.createElement('span');
+      stop.className = 'tool-ramp-stop';
+      stop.style.background = 'rgb(' + color[0] + ',' + color[1] + ',' + color[2] + ')';
+      stop.title = Core.rgbToHex(color);
+      ramp.appendChild(stop);
     });
-    return strip;
+    return ramp;
   }
 
   // The proof at no more than 400px on its long side. Coverage is a share, not
@@ -83,13 +83,16 @@
   function open() {
     const app = global.DS;
     if (!app || typeof app.currentPalette !== 'function') return false;
-    let palette = app.currentPalette();
+    const palette = app.currentPalette();
     if (!palette || !Array.isArray(palette.colors) || palette.colors.length < 2) {
       Dialog.open({
         id: 'ink-ration',
         kicker: 'Plugins · Ink Ration',
         title: 'Ink Ration',
         note: 'Open a proof on a palette with at least two inks, then ration it down to the number of screens you have.',
+        build: function (body) {
+          body.appendChild(Dialog.empty('Switch to a palette with at least two inks first.'));
+        },
         actions: [],
       });
       return true;
@@ -97,76 +100,143 @@
 
     const original = palette.colors.map(function (color) { return color.slice(); });
     const base = originalCoverage(palette);
-    const top = Math.min(32, original.length);
+    const top = Math.max(2, Math.min(32, original.length));
+    let countTarget = Math.min(top, 8);
     let reduced = [];
 
     Dialog.open({
       id: 'ink-ration',
+      size: 'wide',
       kicker: 'Plugins · Ink Ration',
       title: 'Ink Ration',
-      note: 'Reduce the palette in the press to the number of inks you can actually print, without inventing a colour. Coverage is the share of the proof each reduced ink would carry.',
+      note: 'Reduce the palette in the press to the number of screens you can actually print, without inventing a colour.',
       build: function (body, handle) {
-        const heading = Dialog.note(palette.name + ' · ' + original.length + ' inks' +
-          (base ? '' : ' · coverage needs a proof'));
-        heading.className = 'tool-status';
-        body.appendChild(heading);
+        const comparePanel = document.createElement('div');
+        comparePanel.className = 'tool-panel';
+        comparePanel.appendChild(Dialog.sectionHead('Original', palette.name + ' · ' + original.length + ' inks'));
+        comparePanel.appendChild(rampStrip(original));
+        const rationHead = Dialog.sectionHead('Rationed', countTarget + ' inks');
+        comparePanel.appendChild(rationHead);
+        const rationRampHost = document.createElement('div');
+        comparePanel.appendChild(rationRampHost);
+        body.appendChild(comparePanel);
 
-        const originalBlock = document.createElement('div');
-        originalBlock.appendChild(Dialog.note('The palette in the press'));
-        originalBlock.appendChild(swatchRow(original));
-        const originalHex = document.createElement('div');
-        originalHex.className = 'tool-status';
-        originalHex.textContent = original.map(function (color) { return Core.rgbToHex(color); }).join(' ');
-        originalBlock.appendChild(originalHex);
-        body.appendChild(originalBlock);
+        const controls = document.createElement('div');
+        controls.className = 'tool-row';
+        controls.style.alignItems = 'end';
 
-        const targetRow = document.createElement('label');
-        targetRow.className = 'field';
-        const targetLabel = document.createElement('span');
-        targetLabel.textContent = 'Inks to keep';
-        const target = document.createElement('input');
-        target.type = 'range';
-        target.min = '2';
-        target.max = String(top);
-        target.step = '1';
-        target.value = String(Math.min(top, 8));
-        const targetOut = document.createElement('output');
-        targetOut.textContent = target.value;
-        targetRow.appendChild(targetLabel);
-        targetRow.appendChild(target);
-        targetRow.appendChild(targetOut);
-        body.appendChild(targetRow);
+        let sliderControl = null;
+        const quickCounts = [2, 4, 8, 16].filter(function (n) { return n <= top; });
+        const quickButtons = [];
+        if (quickCounts.length > 1) {
+          const quickWrap = document.createElement('div');
+          quickWrap.className = 'field';
+          const qLabel = document.createElement('span');
+          qLabel.textContent = 'Quick ration';
+          quickWrap.appendChild(qLabel);
+          const seg = document.createElement('div');
+          seg.className = 'seg';
+          seg.setAttribute('role', 'group');
+          seg.setAttribute('aria-label', 'Quick ink counts');
+          quickCounts.forEach(function (num) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'seg-btn';
+            btn.textContent = String(num);
+            btn.dataset.count = String(num);
+            btn.addEventListener('click', function () {
+              countTarget = num;
+              if (sliderControl) sliderControl.set(num);
+              draw();
+            });
+            seg.appendChild(btn);
+            quickButtons.push(btn);
+          });
+          quickWrap.appendChild(seg);
+          controls.appendChild(quickWrap);
+        }
 
-        const resultBlock = document.createElement('div');
-        resultBlock.appendChild(Dialog.note('The ration'));
+        sliderControl = Dialog.slider('Inks to keep', {
+          min: 2,
+          max: top,
+          step: 1,
+          value: countTarget,
+          format: function (v) { return v + ' inks'; },
+          onInput: function (val) {
+            countTarget = val;
+            draw();
+          },
+        });
+        sliderControl.classList.add('tool-grow');
+        if (top <= 2) sliderControl.setDisabled(true);
+        controls.appendChild(sliderControl);
+        body.appendChild(controls);
+
+        body.appendChild(Dialog.sectionHead('Kept inks', base ? 'with proof coverage' : 'open a proof for coverage'));
         const resultGrid = document.createElement('div');
-        resultGrid.className = 'tool-grid tool-grid--two';
-        resultBlock.appendChild(resultGrid);
-        body.appendChild(resultBlock);
+        resultGrid.className = 'tool-ink-grid';
+        body.appendChild(resultGrid);
 
         function draw() {
-          reduced = Core.reducePalette(original, Number(target.value));
-          targetOut.textContent = String(reduced.length);
-          resultGrid.textContent = '';
+          reduced = Core.reducePalette(original, countTarget);
           const shares = sharesFor(reduced, base);
+
+          rationRampHost.textContent = '';
+          rationRampHost.appendChild(rampStrip(reduced));
+          const rationMeta = rationHead.querySelector('.tool-sec-meta');
+          if (rationMeta) rationMeta.textContent = reduced.length + ' of ' + original.length + ' inks';
+
+          quickButtons.forEach(function (btn) {
+            const active = Number(btn.dataset.count) === reduced.length;
+            btn.classList.toggle('is-on', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+
+          resultGrid.textContent = '';
           reduced.forEach(function (color, index) {
-            const figure = document.createElement('figure');
-            figure.className = 'tool-figure';
+            const card = document.createElement('div');
+            card.className = 'tool-ink-card';
+
+            const head = document.createElement('div');
+            head.className = 'tool-ink-card-head';
             const chip = document.createElement('span');
             chip.className = 'tool-swatch';
             chip.style.background = 'rgb(' + color[0] + ',' + color[1] + ',' + color[2] + ')';
-            const caption = document.createElement('figcaption');
-            caption.textContent = Core.rgbToHex(color) +
-              (shares ? ' · ' + Math.round(shares[index] * 100) + '%' : '');
-            figure.appendChild(chip);
-            figure.appendChild(caption);
-            resultGrid.appendChild(figure);
+            const hexEl = document.createElement('span');
+            hexEl.className = 'tool-ink-card-hex';
+            hexEl.textContent = Core.rgbToHex(color);
+            head.appendChild(chip);
+            head.appendChild(hexEl);
+            if (index === 0 || index === reduced.length - 1) {
+              const tag = document.createElement('span');
+              tag.className = 'tool-ink-card-tag';
+              tag.textContent = index === 0 ? 'Darkest' : 'Lightest';
+              head.appendChild(tag);
+            }
+            card.appendChild(head);
+
+            if (shares) {
+              const pct = Math.round(shares[index] * 100);
+              const share = document.createElement('span');
+              share.className = 'tool-ink-card-share';
+              share.textContent = pct + '% of proof';
+              const meter = document.createElement('div');
+              meter.className = 'tool-meter';
+              const fill = document.createElement('div');
+              fill.className = 'tool-meter-fill';
+              fill.style.width = Math.max(2, Math.min(100, pct)) + '%';
+              meter.appendChild(fill);
+              card.appendChild(share);
+              card.appendChild(meter);
+            }
+
+            resultGrid.appendChild(card);
           });
+
           handle.setStatus(reduced.length + ' of ' + original.length + ' inks' +
-            (shares ? ' · coverage from the current proof' : ''));
+            (shares ? ' · coverage from current proof' : ''));
         }
 
-        target.addEventListener('input', draw);
         draw();
       },
       actions: [{

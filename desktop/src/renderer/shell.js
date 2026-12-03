@@ -675,7 +675,8 @@
         (window.DitherPlugins && window.DitherPlugins.isOpen && window.DitherPlugins.isOpen()) ||
         (window.DitherInkExtractor && window.DitherInkExtractor.isOpen && window.DitherInkExtractor.isOpen()) ||
         (window.DitherColorScheme && window.DitherColorScheme.isOpen && window.DitherColorScheme.isOpen()) ||
-        (window.DitherPaletteManager && window.DitherPaletteManager.isOpen && window.DitherPaletteManager.isOpen());
+        (window.DitherPaletteManager && window.DitherPaletteManager.isOpen && window.DitherPaletteManager.isOpen()) ||
+        (window.DitherToolDialog && window.DitherToolDialog.isOpen && window.DitherToolDialog.isOpen());
       // Find and the studio menu are the two global surfaces: both can be
       // reached while another modal is up, and the menu can be toggled shut
       // with the same key that opened it.
