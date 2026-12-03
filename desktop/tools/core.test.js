@@ -273,12 +273,31 @@ test('a plugin package is normalised and unknown fields are dropped', function (
     capability: 'ink-extractor',
     summary: 'A test package',
     author: 'Test',
+    category: 'not-a-category',
     main: 'evil.js',
     data: { methods: ['cins', 'bogus'], defaultCount: 12 },
   });
   assert.strictEqual(pkg.id, 'demo-tool');
   assert.deepStrictEqual(pkg.data.methods, ['cins']);
   assert.strictEqual(pkg.main, undefined);
+  assert.strictEqual(pkg.category, '');
+});
+
+test('a known category is kept, and a package without one is filed by its kind', function () {
+  const pkg = Core.validatePluginPackage({
+    schema: 1, id: 'print-pack', name: 'Print Pack', version: '1.0.0', kind: 'palette-pack',
+    category: 'print', summary: 'A test pack',
+    data: { palettes: [{ id: 'main', name: 'Main', colors: ['#000000', '#ffffff'] }] },
+  });
+  assert.strictEqual(pkg.category, 'print');
+  assert.strictEqual(Core.pluginCategory(pkg), 'print');
+  assert.strictEqual(Core.pluginCategory({ kind: 'preset-pack' }), 'recipes');
+  assert.strictEqual(Core.pluginCategory({ kind: 'palette-pack' }), 'color');
+  assert.strictEqual(Core.pluginCategory({ kind: 'tool' }), 'more');
+  assert.strictEqual(Core.pluginCategoryLabel('type'), 'Type & glyphs');
+  assert.strictEqual(Core.pluginCategoryLabel('more'), 'More tools');
+  assert.strictEqual(Core.pluginCategoryRank({ category: 'color' }), 0);
+  assert.strictEqual(Core.pluginCategoryRank({ category: 'somewhere-else' }), Core.PLUGIN_CATEGORIES.length);
 });
 
 test('a palette pack validates names, ids and hex colours', function () {
@@ -797,7 +816,7 @@ test('every plugin file is catalogued, synced, and free of duplicates', function
     pluginNames.add(entry.name.toLowerCase());
 
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, entry.file), 'utf8'));
-    ['id', 'name', 'version', 'kind', 'capability', 'summary'].forEach(function (field) {
+    ['id', 'name', 'version', 'kind', 'category', 'capability', 'summary'].forEach(function (field) {
       assert.strictEqual(entry[field] || '', pkg[field] || '',
         entry.id + ' catalogue.' + field + ' out of sync with ' + entry.file);
     });

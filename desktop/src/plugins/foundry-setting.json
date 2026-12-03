@@ -4,6 +4,7 @@
   "name": "Foundry Setting",
   "version": "1.0.0",
   "kind": "tool",
+  "category": "type",
   "capability": "foundry-setting",
   "summary": "Type layout for Glyph Foundry proofs: margin, alignment, leading and tracking, carried in the recipe beside the character set.",
   "author": "Dither Studio",

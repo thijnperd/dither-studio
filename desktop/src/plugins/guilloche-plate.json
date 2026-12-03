@@ -4,6 +4,7 @@
   "name": "Guilloche Plate",
   "version": "1.1.0",
   "kind": "tool",
+  "category": "print",
   "capability": "guilloche-plate",
   "summary": "Engrave security rosettes, banknote wave ribbons or orbital spirograph rings around a placeable origin.",
   "author": "Dither Studio",

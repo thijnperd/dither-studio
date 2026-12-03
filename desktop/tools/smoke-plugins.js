@@ -300,6 +300,10 @@
     plugins.isOpen() && managerRows.length >= 24, managerRows.length);
   check('the manager is split into functionality and presets',
     sectionNames.join('|') === 'Functionality|Presets & color schemes', sectionNames.join('|'));
+  check('every plugin row names the category it is filed under',
+    Array.prototype.every.call(managerRows, function (row) {
+      return / · (Color & ink|Light & screen|Print & paper|Type & glyphs|Recipes|Workflow & output|More tools) · v/.test(row.querySelector('.plugin-meta').textContent);
+    }), Array.prototype.map.call(managerRows, function (row) { return row.querySelector('.plugin-meta').textContent; }).slice(0, 3).join(' | '));
   check('every plugin row states a package size',
     Array.prototype.every.call(managerRows, function (row) {
       return Number(row.dataset.bytes) > 0 && /(?:\d+ B|\d+(?:\.\d+)? KB|\d+(?:\.\d+)? MB)/.test(row.querySelector('.plugin-meta').textContent);

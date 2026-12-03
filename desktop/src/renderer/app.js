@@ -4871,10 +4871,9 @@
   // functions the menu bar and the panels already use.
   function featureMenuSnapshot() {
     const installed = window.DitherPlugins ? window.DitherPlugins.installed().slice() : [];
+    // The menu cuts its sections by category, so the packages only have to
+    // arrive in name order within one.
     installed.sort(function (a, b) {
-      const aTool = a.kind === 'tool' ? 0 : 1;
-      const bTool = b.kind === 'tool' ? 0 : 1;
-      if (aTool !== bTool) return aTool - bTool;
       return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
     });
     const effects = activeEffects().map(function (id) {
@@ -4913,6 +4912,7 @@
           id: pkg.id,
           name: pkg.name,
           kind: pkg.kind,
+          category: Core.pluginCategory(pkg),
           version: pkg.version,
           summary: pkg.summary,
         };

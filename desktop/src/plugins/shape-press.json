@@ -4,6 +4,7 @@
   "name": "Glyphwright",
   "version": "1.2.0",
   "kind": "tool",
+  "category": "type",
   "capability": "shape-press",
   "summary": "Draw the proof with a 24-entry glyph shelf, size and width ramps, scatter patterns, tone and jitter, or one of the six classic shape sets.",
   "author": "Dither Studio",

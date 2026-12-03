@@ -4,6 +4,7 @@
   "name": "Phosphor Mask",
   "version": "1.1.0",
   "kind": "tool",
+  "category": "light",
   "capability": "phosphor-mask",
   "summary": "CRT scanlines, RGB phosphor triad and highlight halation, with Aperture grille, Shadow mask and arcade Slot mask variants.",
   "author": "Dither Studio",

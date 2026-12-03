@@ -95,6 +95,15 @@
   check('Plugins opens its own view', state.view === 'plugins');
   const packageRows = document.querySelectorAll('[data-fm-plugin]');
   check('the plugin route lists the installed packages', packageRows.length === 3, packageRows.length);
+  const packageGroups = Array.prototype.map.call(document.querySelectorAll('.fm-body .fm-section-label'), function (label) {
+    return label.textContent;
+  });
+  check('the plugin route groups packages by what they do',
+    packageGroups.join('|') === 'COLOR & INK|TYPE & GLYPHS|RECIPES', packageGroups.join('|'));
+  check('each package row carries its category',
+    document.querySelector('[data-fm-plugin="ink-extractor"]').dataset.fmCategory === 'color' &&
+      document.querySelector('[data-fm-plugin="shape-press"]').dataset.fmCategory === 'type' &&
+      document.querySelector('[data-fm-plugin="dreamy-cyberpunk"]').dataset.fmCategory === 'recipes');
   const packageMasks = Array.prototype.map.call(document.querySelectorAll('.fm-package-icon .fm-glyph'), function (glyph) {
     const style = getComputedStyle(glyph);
     return style.webkitMaskImage || style.maskImage || '';

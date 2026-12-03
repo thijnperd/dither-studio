@@ -4,6 +4,7 @@
   "name": "Crepuscular Rays",
   "version": "1.2.0",
   "kind": "tool",
+  "category": "light",
   "capability": "crepuscular-rays",
   "summary": "Adaptive volumetric radial light shafts from bright pixels and thin dither lines, with Euphoria, Prismatic, Source light and Solar modes plus canvas origin picking.",
   "author": "Dither Studio",

@@ -10,6 +10,28 @@ extracts it with `awk` — so the release page and this file cannot drift apart.
 A tag with no section here fails the build instead of publishing an empty
 release page; that is deliberate.
 
+## 1.3.0 — Plugins are filed by what they do (2026-12-03)
+
+**Every package now carries a category, the studio menu groups the installed
+ones under it, and the Plugin Manager labels and sorts rows by it — so a print
+tool is under Print & paper instead of somewhere in one long list.**
+
+- **Six categories, one list.** **Color & ink**, **Light & screen**,
+  **Print & paper**, **Type & glyphs**, **Recipes** and **Workflow & output**
+  live in `core.js` (`PLUGIN_CATEGORIES`), so the menu and the manager cannot
+  disagree. All 34 packages and the catalogue carry one.
+- **The menu groups them.** The **Plugins** route in the studio menu paints one
+  heading per category, in that order, with a count of packages; a category with
+  nothing in it is not painted.
+- **The manager labels and sorts them.** Each row names its category beside the
+  kind and version, rows are sorted by category and then by name, and the
+  category is searchable: typing *print* keeps the print packages.
+- **A category is optional.** Unknown values are dropped, and a package without
+  one still installs and is filed by its kind: a preset pack under **Recipes**,
+  a palette pack under **Color & ink**, a tool under **More tools**.
+- **Also tagged here.** 1.2.1's Reel caption fix, which names the size of the
+  GIF it saves.
+
 ## 1.2.1 — The Reel caption names the GIF's own size (2026-12-02)
 
 **The Reel window said 1011×1462 while the GIF it saves is half width; the

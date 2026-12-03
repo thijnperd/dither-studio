@@ -4,6 +4,7 @@
   "name": "Euphoria & Light",
   "version": "1.0.0",
   "kind": "preset-pack",
+  "category": "recipes",
   "summary": "Three original light-ray and Epsilon Glow recipes inspired by Studio AAA's Dither Boy glow workflows.",
   "author": "Dither Studio",
   "homepage": "https://studioaaa.com/product/dither-boy/",

@@ -559,6 +559,42 @@
   // Validation is strict for the fields the app consumes, and drops everything
   // else, so a package cannot smuggle settings into a prototype or a DOM call.
   const PLUGIN_KINDS = ['tool', 'preset-pack', 'palette-pack'];
+
+  // What a package does, in the order every surface lists it. `category` is
+  // optional metadata: an older package, a hand-made pack or a file someone
+  // exported without one still installs, and is filed by its kind instead.
+  const PLUGIN_CATEGORIES = [
+    { id: 'color', label: 'Color & ink' },
+    { id: 'light', label: 'Light & screen' },
+    { id: 'print', label: 'Print & paper' },
+    { id: 'type', label: 'Type & glyphs' },
+    { id: 'recipes', label: 'Recipes' },
+    { id: 'workflow', label: 'Workflow & output' },
+  ];
+  const PLUGIN_CATEGORY_IDS = PLUGIN_CATEGORIES.map(function (category) { return category.id; });
+
+  // The one place a package without a category is filed, so the manager and the
+  // studio menu cannot disagree about where it went.
+  function pluginCategory(pkg) {
+    if (pkg && PLUGIN_CATEGORY_IDS.indexOf(pkg.category) >= 0) return pkg.category;
+    if (pkg && pkg.kind === 'preset-pack') return 'recipes';
+    if (pkg && pkg.kind === 'palette-pack') return 'color';
+    return 'more';
+  }
+
+  // Where the package sits in that list; `PLUGIN_CATEGORIES.length` is the
+  // "More tools" slot after it, so a caller can sort or bucket without knowing
+  // which ids exist.
+  function pluginCategoryRank(pkg) {
+    const at = PLUGIN_CATEGORY_IDS.indexOf(pluginCategory(pkg));
+    return at < 0 ? PLUGIN_CATEGORIES.length : at;
+  }
+
+  function pluginCategoryLabel(id) {
+    const found = PLUGIN_CATEGORIES.find(function (category) { return category.id === id; });
+    return found ? found.label : 'More tools';
+  }
+
   const PLUGIN_CAPABILITIES = [
     'ink-extractor', 'shape-press', 'color-scheme-maker', 'chapbook-press', 'glyph-foundry',
     'crepuscular-rays', 'epsilon-glow', 'modulation-lines', 'neo-glow', 'paper-distress',
@@ -617,6 +653,7 @@
       name: pkg.name.trim(),
       version: pkg.version,
       kind: pkg.kind,
+      category: PLUGIN_CATEGORY_IDS.indexOf(pkg.category) >= 0 ? pkg.category : '',
       summary: pkg.summary,
       author: typeof pkg.author === 'string' ? pkg.author.slice(0, 60) : 'Unknown',
       homepage: typeof pkg.homepage === 'string' && /^https?:\/\//.test(pkg.homepage) ? pkg.homepage.slice(0, 300) : '',
@@ -1043,6 +1080,10 @@
     EXTRACT_LABELS: EXTRACT_LABELS,
     validatePluginPackage: validatePluginPackage,
     PLUGIN_KINDS: PLUGIN_KINDS,
+    PLUGIN_CATEGORIES: PLUGIN_CATEGORIES,
+    pluginCategory: pluginCategory,
+    pluginCategoryRank: pluginCategoryRank,
+    pluginCategoryLabel: pluginCategoryLabel,
     separatePlates: separatePlates,
     nearestInk: nearestInk,
     reducePalette: reducePalette,

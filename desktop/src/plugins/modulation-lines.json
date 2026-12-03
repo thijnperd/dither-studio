@@ -4,6 +4,7 @@
   "name": "Modulation Lines",
   "version": "1.0.0",
   "kind": "tool",
+  "category": "light",
   "capability": "modulation-lines",
   "summary": "Oscilloscope and FM signal scanlines driven by pixel luminance, inspired by Studio AAA's Dither Boy Modulation Lines.",
   "author": "Dither Studio",

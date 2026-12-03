@@ -71,6 +71,9 @@ function cleanCatalogue(raw) {
         name: typeof entry.name === 'string' ? entry.name.slice(0, 60) : entry.id,
         version: typeof entry.version === 'string' ? entry.version.slice(0, 20) : '1.0.0',
         kind: entry.kind,
+        // Kept as text: the renderer files the package (renderer/core.js
+        // allowlists the ids), and an old entry without one is filed by kind.
+        category: typeof entry.category === 'string' ? entry.category.slice(0, 20) : '',
         capability: typeof entry.capability === 'string' ? entry.capability.slice(0, 40) : '',
         summary: typeof entry.summary === 'string' ? entry.summary.slice(0, 240) : '',
         author: typeof entry.author === 'string' ? entry.author.slice(0, 60) : '',

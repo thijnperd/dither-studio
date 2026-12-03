@@ -4,6 +4,7 @@
   "name": "Chop",
   "version": "1.0.0",
   "kind": "tool",
+  "category": "print",
   "capability": "chop",
   "summary": "An artist's seal in a square, circle or oval cut, inked in the palette and stamped onto the proof for export.",
   "author": "Dither Studio",

@@ -4,6 +4,7 @@
   "name": "Chapbook Press",
   "version": "1.0.0",
   "kind": "tool",
+  "category": "print",
   "capability": "chapbook-press",
   "summary": "Five relief-print presses for the Press picker: crosscut, burin lines, contour rules, stipple grain and relief block, with full line controls.",
   "author": "Dither Studio",

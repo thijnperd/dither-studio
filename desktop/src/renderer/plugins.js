@@ -237,6 +237,18 @@
     return (map && map[id]) || '../assets/menu/plugin-package.svg';
   }
 
+  // Every row says what the package does, in the same words the studio menu
+  // groups it by, and rows are ordered by that category before their name.
+  function categoryLabel(entry) {
+    return Core.pluginCategoryLabel(Core.pluginCategory(entry));
+  }
+
+  function byCategoryThenName(a, b) {
+    const rank = Core.pluginCategoryRank(a) - Core.pluginCategoryRank(b);
+    if (rank) return rank;
+    return String(a.name || a.id).localeCompare(String(b.name || b.id), 'en', { sensitivity: 'base' });
+  }
+
   function row(entry) {
     const pkg = installed.get(entry.id);
     const size = pkg ? packageBytes(pkg) : Number(entry.bytes) || 0;
@@ -275,6 +287,7 @@
     const kindLabel = entry.kind === 'palette-pack' ? 'Palette pack'
       : entry.kind === 'preset-pack' ? 'Preset pack' : 'Tool';
     meta.textContent = kindLabel
+      + ' · ' + categoryLabel(entry)
       + ' · v' + (pkg ? pkg.version : entry.version || '1.0.0')
       + (entry.author ? ' · ' + entry.author : '')
       + (size ? ' · ' + formatBytes(size) + (pkg ? ' on disk' : '') : '')
@@ -348,7 +361,7 @@
     if (activeFilter === 'packs' && entry.kind !== 'preset-pack' && entry.kind !== 'palette-pack') return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
-    const hay = [entry.id, entry.name, entry.summary, entry.author, entry.kind].join(' ').toLowerCase();
+    const hay = [entry.id, entry.name, entry.summary, entry.author, entry.kind, categoryLabel(entry)].join(' ').toLowerCase();
     return q.split(/\s+/).every(function (token) { return hay.indexOf(token) >= 0; });
   }
 
@@ -370,9 +383,9 @@
     // need a Remove button, and they are the ones already lighting up tools.
     installed.forEach(function (pkg) {
       if (entries.some(function (entry) { return entry.id === pkg.id; })) return;
-      entries.push({ id: pkg.id, name: pkg.name, summary: pkg.summary, version: pkg.version, kind: pkg.kind, author: pkg.author });
+      entries.push({ id: pkg.id, name: pkg.name, summary: pkg.summary, version: pkg.version, kind: pkg.kind, category: pkg.category, author: pkg.author });
     });
-    const visible = entries.filter(matchesFilter);
+    const visible = entries.filter(matchesFilter).sort(byCategoryThenName);
     const tools = visible.filter(function (entry) { return entry.kind === 'tool'; });
     const packs = visible.filter(function (entry) {
       return entry.kind === 'preset-pack' || entry.kind === 'palette-pack';

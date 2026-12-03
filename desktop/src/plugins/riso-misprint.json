@@ -4,6 +4,7 @@
   "name": "Riso Misprint",
   "version": "1.1.0",
   "kind": "tool",
+  "category": "print",
   "capability": "riso-misprint",
   "summary": "Subtractive two-plate halftone overprint with registration slip on warm stock, in Duotone, Black ink, Teal & amber and Crimson & ink.",
   "author": "Dither Studio",

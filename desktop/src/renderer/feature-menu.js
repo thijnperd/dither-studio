@@ -210,40 +210,61 @@
     return 'Tool';
   }
 
+  function pluginCard(pkg) {
+    const card = node('button', 'fm-package');
+    card.type = 'button';
+    card.dataset.fmPlugin = pkg.id;
+    card.dataset.fmCategory = pkg.category || '';
+    card.title = pkg.summary || pkg.name;
+    const plate = node('span', 'fm-package-icon');
+    plate.appendChild(glyph(PACKAGE_ICONS[pkg.id] || '../assets/menu/plugin-package.svg', 'fm-glyph--package'));
+    const copy = node('span', 'fm-package-copy');
+    copy.appendChild(node('strong', '', pkg.name));
+    copy.appendChild(node('small', '', pluginKind(pkg.kind) + ' · v' + (pkg.version || '1.0.0')));
+    const summary = node('small', 'fm-package-summary', pkg.summary || '');
+    copy.appendChild(summary);
+    card.appendChild(plate);
+    card.appendChild(copy);
+    card.appendChild(chevron());
+    card.addEventListener('click', function () {
+      close();
+      if (typeof opts.openPlugin === 'function') opts.openPlugin(pkg.id);
+      else opts.openPluginManager();
+    });
+    return card;
+  }
+
+  // Installed packages, cut into the categories core names, in its order. A
+  // package without a category (an older file) lands in More tools; a category
+  // with nothing in it is not painted at all.
+  function pluginGroups(plugins) {
+    const groups = Core.PLUGIN_CATEGORIES.map(function (category) {
+      return { label: category.label, items: [] };
+    });
+    const more = { label: Core.pluginCategoryLabel('more'), items: [] };
+    plugins.forEach(function (pkg) {
+      (groups[Core.pluginCategoryRank(pkg)] || more).items.push(pkg);
+    });
+    if (more.items.length) groups.push(more);
+    return groups.filter(function (group) { return group.items.length; });
+  }
+
   function renderPlugins(snapshot) {
     const plugins = Array.isArray(snapshot.plugins) ? snapshot.plugins : [];
     setHead('Plugins');
-    body.appendChild(sectionHead('INSTALLED', plugins.length + (plugins.length === 1 ? ' package' : ' packages')));
     if (!plugins.length) {
       body.appendChild(emptyState('../assets/menu/plugin-package.svg',
         'No packages installed',
         'The press works without them. Open the Plugin Manager to add a tool, preset pack or palette pack.',
         'Open Plugin Manager', opts.openPluginManager));
     } else {
-      const grid = node('div', 'fm-package-grid');
-      plugins.forEach(function (pkg) {
-        const card = node('button', 'fm-package');
-        card.type = 'button';
-        card.dataset.fmPlugin = pkg.id;
-        card.title = pkg.summary || pkg.name;
-        const plate = node('span', 'fm-package-icon');
-        plate.appendChild(glyph(PACKAGE_ICONS[pkg.id] || '../assets/menu/plugin-package.svg', 'fm-glyph--package'));
-        const copy = node('span', 'fm-package-copy');
-        copy.appendChild(node('strong', '', pkg.name));
-        copy.appendChild(node('small', '', pluginKind(pkg.kind) + ' · v' + (pkg.version || '1.0.0')));
-        const summary = node('small', 'fm-package-summary', pkg.summary || '');
-        copy.appendChild(summary);
-        card.appendChild(plate);
-        card.appendChild(copy);
-        card.appendChild(chevron());
-        card.addEventListener('click', function () {
-          close();
-          if (typeof opts.openPlugin === 'function') opts.openPlugin(pkg.id);
-          else opts.openPluginManager();
-        });
-        grid.appendChild(card);
+      pluginGroups(plugins).forEach(function (group) {
+        const count = group.items.length;
+        body.appendChild(sectionHead(group.label.toUpperCase(), count + (count === 1 ? ' package' : ' packages')));
+        const grid = node('div', 'fm-package-grid');
+        group.items.forEach(function (pkg) { grid.appendChild(pluginCard(pkg)); });
+        body.appendChild(grid);
       });
-      body.appendChild(grid);
     }
     body.appendChild(wideAction('Open Plugin Manager', '../assets/menu/plugin-package.svg', opts.openPluginManager));
     setFoot('Esc', 'back');

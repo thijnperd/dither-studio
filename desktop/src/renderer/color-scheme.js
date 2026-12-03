@@ -471,6 +471,7 @@
       name: packName.slice(0, 60),
       version: '1.0.0',
       kind: 'palette-pack',
+      category: 'color',
       summary: 'A color-scheme pack exported from Dither Studio: ' + name + '.',
       author: 'Dither Studio',
       data: {

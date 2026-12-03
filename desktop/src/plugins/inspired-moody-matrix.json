@@ -4,6 +4,7 @@
   "name": "Moody Matrix Palettes (Inspired)",
   "version": "1.0.0",
   "kind": "palette-pack",
+  "category": "color",
   "summary": "Five original dark, inky ordered-dither palettes tuned for Bayer and Void-and-Cluster screens, inspired by Studio AAA's Moody Matrix Palettes.",
   "author": "Dither Studio · inspired by Studio AAA",
   "homepage": "https://studioaaa.com/moody-matrix-palettes/",

@@ -292,13 +292,17 @@ you did not point it at.
 **Plugins are packages, not scripts.** *File ▸ Plugin Manager…* fetches the
 catalogue over HTTPS from this repository (falling back to the copy bundled in
 the app when GitHub is unreachable), groups it into **Functionality** and
-**Presets & color schemes**, and installs or removes a package. Every row says
-how much space the package takes; the line below the list totals what is stored
-on this machine. Installed packages are kept in this app's local settings. A
-package is declarative JSON — a tool capability, a set of recipes or a palette
-pack — and no downloaded JavaScript is ever executed. **Install from file…**
-loads a package someone exported, including a palette pack from another Dither
-Studio.
+**Presets & color schemes**, and installs or removes a package. Every row is
+labelled with what the package does — **Color & ink**, **Light & screen**,
+**Print & paper**, **Type & glyphs**, **Recipes** or **Workflow & output** — and
+rows are sorted by that label. The **Plugins** route in the Studio menu groups
+the installed packages under the same headings, so a package is found by its
+job. Every row says how much space the package takes; the line below the list
+totals what is stored on this machine. Installed packages are kept in this
+app's local settings. A package is declarative JSON — a tool capability, a set
+of recipes or a palette pack — and no downloaded JavaScript is ever executed.
+**Install from file…** loads a package someone exported, including a palette
+pack from another Dither Studio.
 
 - **Ink Extractor** (tool) opens a dialog that pulls a limited palette out of the
   open image with CINS, median-cut, octree or polarity clustering; the result is
