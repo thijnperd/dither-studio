@@ -216,8 +216,8 @@
       name: 'About Dither Studio',
       icon: 'info_or_about',
       kicker: 'About this build',
-      sub: 'An offline dithering press, its shared engine, and where to read more.',
-      lead: '',
+      sub: 'An offline dithering press for images and clips, made by Thijn Köhne.',
+      lead: 'Dither Studio turns an image or a clip into a palette-limited proof. Pick an algorithm and an ink set, grade the tone, stack effects, then export pixels, characters or a WebM clip. Everything runs on this computer: no account and no network.',
       sections: [
         // Updates is first because Help ▸ Check for Updates opens this page at
         // the top: the check, its progress and its result must be in view
@@ -270,6 +270,12 @@
               note: 'SOURCES.md credits the algorithms, palettes and references behind the press.',
               action: { label: 'Open', command: 'help-sources' },
               search: 'sources credits references algorithm palette',
+            },
+            {
+              title: 'Portfolio',
+              note: 'More tools and projects by Thijn Köhne.',
+              action: { label: 'Open', command: 'help-portfolio' },
+              search: 'portfolio thijnperd.github.io maker projects website',
             },
           ],
         },
@@ -601,6 +607,46 @@
     return button;
   }
 
+  // The shared "Made by" badge: the Little Pierre mark first, then the name,
+  // both inside one link to the portfolio. The mark takes the app's accent.
+  function madeByBadge() {
+    const ns = 'http://www.w3.org/2000/svg';
+    function svgNode(tag, attrs) {
+      const el = document.createElementNS(ns, tag);
+      Object.keys(attrs || {}).forEach(function (key) { el.setAttribute(key, attrs[key]); });
+      return el;
+    }
+    const link = node('a', 'made-by');
+    link.href = 'https://thijnperd.github.io';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.title = 'Thijn Köhne portfolio';
+    link.setAttribute('aria-label', 'Made by Thijn Köhne — open the portfolio');
+    const svg = svgNode('svg', {
+      class: 'made-by__icon', viewBox: '0 0 24 32', width: '9', height: '12',
+      'aria-hidden': 'true', focusable: 'false',
+    });
+    const defs = svgNode('defs');
+    const mask = svgNode('mask', { id: 'made-by-lp' });
+    mask.appendChild(svgNode('rect', { width: '24', height: '32', fill: '#fff' }));
+    mask.appendChild(svgNode('rect', { x: '6', y: '7', width: '4', height: '9', rx: '2', fill: '#000' }));
+    mask.appendChild(svgNode('rect', { x: '14', y: '7', width: '4', height: '9', rx: '2', fill: '#000' }));
+    defs.appendChild(mask);
+    svg.appendChild(defs);
+    const group = svgNode('g', { transform: 'translate(12 16) scale(0.79) rotate(12) translate(-12 -16)' });
+    group.appendChild(svgNode('rect', {
+      width: '24', height: '32', rx: '12', fill: 'currentColor', mask: 'url(#made-by-lp)',
+    }));
+    svg.appendChild(group);
+    link.appendChild(svg);
+    link.appendChild(node('span', '', 'Made by Thijn Köhne'));
+    link.addEventListener('click', function (event) {
+      event.preventDefault();
+      runAction({ command: 'help-portfolio' });
+    });
+    return link;
+  }
+
   function appendSection(section, rows) {
     const block = node('section', 'help-section');
     block.appendChild(node('h2', '', section.title));
@@ -746,6 +792,11 @@
       if (editor) appendSection(editor);
     }
     page.sections.forEach(function (section) { appendSection(section); });
+    if (page.id === 'about') {
+      const foot = node('div', 'help-made');
+      foot.appendChild(madeByBadge());
+      body.appendChild(foot);
+    }
   }
 
   function renderResults(found) {

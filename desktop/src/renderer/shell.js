@@ -758,6 +758,9 @@
     'help-profile': function () {
       desktop.openExternal('https://github.com/thijnperd');
     },
+    'help-portfolio': function () {
+      desktop.openExternal('https://thijnperd.github.io');
+    },
   };
 
   function run(name, arg) {
