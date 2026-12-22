@@ -23,23 +23,13 @@ itself never leaves the machine.
 
 ## The launch film
 
-[![The launch film: the words "Let there be pixels." in serif on an obsidian stage](docs/dither-studio-launch.gif)](publicity/out/dither-studio-launch.mp4)
+[![A painting turns into a two-colour print, then a Sweetie 16 proof. Dither Studio switches algorithms, changes inks, adds chromatic aberration and plays a clip.](docs/dither-studio-launch.gif)](publicity/out/dither-studio-launch.mp4)
 
-Forty seconds at 1920 x 1080, 24 fps: classical paintings go in and the app's
-own proofs come out. Every frame is drawn by code, from the real window and from
-exports the engine made, so nothing on screen is a mock-up. The source is
-[`publicity/launch.html`](publicity/launch.html) and `node publicity/render.js`
-re-renders the MP4 from it.
+[Watch the 20-second trailer in 1080p](publicity/out/dither-studio-launch.mp4) · [Edit the film](publicity/TRAILER.md)
 
-The README carries the whole cut as a 640 x 360, 8 fps GIF
-([`docs/dither-studio-launch.gif`](docs/dither-studio-launch.gif), 7.7 MB), because
-GitHub READMEs do not play the MP4 inline. Click the loop for the full-resolution
-film.
-
-The public page built around the film, with the scroll-driven cut, the proof
-shelf and the download links, is
-<https://thijnperd.github.io/Dither-studio_publicity/>.
-
+The shorter loop above shows the same proofs and controls from Dither Studio
+1.6.0. The [original launch page](https://thijnperd.github.io/Dither-studio_publicity/)
+also has the scroll-driven film, proof shelf and downloads.
 
 ## The Workspace Update · 1.6.0
 
