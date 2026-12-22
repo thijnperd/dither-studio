@@ -37,6 +37,7 @@ const api = {
   openImage: function () { return ipcRenderer.invoke('ds:open-image'); },
   openVideo: function () { return ipcRenderer.invoke('ds:open-video'); },
   // Returns { name, path, text } or null.
+  openProject: function () { return ipcRenderer.invoke('ds:open-project'); },
   openJson: function () { return ipcRenderer.invoke('ds:open-json'); },
   openPalette: function () { return ipcRenderer.invoke('ds:open-palette'); },
 

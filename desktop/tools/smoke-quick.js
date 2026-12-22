@@ -14,7 +14,7 @@
     document.querySelectorAll('.menubar .menu').length);
   check('the dock holds all twelve panels', document.querySelectorAll('#rail .group').length === 12,
     document.querySelectorAll('#rail .group').length);
-  check('the algorithm list is filled', document.getElementById('algorithm').options.length === window.DitherLib.ALGORITHMS.length,
+  check('the algorithm list is filled', document.getElementById('algorithm').options.length === window.DitherLib.ALGORITHMS.filter(a => !a.plugin).length,
     document.getElementById('algorithm').options.length);
   check('the no-dither algorithm is available', Array.prototype.some.call(document.getElementById('algorithm').options, function (o) {
     return o.value === 'none';

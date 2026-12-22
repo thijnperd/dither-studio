@@ -137,12 +137,13 @@ proof as a PNG, copy it to the clipboard, export a text proof, import and export
 presets, import a color palette, extract one from an image, open the Color
 Scheme Maker, manage saved schemes, open the Plugin Manager, quit.
 
-**Edit** — undo and redo recipe changes (`Ctrl+Z` / `Ctrl+Shift+Z`), roll a
+**Edit** — undo and redo edits (`Ctrl+Z` / `Ctrl+Shift+Z`), roll a
 fresh recipe (`Ctrl+R`, the equivalent of the Random tool), a new seed
 (`Ctrl+Shift+R`), and Reset Every Control, which puts every slider back to the
-shipped default without touching your source. Undo covers the recipe —
-algorithm, palette, tone, effects and character settings — not loading a new
-image; a new source starts a fresh timeline. A slider drag is one undo step.
+shipped default without touching your source. Undo covers recipes, character settings, layer order, visibility, opacity,
+feathering, mask tools and object detection. A brush stroke or slider drag
+counts as one step. History holds up to 80 states and trims older masks to
+manage memory. Opening another image or project starts fresh history.
 
 **Image** — the pixel stage: the tone map (the whole list), transparency mode
 (flatten onto paper / dither the matte / keep as PNG alpha), print with
@@ -246,7 +247,36 @@ because they are what the app is for:
   and Find, and are selected when they arrive. Importing the same name again
   updates that palette in place.
 
+### Compare recipes
+
+Open **Press ▸ Recipe Gallery…** or **Presets ▸ Browse & compare recipes…**.
+A starts with your current recipe. B starts with Newsprint. Click either large
+preview to choose which side to change, then click a thumbnail. Search by
+recipe, algorithm or palette. **Apply A** or **Apply B** commits one edit.
+**Close** or **Esc** leaves your settings alone.
+
+The previews use a smaller copy of the full source, so fine dots and type can
+look different at working size. In Layers mode the chosen recipe goes on the
+selected background or object. Type settings apply across the proof.
+
 ## 7. Getting it out
+
+### Keep an editable project
+
+**File ▸ Save Project As…** (`Ctrl+Shift+S`, or `Cmd+Shift+S` on Mac) creates
+a `.dither` file. **File ▸ Open Project…** brings it back. The file embeds the
+working image (up to 1600 pixels on the longest side), all layers and masks,
+the post effects, custom inks, Type settings, animation tracks and PNG scale.
+It works even after the original image moves. A project can contain private
+source pixels, including areas hidden in the proof.
+
+Save before changing sources. History stays in the current session. Projects
+support still images and their animation timelines. Video clips and recordings
+stay separate. Install any required effect, algorithm or type plugins on the
+receiving machine. Project inks travel with the file and leave local palettes
+untouched. Files are limited to 128 MiB, 2 MiB of metadata and 128 object layers.
+
+### Export a finished proof or a reusable recipe
 
 - **File ▸ Save Proof as PNG…** (`Ctrl+S`) writes what is on screen, at the
   export scale you chose (1×, 2×, 4×, 8×, nearest-neighbour, so pixels stay

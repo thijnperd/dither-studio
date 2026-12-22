@@ -78,7 +78,7 @@
   // the Help editor always know what "the key it shipped with" means.
   const SHORTCUT_STORE = 'dither-studio.shortcuts';
   const SHORTCUT_EDITABLE = [
-    'file-open', 'file-open-clip', 'file-demo', 'file-save-png', 'file-copy-png', 'file-quit',
+    'file-open', 'file-open-clip', 'file-demo', 'file-save-project', 'file-save-png', 'file-copy-png', 'file-quit',
     'edit-undo', 'edit-redo', 'edit-random', 'edit-reseed',
     'image-textmode',
     'view-palette', 'view-feature-menu', 'view-zoom-in', 'view-zoom-out', 'view-zoom-fit',

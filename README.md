@@ -41,6 +41,14 @@ shelf and the download links, is
 <https://thijnperd.github.io/Dither-studio_publicity/>.
 
 
+## Workflow Update · desktop 1.4.0
+
+Save an editable still with **File ▸ Save Project As…** and reopen the
+`.dither` file with its working image, masks, layers, inks and timeline intact.
+Use **Press ▸ Recipe Gallery…** to compare two looks on your own image.
+Undo a brush stroke, a layer change or a recipe with **Ctrl+Z**.
+[Read the workflow guide](desktop/GUIDE.md#compare-recipes).
+
 ## What it does
 
 **Dither Studio is an offline press that rebuilds a picture or a clip out of one

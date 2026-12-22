@@ -320,17 +320,19 @@
     </header>
 
     <div class="toolbar">
-      <button id="zoom-out" class="btn btn-mini" title="Zoom out (−)">−</button>
-      <button id="zoom-fit" class="btn btn-mini" title="Fit (0)">Fit</button>
-      <button id="zoom-in" class="btn btn-mini" title="Zoom in (+)">+</button>
-      <span class="muted readout">Zoom <b id="stat-zoom">Fit</b></span>
-      <button id="compare" class="btn btn-mini" title="Hold to compare (C)">Hold to compare</button>
-      <button id="random" class="btn btn-mini" title="Roll a fresh recipe (R)">Random</button>
-      <span class="grow"></span>
-      <button id="copy" class="btn btn-mini">Copy PNG</button>
+      <div class="proof-tools">
+        <button id="zoom-out" class="btn btn-mini" title="Zoom out (−)">−</button>
+        <button id="zoom-fit" class="btn btn-mini" title="Fit (0)">Fit</button>
+        <button id="zoom-in" class="btn btn-mini" title="Zoom in (+)">+</button>
+        <span class="muted readout">Zoom <b id="stat-zoom">Fit</b></span>
+        <button id="compare" class="btn btn-mini" title="Hold to compare (C)"><span class="hold-label">Hold to </span>Compare</button>
+        <button id="random" class="btn btn-mini" title="Roll a fresh recipe (R)">Random</button>
+        <span class="grow"></span>
+        <button id="copy" class="btn btn-mini">Copy PNG</button>
+      </div>
       <label class="inline">
         <span>Export</span>
-        <select id="export-scale">
+        <select id="export-scale" aria-label="PNG export scale">
           <option value="1" selected>1×</option>
           <option value="2">2×</option>
           <option value="4">4×</option>

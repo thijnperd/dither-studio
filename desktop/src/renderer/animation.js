@@ -383,6 +383,7 @@
         duration: state.duration,
         fps: state.fps,
         tracks: state.tracks.map(function (track) { return Object.assign({}, track); }),
+        loop: state.recording ? state.restoreLoop : el.loop.checked,
         recording: state.recording,
       };
     }
@@ -400,6 +401,24 @@
     buildTracks();
 
     return {
+      validTimeline: function (timeline) {
+        return timeline && Number.isFinite(timeline.duration) && timeline.duration >= 1 && timeline.duration <= 12 &&
+          Number.isInteger(timeline.fps) && timeline.fps >= 6 && timeline.fps <= 30 &&
+          Array.isArray(timeline.tracks) && timeline.tracks.length <= 512 &&
+          timeline.tracks.every(t => t && propertyMeta(t.property) && Number.isFinite(t.from) &&
+            Number.isFinite(t.to) && D.ANIMATION_EASES.some(e => e.id === t.ease));
+      },
+      restoreTimeline: function (timeline) {
+        el.loop.checked = !!timeline.loop;
+        el.duration.value = timeline.duration;
+        el.fps.value = timeline.fps;
+        readTimeline();
+        state.tracks = timeline.tracks.map(t => ({
+          property: t.property, from: t.from, to: t.to, ease: t.ease, start: 0, end: 1,
+        }));
+        state.frame = 0;
+        buildTracks();
+      },
       start: start,
       stop: stop,
       play: play,

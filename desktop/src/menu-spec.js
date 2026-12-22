@@ -37,6 +37,9 @@
       {
         id: 'file', label: 'File',
         items: [
+          { label: 'Open Project…', command: 'file-open-project' },
+          { label: 'Save Project As…', command: 'file-save-project', accel: 'CmdOrCtrl+Shift+S' },
+          { type: 'sep' },
           { label: 'Open Image…', command: 'file-open', accel: 'CmdOrCtrl+O' },
           { label: 'Open Clip…', command: 'file-open-clip', accel: 'CmdOrCtrl+Shift+O' },
           { type: 'sep' },
@@ -60,8 +63,8 @@
       {
         id: 'edit', label: 'Edit',
         items: [
-          { label: 'Undo Recipe Change', command: 'edit-undo', accel: 'CmdOrCtrl+Z' },
-          { label: 'Redo Recipe Change', command: 'edit-redo', accel: 'CmdOrCtrl+Shift+Z' },
+          { label: 'Undo Edit', command: 'edit-undo', accel: 'CmdOrCtrl+Z' },
+          { label: 'Redo Edit', command: 'edit-redo', accel: 'CmdOrCtrl+Shift+Z' },
           { type: 'sep' },
           { label: 'Roll a Fresh Recipe', command: 'edit-random', accel: 'CmdOrCtrl+R' },
           { label: 'New Seed', command: 'edit-reseed', accel: 'CmdOrCtrl+Shift+R' },
@@ -101,6 +104,7 @@
           { type: 'sep' },
           { label: 'Serpentine Sweep', command: 'press-serpentine', check: 'serpentine' },
           { type: 'sep' },
+          { label: 'Recipe Gallery…', command: 'press-gallery' },
           { label: 'Recipe', catalogue: 'PRESETS', command: 'press-preset', radio: 'preset', check: 'preset' },
         ],
       },

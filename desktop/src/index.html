@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="styles/panels.css" />
   <link rel="stylesheet" href="styles/help.css" />
   <link rel="stylesheet" href="styles/feature-menu.css" />
+  <link rel="stylesheet" href="styles/gallery.css" />
 </head>
 <body class="ps">
 
@@ -75,10 +76,10 @@
     </div>
     <span class="opt-sep" role="separator" aria-orientation="vertical"></span>
     <div class="opt-group" role="group" aria-label="History and proof comparison">
-      <button id="undo-btn" class="obtn obtn-icon" type="button" title="Undo recipe change (Ctrl+Z)" aria-label="Undo" disabled>
+      <button id="undo-btn" class="obtn obtn-icon" type="button" title="Undo edit (Ctrl+Z)" aria-label="Undo" disabled>
         <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4.5 2.5 7.5l3 3"/><path d="M3 7.5h6.5a3.5 3.5 0 1 1 0 7H8"/></svg>
       </button>
-      <button id="redo-btn" class="obtn obtn-icon" type="button" title="Redo recipe change (Ctrl+Shift+Z)" aria-label="Redo" disabled>
+      <button id="redo-btn" class="obtn obtn-icon" type="button" title="Redo edit (Ctrl+Shift+Z)" aria-label="Redo" disabled>
         <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5 13.5 7.5l-3 3"/><path d="M13 7.5H6.5a3.5 3.5 0 1 0 0 7H8"/></svg>
       </button>
       <button id="compare" class="obtn" type="button" aria-pressed="false" title="Hold or press Space/Enter to compare with the source (C)">Compare</button>
@@ -691,10 +692,12 @@
                 <span>Recipe</span>
                 <select id="preset"></select>
               </label>
+              <button type="button" class="btn btn-primary" id="gallery-open">Browse &amp; compare recipes…</button>
               <div class="buttons">
                 <button id="preset-export" class="btn">Export JSON</button>
                 <button id="preset-import" class="btn">Import JSON</button>
               </div>
+              <input type="file" id="project-file" accept=".dither" hidden />
               <input type="file" id="preset-file" accept="application/json,.json" hidden />
             </div>
           </section>
@@ -1069,6 +1072,36 @@
     <span class="readout">Status <b id="stat-status" role="status" aria-live="polite">Ready</b></span>
   </footer>
 
+  <dialog id="recipe-gallery" aria-labelledby="gallery-title">
+    <div class="recipe-browser">
+      <header>
+        <h2 id="gallery-title">Recipe gallery</h2>
+        <span class="recipe-scope"></span>
+        <button type="button" class="btn recipe-close">Close</button>
+      </header>
+      <div class="recipe-pair">
+        <section class="recipe-side">
+          <button type="button" class="recipe-target" aria-pressed="false" title="Choose a recipe for A">
+            <canvas></canvas><span>A</span><strong></strong>
+          </button>
+          <button type="button" class="btn recipe-apply">Apply A</button>
+        </section>
+        <section class="recipe-side">
+          <button type="button" class="recipe-target" aria-pressed="true" title="Choose a recipe for B">
+            <canvas></canvas><span>B</span><strong></strong>
+          </button>
+          <button type="button" class="btn recipe-apply">Apply B</button>
+        </section>
+      </div>
+      <div class="recipe-controls">
+        <span class="recipe-hint" aria-live="polite"></span>
+        <input type="search" placeholder="Find a recipe, algorithm or palette" aria-label="Filter recipes" />
+      </div>
+      <div class="recipe-grid" role="group" aria-label="Recipe previews"></div>
+      <p class="recipe-empty" hidden>No matching recipes. Try a palette or a shorter name.</p>
+    </div>
+  </dialog>
+
   <script src="menu-spec.js"></script>
   <script src="tour-spec.js"></script>
   <script src="renderer/samples.js"></script>
@@ -1081,6 +1114,8 @@
   <script src="renderer/plugins.js"></script>
   <script src="renderer/layers.js"></script>
   <script src="renderer/animation.js"></script>
+  <script src="renderer/workflow.js"></script>
+  <script src="renderer/gallery.js"></script>
   <script src="renderer/app.js"></script>
   <script src="renderer/palette-import.js"></script>
   <script src="renderer/palette-manager.js"></script>

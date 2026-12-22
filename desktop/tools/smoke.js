@@ -16,6 +16,10 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const SUITES = {
+  workflow: {
+    script: 'smoke-workflow.js',
+    blurb: 'native project round trip, undo and recipe gallery',
+  },
   quick: {
     script: 'smoke-quick.js',
     blurb: 'boot, chrome, catalogue and a live proof',
@@ -68,6 +72,13 @@ const env = Object.assign({}, process.env);
 // The splash is a release screenshot, not a check. Skipping it is what makes
 // the small suites small; the full suite still captures it.
 if (name !== 'all') env.DITHER_NO_SPLASH = '1';
+
+if (name === 'workflow') {
+  const fs = require('node:fs');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'dither-test-'));
+  env.DITHER_SMOKE_SAVE = env.DITHER_SMOKE_OPEN = path.join(dir, 'proof.dither');
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+}
 
 const result = spawnSync(electron, [
   '.', '--smoke',

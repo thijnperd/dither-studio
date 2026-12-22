@@ -10,6 +10,18 @@ extracts it with `awk` — so the release page and this file cannot drift apart.
 A tag with no section here fails the build instead of publishing an empty
 release page; that is deliberate.
 
+## 1.4.0 — The Workflow Update (2026-12-22)
+
+- **Editable projects.** Save a still as a `.dither` file with its working
+  image, masks, layers, palettes, Type settings, timeline and export scale.
+  Use Ctrl+Shift+S for a project and Ctrl+S for a PNG.
+- **Layer history.** Undo and redo mask strokes, fills, object detection,
+  layer deletion, order and visibility alongside recipe edits.
+- **Recipe Gallery.** Browse thumbnails generated from your image. Compare
+  two recipes side by side and apply either in one step.
+- **Mobile export.** The demo and browser launcher keep the PNG button
+  and export scale in view on narrow screens.
+
 ## 1.3.0 — Plugins are filed by what they do (2026-12-03)
 
 **Every package now carries a category, the studio menu groups the installed

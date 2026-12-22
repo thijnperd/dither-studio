@@ -1002,6 +1002,13 @@
   await wait(120);
   const hashFilled = window.__dither.canvasHash();
   check('Fill mask fills the active object mask across the frame', hashFilled !== hashObj2);
+  window.__dither.clearMask();
+  const hashCleared = window.__dither.canvasHash();
+  DS.command('edit-undo');
+  check('undo restores the filled mask', hashCleared !== hashFilled && window.__dither.canvasHash() === hashFilled);
+  DS.command('edit-redo');
+  check('redo clears the mask again', window.__dither.canvasHash() === hashCleared);
+  DS.command('edit-undo');
   window.__dither.selectLayer('post');
   window.__dither.addEffect('scanlines');
   await wait(140);

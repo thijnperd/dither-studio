@@ -766,3 +766,37 @@ input[type="color"]:focus-visible,
   .icon-btn { transition: none; }
   .rail-scroll { scroll-behavior: auto; }
 }
+
+/* Keep scale and save reachable while the view tools scroll independently. */
+.proof-tools { display: contents; }
+@media (max-width: 930px), (pointer: coarse) and (max-width: 1100px) {
+  .toolbar { min-width: 0; overflow: visible; flex-wrap: nowrap; gap: 8px; }
+  .toolbar .proof-tools {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding: 3px 8px 3px 2px;
+    border-right: 1px solid var(--line);
+  }
+  .proof-tools > *, .toolbar > .inline, .toolbar #export { flex: 0 0 auto; }
+  .proof-tools .grow, .proof-tools .readout, .toolbar > .inline span { display: none; }
+  .toolbar #export-scale, .toolbar #export { min-height: 40px; min-width: 48px; }
+  .toolbar .proof-tools .btn { min-height: 38px; min-width: 38px; }
+}
+
+@media (max-width: 550px) and (min-height: 521px) {
+  .panel, .rail-head { min-width: 0; }
+  .toolbar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .toolbar .proof-tools { display: contents; }
+  .toolbar .inline, .toolbar #export-scale { width: 100%; }
+  .toolbar .btn { padding-inline: 3px; }
+  .toolbar .hold-label { display: none; }
+}

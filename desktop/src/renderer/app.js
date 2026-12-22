@@ -227,7 +227,9 @@
     maskCache: new Map(), // layer.id -> { key, mask }
   };
 
-  // A bounded snapshot history for the recipe itself. Loading a new source
+  const Workflow = window.DitherWorkflow;
+
+  // Bounded history for the recipe and layer stack. Loading a new source
   // starts a fresh timeline: undo is for tuning the press, not for swapping
   // the painting underneath it. Slider drags coalesce into one entry, so one
   // undo puts the control back where it was before the drag.
@@ -242,7 +244,10 @@
   };
 
   function historySnapshot() {
+    ensureLayersInit();
+    if (layerState.enabled || (layerState.items.length === 1 && layerState.activeId === 'base')) saveActiveLayerSettings();
     return {
+      layers: Workflow.capture(layerState),
       settings: JSON.parse(JSON.stringify(state.settings)),
       text: Object.assign({}, text),
     };
@@ -260,7 +265,7 @@
     history.future = [];
     history.suspended = false;
     history.group = null;
-    history.lastKey = JSON.stringify(snap);
+    history.lastKey = Workflow.key(snap);
     syncHistoryButtons();
   }
 
@@ -275,8 +280,11 @@
   function recordHistory() {
     if (history.suspended || state.videoOn || !state.source) return;
     const snap = historySnapshot();
-    const key = JSON.stringify(snap);
-    if (key === history.lastKey) return;
+    const key = Workflow.key(snap);
+    if (key === history.lastKey) {
+      history.past[history.past.length - 1].snap = snap;
+      return;
+    }
     const entry = { snap: snap, group: history.group };
     const last = history.past[history.past.length - 1];
     if (history.group && last && last.group === history.group) {
@@ -287,21 +295,37 @@
     history.lastKey = key;
     history.future = [];
     if (history.past.length > history.limit) history.past.shift();
+    Workflow.trim(history.past);
     syncHistoryButtons();
   }
 
   function restoreHistory(snap) {
     history.suspended = true;
+    try {
+      restoreDocument(snap);
+      history.lastKey = Workflow.key(snap);
+    } finally {
+      history.suspended = false;
+      syncHistoryButtons();
+    }
+  }
+
+  function restoreDocument(snap) {
+    Object.assign(layerState, Workflow.copyLayers(snap.layers));
+    layerState.cache.clear();
+    layerState.maskCache.clear();
+    if (!layerState.enabled) setLayerTool(null);
+    el.layersEnabled.checked = layerState.enabled;
+    el.layersFeather.value = el.layersFeatherValue.textContent = String(layerState.feather);
     state.settings = D.mergeSettings(snap.settings);
     readGlitchState(state.settings.glitches);
     Object.assign(text, TEXT_DEFAULTS, snap.text && typeof snap.text === 'object' ? snap.text : {});
     text.size = Math.max(4, Math.min(40, parseInt(text.size, 10) || 10));
     text.offset = Math.max(0, parseInt(text.offset, 10) || 0);
+    buildTextSelect();
     syncUI();
+    renderLayerList();
     render(true);
-    history.lastKey = JSON.stringify(historySnapshot());
-    history.suspended = false;
-    syncHistoryButtons();
   }
 
   function undoRecipe() {
@@ -311,7 +335,7 @@
     }
     history.future.push(history.past.pop());
     restoreHistory(history.past[history.past.length - 1].snap);
-    el.statStatus.textContent = 'Undid a recipe change';
+    el.statStatus.textContent = 'Undid edit';
     return true;
   }
 
@@ -323,7 +347,7 @@
     const entry = history.future.pop();
     history.past.push(entry);
     restoreHistory(entry.snap);
-    el.statStatus.textContent = 'Redid a recipe change';
+    el.statStatus.textContent = 'Redid edit';
     return true;
   }
 
@@ -411,11 +435,11 @@
     if (typeof block.transparent === 'boolean') out.transparent = block.transparent;
     if (typeof block.ink === 'string' && HEX_COLOUR.test(block.ink)) out.ink = block.ink.toLowerCase();
     if (typeof block.bg === 'string' && HEX_COLOUR.test(block.bg)) out.bg = block.bg.toLowerCase();
-    if (typeof block.inject === 'string') out.inject = block.inject.slice(0, 24);
+    if (typeof block.inject === 'string') out.inject = block.inject.slice(0, el.textInject.maxLength);
     if (typeof block.align === 'string' && ['left', 'center', 'right'].indexOf(block.align) >= 0) out.align = block.align;
     const size = presetTextNumber(block.size, 4, 40);
     if (size !== null) out.size = size;
-    const offset = presetTextNumber(block.offset, 0, 40);
+    const offset = presetTextNumber(block.offset, 0, 128);
     if (offset !== null) out.offset = offset;
     const margin = presetTextNumber(block.margin, 0, 30);
     if (margin !== null) out.margin = margin;
@@ -1712,7 +1736,7 @@
   }
 
   function saveCustomPalettes() {
-    const list = D.PALETTES.filter(function (palette) { return palette.custom && !palette.plugin; })
+    const list = D.PALETTES.filter(function (palette) { return palette.custom && !palette.plugin && !palette.projectInk; })
       .map(function (palette) {
         return { id: palette.id, name: palette.name, colors: palette.colors };
       });
@@ -1826,6 +1850,136 @@
     if (label) el.statStatus.textContent = label;
   }
 
+  function projectSettings(doc) {
+    return [doc.settings, doc.layers.post.settings, ...doc.layers.items.map(layer => layer.settings)];
+  }
+
+  function projectBytes() {
+    if (!state.source || state.videoOn) throw new Error('Open a still image to save a project');
+    state.settings.glitches = deriveGlitches();
+    const doc = historySnapshot();
+    doc.name = state.name;
+    doc.scale = el.exportScale.value;
+    if (animation) {
+      const { duration, fps, loop, tracks } = animation.stats();
+      doc.timeline = { duration, fps, loop, tracks };
+    }
+    doc.tools = {
+      showMask: layerState.showMask, contiguous: layerState.contiguous,
+      tolerance: layerState.tolerance, brushSize: layerState.brushSize,
+    };
+    validateProjectSettings(doc);
+    const used = new Set(projectSettings(doc).map(s => s.palette));
+    for (const id of used) {
+      if (!byId(D.PALETTES, id)) throw new Error('Missing palette ' + id + ' · choose another ink set before saving');
+    }
+    doc.palettes = D.PALETTES.filter(p => p.custom && used.has(p.id))
+      .map(p => ({ id: p.id, name: p.name, colors: p.colors }));
+    return Workflow.encode(doc, state.source);
+  }
+
+  function saveProject() {
+    try {
+      const file = new Blob([projectBytes()], { type: 'application/x-dither-studio' });
+      download(file, exportName('.dither'));
+    } catch (error) {
+      el.statStatus.textContent = error.message;
+    }
+  }
+
+  // Validate all dependencies before replacing the current canvas. Project
+  // inks can coexist with a local palette whose colours have since changed.
+  function validateProjectSettings(doc) {
+    const recipes = projectSettings(doc);
+    const invalid = () => { throw new Error('Invalid project settings'); };
+    const missing = id => { throw new Error('Project needs ' + id + ' · check Plugin Manager'); };
+    if (!['1', '2', '4', '8'].includes(doc.scale)) invalid();
+    const t = doc.tools;
+    if (!t || typeof t.showMask !== 'boolean' || typeof t.contiguous !== 'boolean' ||
+        !Number.isInteger(t.tolerance) || t.tolerance < 4 || t.tolerance > 90 ||
+        !Number.isInteger(t.brushSize) || t.brushSize < 6 || t.brushSize > 80) invalid();
+    doc.text = cleanTextBlock(doc.text);
+    if (!doc.text) invalid();
+    if (textRampNeedsPlugin(doc.text.ramp)) missing('Glyph Foundry');
+    if (animation && !animation.validTimeline(doc.timeline)) invalid();
+    for (const settings of recipes) {
+      if (!settings || typeof settings.palette !== 'string' || typeof settings.algorithm !== 'string') invalid();
+      const algo = byId(D.ALGORITHMS, settings.algorithm);
+      if (!algorithmAvailable(algo)) missing(algo ? algo.plugin : settings.algorithm);
+      const clean = D.mergeSettings(settings);
+      if (!Number.isFinite(clean.pixelSize) || !Number.isFinite(clean.threshold)) invalid();
+      if (clean.glitches.length > D.GLITCHES.length || Math.abs(clean.glow.radius) > 64 ||
+          Math.abs(clean.adjustments.blur) > 64) invalid();
+      for (const item of clean.glitches) {
+        const meta = effectMeta(item.id);
+        if (!effectAvailable(meta)) missing(meta.plugin);
+      }
+    }
+  }
+
+  function prepareProject(doc) {
+    validateProjectSettings(doc);
+    const recipes = projectSettings(doc);
+    const ids = new Map();
+    const added = [];
+    try {
+      for (const p of doc.palettes) {
+        if (!p || typeof p.id !== 'string' || ids.has(p.id) || !recipes.some(s => s.palette === p.id)) {
+          throw new Error('Invalid project palette');
+        }
+        const match = D.PALETTES.find(entry =>
+          (entry.id === p.id || (entry.projectInk && entry.name === p.name)) &&
+          JSON.stringify(entry.colors) === JSON.stringify(p.colors));
+        if (match) {
+          ids.set(p.id, match.id);
+          continue;
+        }
+        const id = Core.paletteId(p.name, D.PALETTES.map(entry => entry.id));
+        const entry = D.registerPalette({ id, name: p.name, colors: p.colors });
+        entry.projectInk = true;
+        added.push(entry);
+        ids.set(p.id, entry.id);
+      }
+      for (const settings of recipes) {
+        settings.palette = ids.get(settings.palette) || settings.palette;
+        if (!byId(D.PALETTES, settings.palette)) throw new Error('Missing palette ' + settings.palette);
+      }
+    } catch (error) {
+      added.forEach(p => D.unregisterPalette(p.id));
+      throw error;
+    }
+    if (added.length) {
+      added.forEach(replacePaletteInView);
+      rebuildPaletteSelect();
+      refreshPaletteCatalogue(added[0].id);
+    }
+    doc.settings = D.mergeSettings(doc.settings);
+    for (const layer of [...doc.layers.items, doc.layers.post]) layer.settings = D.mergeSettings(layer.settings);
+  }
+
+  function restoreProject(buffer) {
+    const { doc, source } = Workflow.decode(buffer);
+    const image = new ImageData(source.data, source.width, source.height);
+    prepareProject(doc);
+    setLayerTool(null);
+    state.path = state.savedPath = null;
+    setSource(image, doc.name, false, doc);
+    if (animation) animation.restoreTimeline(doc.timeline);
+    el.statStatus.textContent = 'Project opened';
+  }
+
+  async function openProject() {
+    try {
+      if (!desktop) { $('project-file').click(); return; }
+      const payload = await desktop.openProject();
+      if (!payload) return;
+      if (payload.error) throw new Error(payload.error);
+      restoreProject(payload.bytes);
+    } catch (error) {
+      el.statStatus.textContent = 'Cannot open · ' + error.message;
+    }
+  }
+
   // The exported file: the settings are what they always were, and schema 2
   // adds the Type setting beside them so a rune recipe survives a round trip.
   // An older reader ignores the extra block and loads the settings alone.
@@ -1837,6 +1991,43 @@
       settings: state.settings,
       text: Object.assign({}, text),
     };
+  }
+
+  function openGallery() {
+    if (!state.source || state.videoOn || (animation && animation.isActive())) {
+      el.statStatus.textContent = 'Return to a still image to compare recipes';
+      return;
+    }
+    if (layerState.enabled && activeLayer().isPost) {
+      el.statStatus.textContent = 'Select the background or an object to compare recipes';
+      return;
+    }
+    const original = document.createElement('canvas');
+    original.width = state.source.width;
+    original.height = state.source.height;
+    original.getContext('2d').putImageData(state.original, 0, 0);
+    const current = { name: 'Current recipe', id: '', settings: state.settings, text: text };
+    const recipes = [current, ...PRESETS_SORTED].map(preset => {
+      const settings = D.mergeSettings(preset.settings);
+      settings.glitches = settings.glitches.filter(g => effectAvailable(effectMeta(g.id)));
+      const style = preset.text ? { ...TEXT_DEFAULTS, ...cleanTextBlock(preset.text) } : { ...text };
+      if (textRampNeedsPlugin(style.ramp)) style.on = false;
+      return {
+        name: preset.name, id: preset.id, settings, style,
+        detail: [presetGroup(preset), algorithmById(settings.algorithm).name, paletteById(settings.palette).name].join(' · '),
+      };
+    });
+    function draw(canvas, source, recipe) {
+      const result = D.process(source, recipe.settings);
+      canvas.width = result.width;
+      canvas.height = result.height;
+      const target = canvas.getContext('2d');
+      if (!(recipe.style.on && drawTextResult(result, target, recipe.style))) {
+        target.putImageData(toImageData(result), 0, 0);
+      }
+    }
+    const scope = layerState.enabled ? 'Full source · applies to ' + activeLayer().name : 'Preview on your image';
+    window.DitherGallery.open(original, recipes, draw, applyPreset, scope);
   }
 
   function applyPreset(id) {
@@ -2306,6 +2497,7 @@
       : (byId(layerState.items, id) || layerState.items[0]);
     layerState.activeId = target.id;
     if (target.isPost) {
+      state.settings.seed = target.settings.seed;
       state.settings.glitches = JSON.parse(JSON.stringify(target.settings.glitches || []));
       state.settings.glow = {
         radius: target.settings.glow ? target.settings.glow.radius : 0,
@@ -2390,7 +2582,7 @@
     layerState.cache.delete(id);
     layerState.maskCache.delete(id);
     const fallback = layerState.items[Math.min(idx, layerState.items.length - 1)] || layerState.items[0];
-    selectLayer(fallback.id);
+    selectLayer(fallback.id, { skipSave: true });
     return true;
   }
 
@@ -2769,18 +2961,18 @@
 
   // The ramp plus whatever the inject field added. Array.from splits surrogate
   // pairs, so a rune or a symbol stays one cell instead of two.
-  function textChars() {
-    const extra = String(text.inject || '').replace(/\s+/g, '');
-    return Array.from(rampFor(text.ramp) + extra);
+  function textChars(style = text) {
+    const extra = String(style.inject || '').replace(/\s+/g, '');
+    return Array.from(rampFor(style.ramp) + extra);
   }
 
-  function textCellSize(res) {
+  function textCellSize(res, style = text) {
     const scale = res.width / Math.max(1, state.source.width);
-    return Math.max(3, Math.round(text.size * scale));
+    return Math.max(3, Math.round(style.size * scale));
   }
 
-  function textFontStack() {
-    return TEXT_FONTS[text.font] || TEXT_FONTS.mono;
+  function textFontStack(style = text) {
+    return TEXT_FONTS[style.font] || TEXT_FONTS.mono;
   }
 
   // The character grid: one glyph per cell, chosen from the dithered proof. All
@@ -2788,13 +2980,13 @@
   // cell's tone, dither mixes the two neighbouring glyphs through a Bayer rank
   // so the type itself carries the screen, and contour pushes the picture's
   // edges toward the dense end of the ramp.
-  function textGrid(res) {
-    const cell = textCellSize(res);
+  function textGrid(res, style = text) {
+    const cell = textCellSize(res, style);
     const cols = Math.max(1, Math.ceil(res.width / cell));
     const rows = Math.max(1, Math.ceil(res.height / cell));
-    const base = textChars();
+    const base = textChars(style);
     const n = base.length;
-    const offset = ((text.offset % n) + n) % n;
+    const offset = ((style.offset % n) + n) % n;
     const chars = base.slice(offset).concat(base.slice(0, offset));
     const lumas = new Float32Array(cols * rows);
     const colors = new Uint8ClampedArray(cols * rows * 3);
@@ -2826,7 +3018,7 @@
     // so outlines print dense while flats keep their tonal glyph.
     const edges = new Float32Array(cols * rows);
     let edgeMax = 1;
-    if (text.distribution === 'contour') {
+    if (style.distribution === 'contour') {
       for (let cy = 0; cy < rows; cy++) {
         const up = (cy > 0 ? cy - 1 : 0) * cols;
         const down = (cy < rows - 1 ? cy + 1 : rows - 1) * cols;
@@ -2850,9 +3042,9 @@
       for (let cx = 0; cx < cols; cx++) {
         const i = cy * cols + cx;
         let t = span > 1 ? (lumas[i] - min) / span : 0.5;
-        if (text.distribution === 'dither' && n > 1) {
+        if (style.distribution === 'dither' && n > 1) {
           t += (bayer[cy & 3][cx & 3] / 16 - 0.5) * 1.15 / (n - 1);
-        } else if (text.distribution === 'contour') {
+        } else if (style.distribution === 'contour') {
           t = t * 0.55 + (edges[i] / edgeMax) * 0.75;
         }
         t = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -2863,31 +3055,31 @@
     return { cell: cell, cols: cols, rows: rows, lines: lines, colors: colors };
   }
 
-  function drawTextResult(res) {
-    const grid = textGrid(res);
+  function drawTextResult(res, target = ctx, style = text) {
+    const grid = textGrid(res, style);
     if (grid.cols * grid.rows > TEXT_CELL_CAP) return false;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (text.transparent) {
-      ctx.clearRect(0, 0, res.width, res.height);
+    target.setTransform(1, 0, 0, 1, 0, 0);
+    if (style.transparent) {
+      target.clearRect(0, 0, res.width, res.height);
     } else {
-      ctx.fillStyle = text.bg || '#0b0c10';
-      ctx.fillRect(0, 0, res.width, res.height);
+      target.fillStyle = style.bg || '#0b0c10';
+      target.fillRect(0, 0, res.width, res.height);
     }
-    ctx.font = grid.cell + 'px ' + textFontStack();
-    ctx.textBaseline = 'top';
-    ctx.textAlign = 'left';
-    const glyph = ctx.measureText('M').width || grid.cell * 0.6;
+    target.font = grid.cell + 'px ' + textFontStack(style);
+    target.textBaseline = 'top';
+    target.textAlign = 'left';
+    const glyph = target.measureText('M').width || grid.cell * 0.6;
     const dx = Math.max(0, (grid.cell - glyph) / 2);
-    const flat = text.ink || '#e8eaf0';
+    const flat = style.ink || '#e8eaf0';
     // Type layout: the Foundry Setting plugin's margin, alignment and leading.
     // At the defaults (0, left, 1, 1) this is the old full-frame grid exactly.
-    const margin = Math.round((text.margin / 100) * res.width);
-    const stepX = Math.max(1, Math.round(grid.cell * text.tracking));
-    const stepY = Math.max(1, Math.round(grid.cell * text.leading));
+    const margin = Math.round((style.margin / 100) * res.width);
+    const stepX = Math.max(1, Math.round(grid.cell * style.tracking));
+    const stepY = Math.max(1, Math.round(grid.cell * style.leading));
     const room = Math.max(0, res.width - margin * 2);
     const blockWidth = grid.cols * stepX;
-    const startX = text.align === 'center' ? margin + Math.max(0, (room - blockWidth) / 2)
-      : text.align === 'right' ? margin + Math.max(0, room - blockWidth)
+    const startX = style.align === 'center' ? margin + Math.max(0, (room - blockWidth) / 2)
+      : style.align === 'right' ? margin + Math.max(0, room - blockWidth)
       : margin;
     for (let cy = 0; cy < grid.rows; cy++) {
       const line = grid.lines[cy];
@@ -2896,13 +3088,13 @@
       for (let cx = 0; cx < grid.cols; cx++) {
         const x = startX + cx * stepX;
         if (x + grid.cell > res.width) break;
-        if (text.usePalette) {
+        if (style.usePalette) {
           const i = (cy * grid.cols + cx) * 3;
-          ctx.fillStyle = 'rgb(' + grid.colors[i] + ',' + grid.colors[i + 1] + ',' + grid.colors[i + 2] + ')';
+          target.fillStyle = 'rgb(' + grid.colors[i] + ',' + grid.colors[i + 1] + ',' + grid.colors[i + 2] + ')';
         } else {
-          ctx.fillStyle = flat;
+          target.fillStyle = flat;
         }
-        ctx.fillText(line[cx], x + dx, y);
+        target.fillText(line[cx], x + dx, y);
       }
     }
     return true;
@@ -2992,7 +3184,7 @@
   // palettes also live in D.PALETTES as custom entries, but their package owns
   // them, so they must never appear in the manager below.
   function savedPaletteEntries() {
-    return D.PALETTES.filter(function (palette) { return palette.custom && !palette.plugin; })
+    return D.PALETTES.filter(function (palette) { return palette.custom && !palette.plugin && !palette.projectInk; })
       .slice().sort(byName)
       .map(function (palette) {
         return { id: palette.id, name: palette.name, colors: palette.colors };
@@ -3001,7 +3193,7 @@
 
   function savedPaletteById(id) {
     return D.PALETTES.find(function (palette) {
-      return palette.custom && !palette.plugin && palette.id === id;
+      return palette.custom && !palette.plugin && !palette.projectInk && palette.id === id;
     });
   }
 
@@ -3029,13 +3221,13 @@
     const existing = parsed.id
       ? savedPaletteById(parsed.id)
       : D.PALETTES.find(function (palette) {
-        return palette.custom && !palette.plugin && palette.name.toLowerCase() === name.toLowerCase();
+        return palette.custom && !palette.plugin && !palette.projectInk && palette.name.toLowerCase() === name.toLowerCase();
       });
     if (parsed.id && !existing) {
       return { ok: false, error: 'That saved palette no longer exists' };
     }
     const clash = D.PALETTES.find(function (palette) {
-      return palette.custom && !palette.plugin && palette !== existing &&
+      return palette.custom && !palette.plugin && !palette.projectInk && palette !== existing &&
         palette.name.toLowerCase() === name.toLowerCase();
     });
     if (clash) {
@@ -3068,7 +3260,7 @@
     const name = Core.cleanPaletteName(value, entry.name);
     if (name === entry.name) return { ok: true, id: id, name: name };
     const clash = D.PALETTES.find(function (palette) {
-      return palette.custom && !palette.plugin && palette.id !== id &&
+      return palette.custom && !palette.plugin && !palette.projectInk && palette.id !== id &&
         palette.name.toLowerCase() === name.toLowerCase();
     });
     if (clash) return { ok: false, error: 'Another saved palette already uses that name' };
@@ -3099,8 +3291,17 @@
     if (at >= 0) PALETTES_SORTED.splice(at, 1);
     saveCustomPalettes();
     const wasSelected = state.settings.palette === id;
+    let used = false;
+    for (const layer of layerState.items) {
+      if (layer.settings.palette === id) {
+        layer.settings.palette = 'bw';
+        layerState.cache.delete(layer.id);
+        used = true;
+      }
+    }
     rebuildPaletteSelect();
     if (wasSelected) setPalette('bw');
+    else if (used) render(true);
     else syncGroupNotes();
     el.statStatus.textContent = 'Palette deleted · ' + entry.name;
     refreshPaletteCatalogue(id);
@@ -3230,7 +3431,7 @@
 
   // ---- loading images ----
 
-  function setSource(imageData, name, capped) {
+  function setSource(imageData, name, capped, project) {
     if (animation && animation.isActive()) animation.stop();
     videoStop();
     state.original = imageData;
@@ -3263,8 +3464,19 @@
     el.canvas.height = imageData.height;
     state.zoom = null;
     applyZoom();
+    if (project) {
+      const tools = project.tools;
+      el.exportScale.value = project.scale;
+      el.layersShowMask.checked = layerState.showMask = tools.showMask;
+      el.layersContiguous.checked = layerState.contiguous = tools.contiguous;
+      layerState.tolerance = tools.tolerance;
+      layerState.brushSize = tools.brushSize;
+      el.layersTolerance.value = el.layersToleranceValue.textContent = String(tools.tolerance);
+      el.layersBrushSize.value = el.layersBrushSizeValue.textContent = String(tools.brushSize);
+      restoreHistory(project);
+    }
     resetHistory();
-    render(true);
+    if (!project) render(true);
     syncSplit();
     syncGroupNotes();
     el.statStatus.textContent = capped ? 'Scaled to ' + MAX_SOURCE + 'px' : 'Ready';
@@ -3868,10 +4080,21 @@
       el.file.value = '';
     });
 
+    $('gallery-open').addEventListener('click', openGallery);
     el.preset.addEventListener('change', function () {
       const id = el.preset.value;
       el.preset.value = '';
       if (id) applyPreset(id);
+    });
+
+    $('project-file').addEventListener('change', async function (event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 128 * 1024 * 1024) throw new Error('Project exceeds 128 MB');
+        restoreProject(await file.arrayBuffer());
+      } catch (error) { el.statStatus.textContent = 'Cannot open · ' + error.message; }
     });
 
     el.presetExport.addEventListener('click', function () {
@@ -4014,6 +4237,7 @@
       }
       if (layerState.tool === 'brush' || layerState.tool === 'erase') {
         e.preventDefault();
+        beginHistoryGroup('mask-stroke');
         layerPointer = e.pointerId;
         try { el.canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
         applyCanvasBrush(e.clientX, e.clientY, layerState.tool === 'brush' ? 255 : 0);
@@ -4071,6 +4295,7 @@
           layerPointer = null;
           renderLayerList();
           render(true);
+          endHistoryGroup();
           return;
         }
         pointers.delete(e.pointerId);
@@ -4079,12 +4304,18 @@
       });
     });
     document.addEventListener('keydown', function (e) {
+      if (window.DitherModal && window.DitherModal.anyOpen()) return;
       if (e.key === 'Escape' && state.pickingOrigin) {
+        endHistoryGroup();
         originPointer = null;
         setPickingOrigin(null);
         el.statStatus.textContent = 'Origin pick cancelled';
       } else if (e.key === 'Escape' && layerState.tool) {
-        layerPointer = null;
+        if (layerPointer !== null) {
+          layerPointer = null;
+          render(true);
+          endHistoryGroup();
+        }
         setLayerTool(null);
         el.statStatus.textContent = 'Layer tool off';
       }
@@ -4104,6 +4335,7 @@
       loadFile(file);
     });
     window.addEventListener('paste', function (e) {
+      if (window.DitherModal && window.DitherModal.anyOpen()) return;
       const items = (e.clipboardData && e.clipboardData.items) || [];
       for (let i = 0; i < items.length; i++) {
         if (items[i].type.indexOf('image') === 0) {
@@ -4244,12 +4476,14 @@
       }
       if (el.layersFeather) {
         el.layersFeather.addEventListener('input', function () {
+          beginHistoryGroup('layer-Feather');
           layerState.feather = parseInt(el.layersFeather.value, 10) || 0;
           if (el.layersFeatherValue) el.layersFeatherValue.textContent = String(layerState.feather);
           if (layerState.enabled) schedulePreview();
         });
         el.layersFeather.addEventListener('change', function () {
           if (layerState.enabled) render(true);
+          endHistoryGroup();
         });
       }
       if (el.layersBrushSize) {
@@ -4265,6 +4499,7 @@
       }
       if (el.layersOpacity) {
         el.layersOpacity.addEventListener('input', function () {
+          beginHistoryGroup('layer-Opacity');
           const active = activeLayer();
           const pct = parseInt(el.layersOpacity.value, 10);
           active.opacity = Math.max(0, Math.min(1, pct / 100));
@@ -4273,6 +4508,7 @@
         });
         el.layersOpacity.addEventListener('change', function () {
           if (layerState.enabled) render(true);
+          endHistoryGroup();
         });
       }
       if (el.layersInvert) {
@@ -4369,7 +4605,7 @@
       applyZoom();
     }
     showAlphaBehind(settings.alphaMode);
-    if (!(text.on && drawTextResult(res, settings))) {
+    if (!(text.on && drawTextResult(res))) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.putImageData(toImageData(res), 0, 0);
     }
@@ -4606,6 +4842,8 @@
     },
     applyPreset: function (id) { applyPreset(id); },
     importPresetText: function (value) { applyPresetText(value); },
+    projectBytes: projectBytes,
+    restoreProject: restoreProject,
     presetPayload: presetPayload,
     randomize: randomize,
     exportTxt: exportTXT,
@@ -5141,6 +5379,8 @@
   }
 
   const COMMANDS = {
+    'file-open-project': openProject,
+    'file-save-project': saveProject,
     'file-open': function () { openImageDialog(); },
     'file-plugin-manager': openPluginManager,
     'plugins-tool': function (arg) { openPluginTool(arg); },
@@ -5181,6 +5421,7 @@
     'press-step-algorithm': function (arg) { stepAlgorithm(arg === undefined ? 1 : arg); },
     'press-step-palette': function (arg) { stepPalette(arg === undefined ? 1 : arg); },
     'press-serpentine': function () { el.serpentine.click(); },
+    'press-gallery': openGallery,
     'press-preset': function (arg) { applyPreset(arg); },
     'effects-add': function (arg) { addEffect(arg); },
     'effects-clear': clearStack,

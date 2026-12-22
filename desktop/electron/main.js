@@ -311,6 +311,15 @@ ipcMain.handle('ds:open-video', function () {
   return openRoute({ title: 'Open a clip', filters: VIDEO_FILTERS, properties: ['openFile'] }, readPayload);
 });
 
+const PROJECT_FILTERS = [{ name: 'Dither Studio project', extensions: ['dither'] }];
+ipcMain.handle('ds:open-project', function () {
+  return openRoute({ title: 'Open project', filters: PROJECT_FILTERS, properties: ['openFile'] },
+    async function (file) {
+      if ((await fs.stat(file)).size > 128 * 1024 * 1024) return { error: 'Project exceeds 128 MB' };
+      return readPayload(file);
+    });
+});
+
 ipcMain.handle('ds:open-json', function () {
   return openRoute({
     title: 'Import a preset',
@@ -338,12 +347,13 @@ ipcMain.handle('ds:open-palette', function () {
 
 ipcMain.handle('ds:save-blob', function (_event, payload) {
   if (!payload || !payload.name) return null;
-  const filters = payload.mime === 'image/png'
+  const project = payload.mime === 'application/x-dither-studio';
+  const filters = project ? PROJECT_FILTERS : payload.mime === 'image/png'
     ? [{ name: 'PNG image', extensions: ['png'] }]
     : payload.mime === 'application/json'
       ? [{ name: 'JSON', extensions: ['json'] }]
       : [{ name: 'Files', extensions: ['*'] }];
-  return saveRoute({ title: 'Save the proof', defaultPath: payload.name, filters: filters },
+  return saveRoute({ title: project ? 'Save project' : 'Save the proof', defaultPath: payload.name, filters: filters },
     function (target) { return fs.writeFile(target, Buffer.from(payload.data)); });
 });
 
