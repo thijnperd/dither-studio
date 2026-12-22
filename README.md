@@ -28,8 +28,9 @@ itself never leaves the machine.
 [Watch the 20-second trailer in 1080p](publicity/out/dither-studio-launch.mp4) · [Edit the film](publicity/TRAILER.md)
 
 The shorter loop above shows the same proofs and controls from Dither Studio
-1.6.0. The [original launch page](https://thijnperd.github.io/Dither-studio_publicity/)
-also has the scroll-driven film, proof shelf and downloads.
+1.6.0. The [press kit](https://thijnperd.github.io/dither-studio-press-kit/)
+includes screenshots, icons, the proof shelf and the
+[original scroll film](https://thijnperd.github.io/dither-studio-press-kit/film.html).
 
 ## The Workspace Update · 1.6.0
 
