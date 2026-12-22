@@ -3355,10 +3355,10 @@
 
   // ---- colour counting ----
 
-  // 24-bit bitset (16 MB, reused): bounded memory even for a 1600×1600 render.
+  // 24-bit bitset (2 MiB, reused): bounded memory even for a 1600×1600 render.
   let colorBits = null;
   function countColorsRGB(rgb) {
-    if (!colorBits) colorBits = new Uint8Array(1 << 24);
+    if (!colorBits) colorBits = new Uint8Array(1 << 21);
     else colorBits.fill(0);
     let count = 0;
     const n = rgb.length / 3;
@@ -3650,13 +3650,30 @@
     const n = w * h;
     const f = new Float32Array(n * 3);
     const src = source.data;
-    for (let i = 0; i < n; i++) {
-      f[i * 3] = src[i * 4];
-      f[i * 3 + 1] = src[i * 4 + 1];
-      f[i * 3 + 2] = src[i * 4 + 2];
+    const adj = settings.adjustments;
+    // The first two operations only depend on one input byte. Round levels
+    // through Float32 exactly as the separate passes do before taking gamma.
+    if (adj.gamma !== 1 && (src instanceof Uint8ClampedArray || src instanceof Uint8Array)) {
+      const curve = new Float32Array(256);
+      const span = Math.max(1, adj.white - adj.black);
+      for (let v = 0; v < curve.length; v++) {
+        const level = Math.fround(((v - adj.black) / span) * 255);
+        curve[v] = 255 * Math.pow(clamp255(level) / 255, 1 / adj.gamma);
+      }
+      for (let i = 0; i < n; i++) {
+        f[i * 3] = curve[src[i * 4]];
+        f[i * 3 + 1] = curve[src[i * 4 + 1]];
+        f[i * 3 + 2] = curve[src[i * 4 + 2]];
+      }
+      applyAdjustments(f, w, h, { ...adj, black: 0, white: 255, gamma: 1 });
+    } else {
+      for (let i = 0; i < n; i++) {
+        f[i * 3] = src[i * 4];
+        f[i * 3 + 1] = src[i * 4 + 1];
+        f[i * 3 + 2] = src[i * 4 + 2];
+      }
+      applyAdjustments(f, w, h, adj);
     }
-
-    applyAdjustments(f, w, h, settings.adjustments);
 
     let data = f, dw = w, dh = h;
     if (settings.pixelSize > 1) {
@@ -3675,7 +3692,7 @@
     // the chunk resolution the dither itself runs at.
     const screen = algo.kind === 'structure' ? buildScreen(data, dw, dh, algo, settings)
       : algo.kind === 'woodcut' ? buildChapbook(data, dw, dh, algo, settings) : null;
-    let rgb;
+    let rgb, monoColors;
     if (algo.kind === 'none') {
       rgb = new Uint8ClampedArray(dw * dh * 3);
       for (let i = 0; i < dw * dh * 3; i++) rgb[i] = clamp255(data[i]);
@@ -3684,6 +3701,8 @@
       const gray = new Float32Array(ln);
       for (let i = 0; i < ln; i++) gray[i] = luma(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
       const dithered = ditherMono(gray, dw, dh, algo, settings, rng, screen);
+      // Mono is binary. A flat field can legitimately use a single ink.
+      monoColors = dithered.includes(255 - dithered[0]) ? 2 : 1;
       rgb = new Uint8ClampedArray(ln * 3);
       for (let i = 0; i < ln; i++) {
         rgb[i * 3] = dithered[i];
@@ -3694,7 +3713,7 @@
       rgb = ditherPalette(data, dw, dh, algo, settings, rng, screen);
     }
 
-    const colors = countColorsRGB(rgb);
+    const colors = monoColors || countColorsRGB(rgb);
 
     // The tone map re-inks the dither rather than grading the photo, so 1-bit
     // stays exactly two inks.

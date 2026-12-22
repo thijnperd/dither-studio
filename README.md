@@ -41,6 +41,16 @@ shelf and the download links, is
 <https://thijnperd.github.io/Dither-studio_publicity/>.
 
 
+## Rendering and Performance · 1.5.0
+
+Still images render in a background worker on desktop and in supported
+browsers. Rapid slider edits share one waiting slot, and revisiting a
+recent recipe can reuse its finished pixels.
+
+On desktop, **File ▸ Batch Process Folder…** applies one recipe to a folder
+of images and saves numbered PNGs in a new directory.
+[Read the batch guide](desktop/GUIDE.md#process-a-folder).
+
 ## Workflow Update · desktop 1.4.0
 
 Save an editable still with **File ▸ Save Project As…** and reopen the
@@ -399,7 +409,7 @@ and the video rules.
 | Palette pack | **Color Scheme Maker → Export pack…** writes a declarative plugin package that installs through **Plugin Manager → Install from file…** |
 
 Nothing leaves the machine. The web builds are static files — one page, one
-stylesheet, three scripts, no analytics and no request to anywhere — so they
+stylesheet and local scripts — so they
 keep working from `file://`, from a share, or from the published site. The
 desktop app reads and writes files only through the system's own dialogs, keeps
 its state in its own profile folder, and talks to no server except the public
@@ -410,7 +420,7 @@ palette's JSON: no account, no telemetry, no analytics. You can update from
 ## Checks
 
 ```bash
-node launcher/test.js                                        # 100 engine tests
+node launcher/test.js                                        # engine tests
 bash tools/check.sh launcher/index.html --expect canvas       # a page in a real browser
 node tools/check-examples.js                                 # examples/ against its own manifest
 node desktop/tools/sync-renderer.js --check                   # every engine copy matches launcher/

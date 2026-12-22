@@ -22,6 +22,7 @@
   'use strict';
 
   const D = window.DitherLib;
+  const renders = window.DitherRenderQueue.create(D);
   const Layers = window.DitherLayers || null;
   const MAX_SOURCE = 1600;
   const PREVIEW_SCALE = 0.5;
@@ -185,7 +186,6 @@
 
   const state = {
     source: null,       // { data, width, height } at working resolution
-    sourceSeq: 0,       // incremented whenever a new source image loads
     original: null,     // ImageData of the working source, for compare
     preview: null,      // half-resolution { data, width, height }
     name: 'untitled',
@@ -223,7 +223,6 @@
       visible: true,
       settings: D.mergeSettings({ glitches: [], glow: { radius: 0, intensity: 0 } }),
     },
-    cache: new Map(),     // layer.id -> { key, res }
     maskCache: new Map(), // layer.id -> { key, mask }
   };
 
@@ -312,7 +311,6 @@
 
   function restoreDocument(snap) {
     Object.assign(layerState, Workflow.copyLayers(snap.layers));
-    layerState.cache.clear();
     layerState.maskCache.clear();
     if (!layerState.enabled) setLayerTool(null);
     el.layersEnabled.checked = layerState.enabled;
@@ -2579,7 +2577,6 @@
     const idx = layerState.items.findIndex(function (item) { return item.id === id; });
     if (idx <= 0) return false;
     layerState.items.splice(idx, 1);
-    layerState.cache.delete(id);
     layerState.maskCache.delete(id);
     const fallback = layerState.items[Math.min(idx, layerState.items.length - 1)] || layerState.items[0];
     selectLayer(fallback.id, { skipSave: true });
@@ -2602,7 +2599,6 @@
     ensureLayersInit();
     const base = layerState.items[0];
     layerState.items = [base];
-    layerState.cache.clear();
     layerState.maskCache.clear();
     layerState.nextId = 1;
     layerState.activeId = 'base';
@@ -2636,7 +2632,6 @@
       saveActiveLayerSettings();
     }
     layerState.items = [base];
-    layerState.cache.clear();
     layerState.maskCache.clear();
     layerState.nextId = 1;
     layerState.enabled = true;
@@ -2695,35 +2690,21 @@
     return m;
   }
 
-  function renderComposite(source, full) {
-    const t0 = performance.now();
-    saveActiveLayerSettings();
+  function renderComposite(source, layers, results, t0) {
     const w = source.width;
     const h = source.height;
-    const prefix = (full ? 'F' : 'P') + ':' + state.sourceSeq + ':';
     const overlays = [];
     let baseData = null;
     let maxColors = 0;
 
-    for (let i = 0; i < layerState.items.length; i++) {
-      const layer = layerState.items[i];
-      if (!layer.visible) {
-        if (layer.isBase) baseData = new Uint8ClampedArray(w * h * 4);
-        continue;
-      }
-      const key = prefix + JSON.stringify(layer.settings);
-      let cached = layerState.cache.get(layer.id);
-      if (!cached || cached.key !== key) {
-        const out = D.process(source, layer.settings);
-        cached = { key: key, res: out };
-        layerState.cache.set(layer.id, cached);
-      }
-      if (cached.res.colors > maxColors) maxColors = cached.res.colors;
+    for (let i = 0; i < layers.length; i++) {
+      const layer = layers[i];
+      maxColors = Math.max(maxColors, results[i].colors);
       if (layer.isBase) {
-        baseData = cached.res.data;
+        baseData = results[i].data;
       } else {
         overlays.push({
-          data: cached.res.data,
+          data: results[i].data,
           mask: prepareLayerMask(layer, w, h),
           maskW: w,
           maskH: h,
@@ -2930,7 +2911,18 @@
     return new ImageData(res.data, res.width, res.height);
   }
 
-  function render(full) {
+  function cancelPreview() {
+    if (state.rafPending) cancelAnimationFrame(state.rafPending);
+    state.rafPending = 0;
+  }
+
+  function cancelStill() {
+    cancelPreview();
+    renders.cancel();
+  }
+
+  function render(full, immediate) {
+    if (full) cancelPreview();
     // During video playback or animation the frame loop owns the canvas; a
     // still render here would only be overwritten by the next frame.
     if (state.videoOn && video && video.playing) return;
@@ -2939,8 +2931,20 @@
     if (!source) return;
     state.settings.glitches = deriveGlitches();
     if (full) recordHistory();
-    const res = layerState.enabled ? renderComposite(source, full) : D.process(source, state.settings);
+    const started = performance.now();
+    el.statRender.textContent = 'Rendering…';
+    el.statStatus.textContent = 'Rendering…';
+    if (layerState.enabled) saveActiveLayerSettings();
+    const layers = layerState.enabled ? layerState.items.filter(layer => layer.visible) : null;
+    const recipes = layers ? layers.map(layer => layer.settings) : [state.settings];
+    renders.request(source, recipes, full, results => {
+      const result = layers ? renderComposite(source, layers, results, started) : results[0];
+      paintResult(result, full, started);
+    }, immediate);
+  }
 
+  function paintResult(res, full, started) {
+    const status = el.statStatus.textContent;
     if (full) state.result = res;
     showAlphaBehind(state.settings.alphaMode);
 
@@ -2948,7 +2952,10 @@
       drawResultToCanvas(res, full);
     }
     if (full && layerState.enabled) renderLayerList();
+    if (state.compareOn && state.original) ctx.putImageData(state.original, 0, 0);
     updateStats(res, full);
+    el.statRender.textContent = Math.round(performance.now() - started) + ' ms';
+    if (status && status !== 'Rendering…') el.statStatus.textContent = status;
   }
 
   // ---- text mode ----
@@ -2966,8 +2973,8 @@
     return Array.from(rampFor(style.ramp) + extra);
   }
 
-  function textCellSize(res, style = text) {
-    const scale = res.width / Math.max(1, state.source.width);
+  function textCellSize(res, style = text, sourceWidth = state.source.width) {
+    const scale = res.width / Math.max(1, sourceWidth);
     return Math.max(3, Math.round(style.size * scale));
   }
 
@@ -2980,8 +2987,8 @@
   // cell's tone, dither mixes the two neighbouring glyphs through a Bayer rank
   // so the type itself carries the screen, and contour pushes the picture's
   // edges toward the dense end of the ramp.
-  function textGrid(res, style = text) {
-    const cell = textCellSize(res, style);
+  function textGrid(res, style = text, sourceWidth) {
+    const cell = textCellSize(res, style, sourceWidth);
     const cols = Math.max(1, Math.ceil(res.width / cell));
     const rows = Math.max(1, Math.ceil(res.height / cell));
     const base = textChars(style);
@@ -3055,8 +3062,8 @@
     return { cell: cell, cols: cols, rows: rows, lines: lines, colors: colors };
   }
 
-  function drawTextResult(res, target = ctx, style = text) {
-    const grid = textGrid(res, style);
+  function drawTextResult(res, target = ctx, style = text, sourceWidth) {
+    const grid = textGrid(res, style, sourceWidth);
     if (grid.cols * grid.rows > TEXT_CELL_CAP) return false;
     target.setTransform(1, 0, 0, 1, 0, 0);
     if (style.transparent) {
@@ -3121,9 +3128,14 @@
       return;
     }
     if (state.rafPending) return;
-    state.rafPending = true;
-    window.requestAnimationFrame(function () {
-      state.rafPending = false;
+    // Let a live preview finish before sampling the next drag position.
+    // The change event cancels this callback and submits full quality directly.
+    state.rafPending = window.requestAnimationFrame(function preview() {
+      if (renders.busy()) {
+        state.rafPending = requestAnimationFrame(preview);
+        return;
+      }
+      state.rafPending = 0;
       render(false);
     });
   }
@@ -3295,7 +3307,6 @@
     for (const layer of layerState.items) {
       if (layer.settings.palette === id) {
         layer.settings.palette = 'bw';
-        layerState.cache.delete(layer.id);
         used = true;
       }
     }
@@ -3363,6 +3374,7 @@
   }
 
   function showResult() {
+    if (state.result && text.on && drawTextResult(state.result)) return;
     if (state.result) drawResultToCanvas(state.result, true);
   }
 
@@ -3434,11 +3446,12 @@
   function setSource(imageData, name, capped, project) {
     if (animation && animation.isActive()) animation.stop();
     videoStop();
+    cancelPreview();
+    renders.clear();
+    state.result = null;
     state.original = imageData;
     state.source = { data: imageData.data, width: imageData.width, height: imageData.height };
-    state.sourceSeq = (state.sourceSeq || 0) + 1;
     state.name = name;
-    layerState.cache.clear();
     layerState.maskCache.clear();
     if (layerState.items.length > 1) {
       setLayerTool(null);
@@ -3479,10 +3492,10 @@
     if (!project) render(true);
     syncSplit();
     syncGroupNotes();
-    el.statStatus.textContent = capped ? 'Scaled to ' + MAX_SOURCE + 'px' : 'Ready';
+    if (capped) el.statStatus.textContent = 'Scaled to ' + MAX_SOURCE + 'px';
   }
 
-  function loadBitmap(bitmap, name) {
+  function workingImage(bitmap) {
     const longest = Math.max(bitmap.width, bitmap.height);
     const scale = Math.min(1, MAX_SOURCE / longest);
     const w = Math.max(1, Math.round(bitmap.width * scale));
@@ -3493,7 +3506,11 @@
     const sctx = scratch.getContext('2d');
     sctx.imageSmoothingQuality = 'high';
     sctx.drawImage(bitmap, 0, 0, w, h);
-    setSource(sctx.getImageData(0, 0, w, h), name, scale < 1);
+    return sctx.getImageData(0, 0, w, h);
+  }
+
+  function loadBitmap(bitmap, name) {
+    setSource(workingImage(bitmap), name, Math.max(bitmap.width, bitmap.height) > MAX_SOURCE);
   }
 
   function loadFile(file) {
@@ -3685,36 +3702,70 @@
     return base + '-dither' + extension;
   }
 
+  // Build exports from proof pixels, independent of compare and mask overlays.
+  function proofCanvas(result, scale, style) {
+    const canvas = document.createElement('canvas');
+    canvas.width = result.width;
+    canvas.height = result.height;
+    const target = canvas.getContext('2d');
+    if (!style.on || !drawTextResult(result, target, style, result.width)) {
+      target.putImageData(toImageData(result), 0, 0);
+    }
+    if (scale === 1) return canvas;
+    const out = document.createElement('canvas');
+    out.width = result.width * scale;
+    out.height = result.height * scale;
+    const scaled = out.getContext('2d');
+    scaled.imageSmoothingEnabled = false;
+    scaled.drawImage(canvas, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  function openBatch() {
+    if (!desktop || !desktop.batch) return;
+    if (state.videoOn || (animation && animation.isActive())) {
+      el.statStatus.textContent = 'Return to a still before starting a batch';
+      return;
+    }
+    if (layerState.enabled && activeLayer().isPost) {
+      el.statStatus.textContent = 'Choose a background or object recipe for the batch';
+      return;
+    }
+    const settings = D.mergeSettings({ ...state.settings, glitches: deriveGlitches() });
+    const style = { ...text };
+    window.DitherBatch.open({
+      settings, scale: el.exportScale.value, imageData: workingImage,
+      label: [algorithmById(settings.algorithm).name, paletteById(settings.palette).name,
+        settings.pixelSize + ' px', settings.glitches.length + ' effects', style.on ? 'Type on' : 'Type off'].join(' · '),
+      scope: layerState.enabled
+        ? 'Use the recipe from ' + activeLayer().name + ' on each whole image. Masks and other layers stay in this project.'
+        : 'Apply the current recipe to every image in one folder.',
+      async png(result, scale) {
+        const canvas = proofCanvas(result, scale, style);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        canvas.width = canvas.height = 0;
+        if (!blob) throw new Error('PNG encoding failed');
+        return blob.arrayBuffer();
+      },
+    });
+  }
+
   function exportPNG() {
     if (!state.source && !state.videoOn) return;
-    render(true);
+    render(true, true);
     const scale = parseInt(el.exportScale.value, 10) || 1;
-    const out = document.createElement('canvas');
-    out.width = el.canvas.width * scale;
-    out.height = el.canvas.height * scale;
-    const octx = out.getContext('2d');
-    octx.imageSmoothingEnabled = false;
-    if (text.on) {
-      // What you see is what you get: the character proof, scaled up as type.
-      octx.drawImage(el.canvas, 0, 0, out.width, out.height);
-    } else if (scale === 1) {
-      octx.putImageData(toImageData(state.result), 0, 0);
-    } else {
-      buffer.width = state.result.width;
-      buffer.height = state.result.height;
-      buffer.getContext('2d').putImageData(toImageData(state.result), 0, 0);
-      octx.drawImage(buffer, 0, 0, out.width, out.height);
-    }
+    const out = proofCanvas(state.result, scale, text);
+    const name = exportName('-' + scale + 'x.png');
     out.toBlob(function (blob) {
-      if (blob) download(blob, exportName('-' + scale + 'x.png'));
-      else el.statStatus.textContent = 'The browser refused to build that PNG';
+      if (!blob) { el.statStatus.textContent = 'The browser refused to build that PNG'; return; }
+      download(blob, name);
       el.statStatus.textContent = 'Exported PNG ' + scale + '×';
     }, 'image/png');
   }
 
   function exportTXT() {
     if (!state.source && !state.videoOn) return;
-    render(true);
+    render(true, true);
     const grid = textGrid(state.result);
     const body = grid.lines.join('\n') + '\n';
     download(new Blob([body], { type: 'text/plain' }), exportName('.txt'));
@@ -3723,15 +3774,8 @@
 
   function copyPNG() {
     if (!state.source && !state.videoOn) return;
-    render(true);
-    let sourceCanvas = el.canvas;
-    if (!text.on && state.result && layerState.enabled && layerState.showMask) {
-      // Never copy the interactive mask highlight onto the clipboard.
-      buffer.width = state.result.width;
-      buffer.height = state.result.height;
-      bufferCtx.putImageData(toImageData(state.result), 0, 0);
-      sourceCanvas = buffer;
-    }
+    render(true, true);
+    const sourceCanvas = proofCanvas(state.result, 1, text);
     if (desktop) {
       sourceCanvas.toBlob(function (blob) {
         if (!blob) return;
@@ -4080,6 +4124,10 @@
       el.file.value = '';
     });
 
+    if (desktop && desktop.batch) {
+      $('batch-open').hidden = false;
+      $('batch-open').addEventListener('click', openBatch);
+    }
     $('gallery-open').addEventListener('click', openGallery);
     el.preset.addEventListener('change', function () {
       const id = el.preset.value;
@@ -4595,6 +4643,7 @@
   }
 
   function renderAnimationFrame(settings, frameIndex, total) {
+    cancelStill();
     if (!state.source) return 0;
     const t0 = performance.now();
     const res = D.process(state.source, settings);
@@ -4651,6 +4700,7 @@
   }
 
   function renderVideoFrame(imageData, frameIndex) {
+    cancelStill();
     const settings = videoSettingsFor(frameIndex);
     const t0 = performance.now();
     const res = D.process(imageData, settings);
@@ -4693,6 +4743,7 @@
       return false;
     }
     videoState.ready = true;
+    cancelStill();
     state.videoOn = true;
     state.splitOn = false;
     syncSplit();
@@ -4713,6 +4764,7 @@
     if (!video) return null;
     video.synthetic(width, height);
     videoState.ready = true;
+    cancelStill();
     state.videoOn = true;
     state.splitOn = false;
     syncSplit();
@@ -4812,6 +4864,11 @@
   // ---- debug hook (also what tools/check.sh asserts against) ----
 
   window.__dither = {
+    renderStats: renders.stats,
+    whenRendered: async function () {
+      while (state.rafPending) await new Promise(resolve => requestAnimationFrame(resolve));
+      await renders.ready();
+    },
     stats: function () {
       return {
         file: state.name,
@@ -4953,12 +5010,14 @@
       render(true);
     },
     textGrid: function () {
+      renders.flush();
       if (!state.result) return null;
       const grid = textGrid(state.result);
       return { cols: grid.cols, rows: grid.rows, cell: grid.cell, lines: grid.lines };
     },
     // Drawn alpha values, for checking a dithered or kept matte.
     alphaStats: function () {
+      renders.flush();
       const data = ctx.getImageData(0, 0, el.canvas.width, el.canvas.height).data;
       let min = 255, max = 0;
       const levels = new Set();
@@ -4992,6 +5051,7 @@
     },
     // unique colours actually drawn on the canvas: verifies palette membership
     canvasColors: function () {
+      renders.flush();
       const data = ctx.getImageData(0, 0, el.canvas.width, el.canvas.height).data;
       const set = new Set();
       for (let i = 0; i < data.length; i += 4) set.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
@@ -4999,6 +5059,7 @@
     },
     // Sampled canvas greys, so a check can measure how much two frames differ.
     canvasSample: function (count) {
+      renders.flush();
       const data = ctx.getImageData(0, 0, el.canvas.width, el.canvas.height).data;
       const total = el.canvas.width * el.canvas.height;
       const n = Math.max(1, count || 64);
@@ -5016,6 +5077,7 @@
     },
     // A cheap fingerprint of what is on the canvas, for comparing frames.
     canvasHash: function () {
+      renders.flush();
       const data = ctx.getImageData(0, 0, el.canvas.width, el.canvas.height).data;
       let h = 2166136261;
       for (let i = 0; i < data.length; i += 97) h = Math.imul(h ^ data[i], 16777619);
@@ -5379,6 +5441,7 @@
   }
 
   const COMMANDS = {
+    'file-batch': openBatch,
     'file-open-project': openProject,
     'file-save-project': saveProject,
     'file-open': function () { openImageDialog(); },
@@ -5517,6 +5580,7 @@
     // holds the live canvas, and writes palettes back through the same importer
     // the Color Scheme Maker uses.
     proofImage: function () {
+      renders.flush();
       if (!state.result) return null;
       return {
         data: new Uint8ClampedArray(state.result.data),

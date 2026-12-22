@@ -19,6 +19,7 @@
   'use strict';
 
   const D = window.DitherLib;
+  const renders = window.DitherRenderQueue.create(D);
   // The demo has no plugin manager, so plugin-owned effects (Glyphwright) are
   // not part of its stack. The engine still knows how to draw them; the demo
   // simply does not offer what it cannot install.
@@ -1061,7 +1062,18 @@
     return new ImageData(res.data, res.width, res.height);
   }
 
-  function render(full) {
+  function cancelPreview() {
+    if (state.rafPending) cancelAnimationFrame(state.rafPending);
+    state.rafPending = 0;
+  }
+
+  function cancelStill() {
+    cancelPreview();
+    renders.cancel();
+  }
+
+  function render(full, immediate) {
+    if (full) cancelPreview();
     // During video playback the frame loop owns the canvas; a still render
     // here would only be overwritten by the next frame. (A tickOnce render,
     // an export or a paused frame still goes through the normal path.)
@@ -1069,8 +1081,16 @@
     const source = full ? state.source : state.preview;
     if (!source) return;
     state.settings.glitches = deriveGlitches();
-    const res = D.process(source, state.settings);
+    const started = performance.now();
+    el.statRender.textContent = 'Rendering…';
+    el.statStatus.textContent = 'Rendering…';
+    renders.request(source, [state.settings], full, results => {
+      paintResult(results[0], full, started);
+    }, immediate);
+  }
 
+  function paintResult(res, full, started) {
+    const status = el.statStatus.textContent;
     if (full) state.result = res;
     el.canvas.classList.toggle('alpha-on', state.settings.alphaMode !== 'matte');
 
@@ -1088,7 +1108,10 @@
         ctx.drawImage(buffer, 0, 0, el.canvas.width, el.canvas.height);
       }
     }
+    if (state.compareOn && state.original) ctx.putImageData(state.original, 0, 0);
     updateStats(res, full);
+    el.statRender.textContent = Math.round(performance.now() - started) + ' ms';
+    if (status && status !== 'Rendering…') el.statStatus.textContent = status;
   }
 
   // ---- text mode ----
@@ -1188,20 +1211,20 @@
     return { cell: cell, cols: cols, rows: rows, lines: lines, colors: colors };
   }
 
-  function drawTextResult(res) {
+  function drawTextResult(res, target = ctx) {
     const grid = textGrid(res);
     if (grid.cols * grid.rows > TEXT_CELL_CAP) return false;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    target.setTransform(1, 0, 0, 1, 0, 0);
     if (text.transparent) {
-      ctx.clearRect(0, 0, res.width, res.height);
+      target.clearRect(0, 0, res.width, res.height);
     } else {
-      ctx.fillStyle = text.bg || '#0b0c10';
-      ctx.fillRect(0, 0, res.width, res.height);
+      target.fillStyle = text.bg || '#0b0c10';
+      target.fillRect(0, 0, res.width, res.height);
     }
-    ctx.font = grid.cell + 'px ' + textFontStack();
-    ctx.textBaseline = 'top';
-    ctx.textAlign = 'left';
-    const glyph = ctx.measureText('M').width || grid.cell * 0.6;
+    target.font = grid.cell + 'px ' + textFontStack();
+    target.textBaseline = 'top';
+    target.textAlign = 'left';
+    const glyph = target.measureText('M').width || grid.cell * 0.6;
     const dx = Math.max(0, (grid.cell - glyph) / 2);
     const flat = text.ink || '#e8eaf0';
     for (let cy = 0; cy < grid.rows; cy++) {
@@ -1209,11 +1232,11 @@
       for (let cx = 0; cx < grid.cols; cx++) {
         if (text.usePalette) {
           const i = (cy * grid.cols + cx) * 3;
-          ctx.fillStyle = 'rgb(' + grid.colors[i] + ',' + grid.colors[i + 1] + ',' + grid.colors[i + 2] + ')';
+          target.fillStyle = 'rgb(' + grid.colors[i] + ',' + grid.colors[i + 1] + ',' + grid.colors[i + 2] + ')';
         } else {
-          ctx.fillStyle = flat;
+          target.fillStyle = flat;
         }
-        ctx.fillText(line[cx], cx * grid.cell + dx, cy * grid.cell);
+        target.fillText(line[cx], cx * grid.cell + dx, cy * grid.cell);
       }
     }
     return true;
@@ -1238,9 +1261,14 @@
       return;
     }
     if (state.rafPending) return;
-    state.rafPending = true;
-    window.requestAnimationFrame(function () {
-      state.rafPending = false;
+    // Let a live preview finish before sampling the next drag position.
+    // The change event cancels this callback and submits full quality directly.
+    state.rafPending = window.requestAnimationFrame(function preview() {
+      if (renders.busy()) {
+        state.rafPending = requestAnimationFrame(preview);
+        return;
+      }
+      state.rafPending = 0;
       render(false);
     });
   }
@@ -1345,11 +1373,13 @@
     applyZoom();
   }
 
-  function showResult() {
-    if (state.result) ctx.putImageData(toImageData(state.result), 0, 0);
+  function showResult(target = ctx) {
+    if (state.result && text.on && drawTextResult(state.result, target)) return;
+    if (state.result) target.putImageData(toImageData(state.result), 0, 0);
   }
 
   function setCompare(on) {
+    state.compareOn = !!on;
     if (!state.original) return;
     if (on) ctx.putImageData(state.original, 0, 0);
     else showResult();
@@ -1360,6 +1390,9 @@
 
   function setSource(imageData, name, capped) {
     videoStop();
+    cancelPreview();
+    renders.clear();
+    state.result = null;
     state.original = imageData;
     state.source = { data: imageData.data, width: imageData.width, height: imageData.height };
     state.name = name;
@@ -1385,7 +1418,7 @@
     applyZoom();
     render(true);
     syncGroupNotes();
-    el.statStatus.textContent = capped ? 'Scaled to ' + MAX_SOURCE + 'px' : 'Ready';
+    if (capped) el.statStatus.textContent = 'Scaled to ' + MAX_SOURCE + 'px';
   }
 
   function loadBitmap(bitmap, name) {
@@ -1470,9 +1503,18 @@
     return base + '-dither' + extension;
   }
 
+  function proofForExport() {
+    if (!state.compareOn || !state.original) return el.canvas;
+    const proof = document.createElement('canvas');
+    proof.width = el.canvas.width;
+    proof.height = el.canvas.height;
+    showResult(proof.getContext('2d'));
+    return proof;
+  }
+
   function exportPNG() {
     if (!state.source && !state.videoOn) return;
-    render(true);
+    render(true, true);
     const scale = parseInt(el.exportScale.value, 10) || 1;
     const out = document.createElement('canvas');
     out.width = el.canvas.width * scale;
@@ -1481,7 +1523,7 @@
     octx.imageSmoothingEnabled = false;
     if (text.on) {
       // What you see is what you get: the character proof, scaled up as type.
-      octx.drawImage(el.canvas, 0, 0, out.width, out.height);
+      octx.drawImage(proofForExport(), 0, 0, out.width, out.height);
     } else if (scale === 1) {
       octx.putImageData(toImageData(state.result), 0, 0);
     } else {
@@ -1490,16 +1532,20 @@
       buffer.getContext('2d').putImageData(toImageData(state.result), 0, 0);
       octx.drawImage(buffer, 0, 0, out.width, out.height);
     }
+    const name = exportName('-' + scale + 'x.png');
     out.toBlob(function (blob) {
-      if (blob) download(blob, exportName('-' + scale + 'x.png'));
-      else el.statStatus.textContent = 'The browser refused to build that PNG';
+      if (!blob) {
+        el.statStatus.textContent = 'The browser refused to build that PNG';
+        return;
+      }
+      download(blob, name);
       el.statStatus.textContent = 'Exported PNG ' + scale + '×';
     }, 'image/png');
   }
 
   function exportTXT() {
     if (!state.source && !state.videoOn) return;
-    render(true);
+    render(true, true);
     const grid = textGrid(state.result);
     const body = grid.lines.join('\n') + '\n';
     download(new Blob([body], { type: 'text/plain' }), exportName('.txt'));
@@ -1508,8 +1554,8 @@
 
   function copyPNG() {
     if (!state.source && !state.videoOn) return;
-    render(true);
-    el.canvas.toBlob(function (blob) {
+    render(true, true);
+    proofForExport().toBlob(function (blob) {
       if (!blob) return;
       if (!navigator.clipboard || !window.ClipboardItem) {
         el.statStatus.textContent = 'This browser cannot copy images';
@@ -1963,6 +2009,7 @@
   }
 
   function renderVideoFrame(imageData, frameIndex) {
+    cancelStill();
     const settings = videoSettingsFor(frameIndex);
     const t0 = performance.now();
     const res = D.process(imageData, settings);
@@ -2004,6 +2051,7 @@
       return false;
     }
     videoState.ready = true;
+    cancelStill();
     state.videoOn = true;
     state.stillName = state.name;   // so the rail reads the still again afterwards
     state.name = kind === 'webcam' ? 'webcam' : 'video';
@@ -2021,6 +2069,7 @@
     if (!video) return null;
     video.synthetic(width, height);
     videoState.ready = true;
+    cancelStill();
     state.videoOn = true;
     state.stillName = state.name;
     state.name = 'video';
@@ -2108,6 +2157,11 @@
   // ---- debug hook (also what tools/check.sh asserts against) ----
 
   window.__dither = {
+    renderStats: renders.stats,
+    whenRendered: async function () {
+      while (state.rafPending) await new Promise(resolve => requestAnimationFrame(resolve));
+      await renders.ready();
+    },
     stats: function () {
       return {
         file: state.name,
@@ -2172,12 +2226,14 @@
       render(true);
     },
     textGrid: function () {
+      renders.flush();
       if (!state.result) return null;
       const grid = textGrid(state.result);
       return { cols: grid.cols, rows: grid.rows, cell: grid.cell, lines: grid.lines };
     },
     // Drawn alpha values, for checking a dithered or kept matte.
     alphaStats: function () {
+      renders.flush();
       const data = ctx.getImageData(0, 0, el.canvas.width, el.canvas.height).data;
       let min = 255, max = 0;
       const levels = new Set();
@@ -2195,6 +2251,7 @@
     },
     // unique colours actually drawn on the canvas: verifies palette membership
     canvasColors: function () {
+      renders.flush();
       const data = ctx.getImageData(0, 0, el.canvas.width, el.canvas.height).data;
       const set = new Set();
       for (let i = 0; i < data.length; i += 4) set.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
@@ -2202,6 +2259,7 @@
     },
     // Sampled canvas greys, so a check can measure how much two frames differ.
     canvasSample: function (count) {
+      renders.flush();
       const data = ctx.getImageData(0, 0, el.canvas.width, el.canvas.height).data;
       const total = el.canvas.width * el.canvas.height;
       const n = Math.max(1, count || 64);
@@ -2219,6 +2277,7 @@
     },
     // A cheap fingerprint of what is on the canvas, for comparing frames.
     canvasHash: function () {
+      renders.flush();
       const data = ctx.getImageData(0, 0, el.canvas.width, el.canvas.height).data;
       let h = 2166136261;
       for (let i = 0; i < data.length; i += 97) h = Math.imul(h ^ data[i], 16777619);

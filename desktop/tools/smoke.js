@@ -13,9 +13,14 @@
 'use strict';
 
 const path = require('path');
+const fs = require('node:fs');
 const { spawnSync } = require('child_process');
 
 const SUITES = {
+  render: {
+    script: 'smoke-render.js',
+    blurb: 'worker pixel parity and a temporary folder of batch inputs',
+  },
   workflow: {
     script: 'smoke-workflow.js',
     blurb: 'native project round trip, undo and recipe gallery',
@@ -74,10 +79,21 @@ const env = Object.assign({}, process.env);
 if (name !== 'all') env.DITHER_NO_SPLASH = '1';
 
 if (name === 'workflow') {
-  const fs = require('node:fs');
   const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'dither-test-'));
   env.DITHER_SMOKE_SAVE = env.DITHER_SMOKE_OPEN = path.join(dir, 'proof.dither');
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+}
+
+if (name === 'render') {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'dither-batch-'));
+  env.DITHER_SMOKE_BATCH = dir;
+  process.on('exit', () => fs.rmSync(dir, {recursive:true, force:true}));
+  for (const file of ['first.png', 'second.PNG']) {
+    fs.copyFileSync(path.join(desktop, 'build/icon.png'), path.join(dir, file));
+  }
+  fs.mkdirSync(path.join(dir, 'Dither Studio exports'));
+  fs.writeFileSync(path.join(dir, 'ignored.txt'), 'skip');
+  fs.writeFileSync(path.join(dir, 'broken.png'), 'not a PNG');
 }
 
 const result = spawnSync(electron, [
@@ -88,5 +104,18 @@ const result = spawnSync(electron, [
 if (result.error) {
   console.error('could not start the smoke run: ' + result.error.message);
   process.exit(2);
+}
+if (name === 'render' && result.status === 0) {
+  const assert = require('node:assert/strict');
+  const dir = env.DITHER_SMOKE_BATCH;
+  const output = path.join(dir, 'Dither Studio exports 2');
+  const files = fs.readdirSync(output);
+  assert.equal(files.length, 2);
+  for (const file of files) {
+    const bytes = fs.readFileSync(path.join(output, file));
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1024, 1024]);
+  }
+  assert.deepEqual(fs.readFileSync(path.join(dir,'first.png')), fs.readFileSync(path.join(desktop,'build/icon.png')));
+  assert.equal(fs.readdirSync(path.join(dir, 'Dither Studio exports')).length, 0);
 }
 process.exit(result.status === null ? 1 : result.status);

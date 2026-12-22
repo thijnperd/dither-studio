@@ -2,7 +2,7 @@
  *
  * There is exactly one dithering engine: `launcher/dither.js`, with its video
  * clock (`video.js`) and the built-in source table (`samples.js`). The desktop
- * app and the frozen web demo do not fork it - this tool copies the three files
+ * app and the frozen web demo do not fork it - this tool copies the shared files
  * across verbatim, and `--check` fails if any copy has drifted.
  *
  *     node desktop/tools/sync-renderer.js           # regenerate every copy
@@ -29,7 +29,7 @@ const ROOT = path.join(DESKTOP, '..', 'launcher');
 const CHECK = process.argv.includes('--check');
 
 // The engine and the built-in source table, copied verbatim. Nothing else is.
-const COPIES = ['dither.js', 'video.js', 'samples.js'];
+const COPIES = ['dither.js', 'video.js', 'samples.js', 'render-queue.js', 'render-worker.js'];
 
 // Every place that runs the shared engine. The desktop renderer and the frozen
 // demo are the generated copies; launcher/ is the source and is never written.

@@ -48,6 +48,8 @@ jobs:
           node --check app.js
           node --check dither.js
           node --check video.js
+          node --check render-queue.js
+          node --check render-worker.js
           echo "demo is self-contained"
 
       - name: Configure Pages

@@ -10,6 +10,20 @@ extracts it with `awk` — so the release page and this file cannot drift apart.
 A tag with no section here fails the build instead of publishing an empty
 release page; that is deliberate.
 
+## 1.5.0 — Rendering and Performance (2026-12-22)
+
+- **Background rendering.** The desktop editor and supported web browsers
+  render still-image recipes in a Web Worker. Fast edits replace pending work
+  and old results cannot paint over a newer choice. Recent results are cached.
+- **Batch processing.** Choose **File ▸ Batch Process Folder…** to apply one
+  recipe to a folder. Select a destination and scale, follow progress and
+  stop at any time. Each run writes to a new folder. Unreadable images are
+  listed at the end.
+- **Engine improvements.** Gamma uses a 256-entry lookup table. The colour
+  counter uses a 2 MiB bitset and skips the full scan for binary output.
+- **Export consistency.** Desktop PNG export and clipboard copy draw from the
+  finished proof, even while the source comparison or mask overlay is visible.
+
 ## 1.4.0 — The Workflow Update (2026-12-22)
 
 - **Editable projects.** Save a still as a `.dither` file with its working

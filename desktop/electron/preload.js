@@ -37,6 +37,14 @@ const api = {
   openImage: function () { return ipcRenderer.invoke('ds:open-image'); },
   openVideo: function () { return ipcRenderer.invoke('ds:open-video'); },
   // Returns { name, path, text } or null.
+  batch: {
+    source: () => ipcRenderer.invoke('ds:batch-source'),
+    parent: () => ipcRenderer.invoke('ds:batch-parent'),
+    begin: () => ipcRenderer.invoke('ds:batch-begin'),
+    read: index => ipcRenderer.invoke('ds:batch-read', index),
+    write: (index, data) => ipcRenderer.invoke('ds:batch-write', index, data),
+    close: () => ipcRenderer.invoke('ds:batch-close'),
+  },
   openProject: function () { return ipcRenderer.invoke('ds:open-project'); },
   openJson: function () { return ipcRenderer.invoke('ds:open-json'); },
   openPalette: function () { return ipcRenderer.invoke('ds:open-palette'); },

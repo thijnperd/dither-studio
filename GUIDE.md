@@ -452,10 +452,11 @@ laptop, which means capping work and caching instead of recomputing.
 | Text mode | 30 000 cells | Above that, text mode is off rather than slow |
 | Structure screens | 6 000 000 neighbour samples | Reaches shrink together instead of blowing up |
 
-What is cached: palette lookup tables (32³ LUTs, built once per palette), the
-generated screens (Bayer, void-and-cluster, blue noise — built lazily, on first
-use), and the mixing plans (per palette bin). What is not: the dither itself,
-which is the point.
+Still images render in a background worker where available. During a drag
+the next preview uses the newest slider position. Releasing the control
+requests a full proof. The editor reuses recent renders, palette lookup
+tables, screens and mixing plans. Opening a new image clears the proof cache.
+Browsers that block local workers use the same engine on the main thread.
 
 Measured on the development machine (Node, 1024×1024 at pixel size 1 — the worst
 case, printed by `node launcher/test.js`):

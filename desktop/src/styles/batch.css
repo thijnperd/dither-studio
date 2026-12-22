@@ -1,0 +1,41 @@
+#batch {
+  width: min(590px, 92vw);
+  max-height: 90vh;
+  margin: auto;
+  padding: 0;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 70px #0009;
+}
+#batch::backdrop { background: #060911bf; }
+.batch-body { padding: 22px; display: grid; gap: 14px; font-size: 12px; }
+.batch-body header, .batch-body footer { display: flex; align-items: center; gap: 10px; }
+.batch-body h2 { margin: 0; font-size: 16px; }
+.batch-format {
+  border-radius: 4px;
+  color: var(--accent);
+  background: var(--pressed);
+  padding: 3px 6px;
+  font-size: 11px;
+}
+.batch-body p { margin: 0; color: var(--muted); line-height: 1.55; }
+.batch-body .batch-recipe { color: var(--accent); font-weight: bold; }
+.batch-options {
+  background: var(--well);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: var(--radius);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.batch-options span, #batch-status, #batch-errors { overflow-wrap: anywhere; }
+.batch-options select { width: 78px; }
+#batch-progress { width: 100%; height: 8px; accent-color: var(--accent); }
+#batch-close { margin-left: auto; }
+#batch-errors { max-height: 120px; overflow: auto; color: var(--danger); }
+#batch-errors summary { cursor: pointer; }
+#batch-errors li { margin-bottom: 5px; }

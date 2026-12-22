@@ -45,6 +45,7 @@
           { type: 'sep' },
           { label: 'Built-in Source', command: 'file-demo', accel: 'CmdOrCtrl+D' },
           { type: 'sep' },
+          { label: 'Batch Process Folder…', command: 'file-batch' },
           { label: 'Save Proof as PNG…', command: 'file-save-png', accel: 'CmdOrCtrl+S' },
           { label: 'Copy Proof to Clipboard', command: 'file-copy-png', accel: 'CmdOrCtrl+Shift+C' },
           { label: 'Export Text Proof…', command: 'file-export-txt' },

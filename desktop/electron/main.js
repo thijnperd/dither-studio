@@ -303,6 +303,13 @@ async function saveRoute(options, write) {
   }
 }
 
+require('./batch').install({
+  ipcMain,
+  extensions: IMAGE_FILTERS[0].extensions,
+  choose: title => SMOKE ? process.env.DITHER_SMOKE_BATCH :
+    answerOpen({ title, properties: ['openDirectory', 'createDirectory'] }),
+});
+
 ipcMain.handle('ds:open-image', function () {
   return openRoute({ title: 'Open an image', filters: IMAGE_FILTERS, properties: ['openFile'] }, readPayload);
 });

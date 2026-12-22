@@ -276,6 +276,24 @@ stay separate. Install any required effect, algorithm or type plugins on the
 receiving machine. Project inks travel with the file and leave local palettes
 untouched. Files are limited to 128 MiB, 2 MiB of metadata and 128 object layers.
 
+### Process a folder
+
+1. Set up a recipe on a representative image. For a layered project, select
+   the background or an object. The batch applies that layer’s recipe to the
+   whole of each new image. Masks, other layers and the post layer stay in
+   your project. Type settings carry over.
+2. Open **File ▸ Batch Process Folder…** or use **Batch process folder…**
+   in Source. Choose a folder with PNG, JPEG, WebP, GIF, BMP or AVIF files.
+   Only files directly inside the folder are included. Animated files use
+   their first frame.
+3. Choose the destination and a PNG export scale from 1× to 8×. The default
+   destination is inside the source folder. The 1600 px working limit applies
+   before scaling. Higher scales take more memory.
+4. Click **Process**. Each run creates a new **Dither Studio exports** folder
+   with a numeric suffix if needed. Numbered filenames keep matching stems
+   distinct. **Stop batch** leaves completed PNGs in place. Check **Skipped
+   images** for errors or click **Show exports** to find the results.
+
 ### Export a finished proof or a reusable recipe
 
 - **File ▸ Save Proof as PNG…** (`Ctrl+S`) writes what is on screen, at the

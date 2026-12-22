@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+        content="default-src 'none'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'" />
   <title>Dither Studio</title>
   <link rel="stylesheet" href="styles/tokens.css" />
   <link rel="stylesheet" href="styles/chrome.css" />
@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="styles/help.css" />
   <link rel="stylesheet" href="styles/feature-menu.css" />
   <link rel="stylesheet" href="styles/gallery.css" />
+  <link rel="stylesheet" href="styles/batch.css" />
 </head>
 <body class="ps">
 
@@ -228,6 +229,7 @@
               <div class="buttons buttons-1">
                 <button id="open" class="btn btn-primary">Open image…</button>
               </div>
+              <button type="button" class="btn" id="batch-open" hidden>Batch process folder…</button>
               <input type="file" id="file" accept="image/*" hidden />
               <div class="sample-pick" id="sample-pick">
                 <span class="sample-label" id="sample-label">Built-in source</span>
@@ -1072,6 +1074,40 @@
     <span class="readout">Status <b id="stat-status" role="status" aria-live="polite">Ready</b></span>
   </footer>
 
+  <dialog id="batch" aria-labelledby="batch-title">
+    <div class="batch-body">
+      <header>
+        <h2 id="batch-title">Batch process folder</h2>
+        <span class="batch-format">PNG</span>
+      </header>
+      <p class="batch-recipe" id="batch-recipe"></p>
+      <p id="batch-scope"></p>
+      <div class="batch-options">
+        <button type="button" class="btn" id="batch-source">Choose images folder…</button>
+        <span id="batch-folder">No folder selected</span>
+        <button type="button" class="btn" id="batch-parent" disabled>Choose destination…</button>
+        <span id="batch-destination">New subfolder beside the images</span>
+        <label for="batch-scale">Export scale</label>
+        <select id="batch-scale">
+          <option value="1">1×</option><option value="2">2×</option>
+          <option value="4">4×</option><option value="8">8×</option>
+        </select>
+      </div>
+      <p>Each run creates a new folder. Originals stay untouched. Images use the same 1600 px working limit as the editor.</p>
+      <progress id="batch-progress" aria-label="Images processed" max="1" value="0"></progress>
+      <div id="batch-status" role="status">Choose a folder to start.</div>
+      <details id="batch-errors" hidden>
+        <summary>Skipped images</summary>
+        <ul></ul>
+      </details>
+      <footer>
+        <button type="button" class="btn" id="batch-reveal" hidden>Show exports</button>
+        <button type="button" class="btn" id="batch-close">Close</button>
+        <button type="button" class="btn btn-primary" id="batch-start" disabled>Process folder</button>
+      </footer>
+    </div>
+  </dialog>
+
   <dialog id="recipe-gallery" aria-labelledby="gallery-title">
     <div class="recipe-browser">
       <header>
@@ -1106,6 +1142,7 @@
   <script src="tour-spec.js"></script>
   <script src="renderer/samples.js"></script>
   <script src="renderer/dither.js"></script>
+  <script src="renderer/render-queue.js"></script>
   <script src="renderer/video.js"></script>
   <script src="renderer/webm-duration.js"></script>
   <script src="renderer/core.js"></script>
@@ -1116,6 +1153,7 @@
   <script src="renderer/animation.js"></script>
   <script src="renderer/workflow.js"></script>
   <script src="renderer/gallery.js"></script>
+  <script src="renderer/batch.js"></script>
   <script src="renderer/app.js"></script>
   <script src="renderer/palette-import.js"></script>
   <script src="renderer/palette-manager.js"></script>

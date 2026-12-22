@@ -39,7 +39,7 @@ performance budget, and every check that ships with the app.
 
 The launcher is frozen on purpose: it is what people install from. The demo is
 maintained beside it, and it stays self-contained so the public Pages site can
-never pick up desktop files. `dither.js`, `video.js` and `samples.js` are the
+never pick up desktop files. `dither.js`, `video.js`, `samples.js`, `render-queue.js` and `render-worker.js` are the
 shared files, and they exist in one place: `launcher/`.
 `desktop/tools/sync-renderer.js` writes the copies in `desktop/src/renderer/`
 and `demo/` from it, and `--check` fails on a drift, so a change to the engine
@@ -70,7 +70,7 @@ frame and on a phone.
   unchanged.
 
 The demo still opens from `file://`, still has no build step, and still shares
-`dither.js`, `video.js` and `samples.js` with the other builds. The rest of
+`dither.js`, `video.js`, `samples.js`, `render-queue.js` and `render-worker.js` with the other builds. The rest of
 `demo/` belongs to the demo: change it here, not in `launcher/`.
 
 ### Replacing a built-in sample
@@ -276,14 +276,24 @@ DITHER_SPLASH_MS=99999 DITHER_SPLASH_AT=2400 npm run smoke:all
 
 ## Performance
 
-The desktop build inherits the engine's budget unchanged: the working image is
-capped at 1600 px on its longest side, dragging a slider renders a half-res
-preview on the next frame, and the full pass runs when the control is released.
-Video works on a frame capped at 720 px on its longest side and drops a frame
-that overruns its slot rather than queueing it. The chrome adds nothing per
-frame — the only timer in the app polls a recording flag twice a second. On a
-1024² frame the heaviest algorithm stays in the low seconds, which is the same
-number the web build reports.
+The desktop, launcher and demo use the same still-image render queue. Each
+worker retains the full and half-size sources. A request can contain one
+recipe per visible layer. At most one job runs and one waits. Returning
+results are matched against the current source, settings and custom colours.
+The cache keeps up to 128 outputs within a 64 MiB pixel budget. Mask blending,
+post effects, Type drawing and gallery previews run on the renderer thread.
+Synchronous proof readers and exports can flush a pending job. If a browser
+blocks local workers, the same engine runs synchronously.
+
+For timing tests, call `await window.__dither.whenRendered()` after the last
+edit and inspect `window.__dither.renderStats()` for worker, uploads, skipped
+requests and cache hits. The Render readout measures time from submission
+through painting. The engine's `ms` field measures computation alone.
+
+The working image is capped at 1600 px on its longest side. Video keeps its
+own 720 px frame budget and drops frames that overrun their slots.
+Desktop batch processing uses a separate queue for one input at a time.
+The main process owns folder paths and writes new files exclusively.
 
 ## Requirements
 
@@ -426,6 +436,7 @@ cd desktop
 npm test                                       # core, tour and updater: 67 checks, no window
 npm run smoke                                  # quick boot, chrome and a live proof
 npm run smoke:plugins                          # plugin store, Glyphwright, the five effect tools, presets, palette packs, Ink Extractor, Color Scheme Maker
+npm run smoke:render                         # rendering, worker parity and batch files
 npm run smoke:workflow                       # native project round trip, mask history and gallery
 npm run smoke:animation                        # timeline, seed drift, WebM duration and still restore
 npm run smoke:menu                             # studio menu routes, counts and icons

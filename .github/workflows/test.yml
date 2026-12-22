@@ -34,6 +34,9 @@ jobs:
       - name: Project and layer snapshots
         run: node desktop/tools/workflow.test.js
 
+      - name: Render queue and pixel parity
+        run: node desktop/tools/render.test.js
+
       - name: Desktop tour tests
         run: node desktop/tools/tour.test.js
 
@@ -80,6 +83,10 @@ jobs:
       - name: Smoke — editable projects and recipe comparison
         working-directory: desktop
         run: npm run smoke:workflow
+
+      - name: Smoke — worker rendering and batch export
+        working-directory: desktop
+        run: npm run smoke:render
 
       - name: Smoke — boot, check, screenshot
         working-directory: desktop
