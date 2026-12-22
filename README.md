@@ -19,7 +19,7 @@ itself never leaves the machine.
 **Download the desktop app** — [the latest release](https://github.com/thijnperd/dither-studio/releases/latest).
 **Read the guides** — [GUIDE.md](GUIDE.md) walks the console, [desktop/GUIDE.md](desktop/GUIDE.md) the app window, and [CHANGELOG.md](CHANGELOG.md) records every release.
 
-![The Dither Studio desktop app: a dithered proof on the stage, the eleven-panel dock down the right, the catalogue menus across the top](docs/desktop-app.png)
+![Dither Studio showing Oedipus and the Sphinx in the Sweetie 16 palette, with the twelve panel shortcuts and Press controls on the right](docs/desktop-app.png)
 
 ## The launch film
 
@@ -300,7 +300,7 @@ what each does to a photograph.
 
 ## Video
 
-![The desktop app in video mode: a paused, dithered frame of a clip, with the transport row under the viewport and the frame readout in the status bar](docs/screenshot-video.png)
+![Dither Studio playing a clip of The Creation of Adam in the Nord palette at 12 fps, with the Motion panel open and playback controls below the proof](docs/screenshot-video.png)
 
 A clip file or the webcam goes through the entire press — every algorithm,
 palette, grade and effect — and the result can be recorded to WebM. The three
