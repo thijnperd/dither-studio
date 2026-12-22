@@ -41,6 +41,13 @@ shelf and the download links, is
 <https://thijnperd.github.io/Dither-studio_publicity/>.
 
 
+## The Workspace Update · 1.6.0
+
+All twelve desktop panel shortcuts fit in the dock, and the opening lesson
+keeps the proof in view. Press labels the algorithm, palette and seed.
+After a batch finishes, **Show exports** takes you to the saved files.
+On phones, the web demo keeps the export confirmation beside the file details.
+
 ## Rendering and Performance · 1.5.0
 
 Still images render in a background worker on desktop and in supported

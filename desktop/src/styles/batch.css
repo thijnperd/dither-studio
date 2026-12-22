@@ -5,36 +5,44 @@
   padding: 0;
   color: var(--text);
   background: var(--panel);
-  border: 1px solid var(--edge);
+  border: 0;
   border-radius: var(--radius-lg);
-  box-shadow: 0 24px 70px #0009;
+  box-shadow: var(--shadow-pop);
 }
 #batch::backdrop { background: #060911bf; }
-.batch-body { padding: 22px; display: grid; gap: 14px; font-size: 12px; }
+.batch-body { padding: 20px; display: grid; gap: 12px; font: 13px/1.45 var(--font-ui); }
 .batch-body header, .batch-body footer { display: flex; align-items: center; gap: 10px; }
-.batch-body h2 { margin: 0; font-size: 16px; }
+.batch-body h2 { margin: 0; font: bold 22px/1.15 var(--font-display); }
 .batch-format {
-  border-radius: 4px;
-  color: var(--accent);
-  background: var(--pressed);
-  padding: 3px 6px;
-  font-size: 11px;
+  margin-inline-start: auto;
+  color: var(--muted);
+  font: 600 var(--fs-label)/1 var(--font);
+  letter-spacing: 0.08em;
 }
 .batch-body p { margin: 0; color: var(--muted); line-height: 1.55; }
-.batch-body .batch-recipe { color: var(--accent); font-weight: bold; }
+.batch-body .batch-recipe {
+  color: var(--accent);
+  font: 600 var(--fs-label)/1.45 var(--font);
+  overflow-wrap: anywhere;
+}
+.batch-body #batch-scope { margin-top: -7px; }
 .batch-options {
-  background: var(--well);
-  border: 1px solid var(--line);
-  padding: 14px;
-  border-radius: var(--radius);
+  border-block: 1px solid var(--edge-soft);
+  padding-block: 14px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
 .batch-options span, #batch-status, #batch-errors { overflow-wrap: anywhere; }
+.batch-options span { font: var(--fs-label)/1.45 var(--font); }
 .batch-options select { width: 78px; }
-#batch-progress { width: 100%; height: 8px; accent-color: var(--accent); }
+#batch-status { font-weight: 600; font-variant-numeric: tabular-nums; }
+.batch-options .btn { height: auto; padding-block: 5px; }
+#batch-progress { appearance: none; width: 100%; height: 6px; }
+#batch-progress::-webkit-progress-bar { background: var(--edge-soft); }
+#batch-progress::-webkit-progress-value { background: var(--accent); }
+#batch-progress:not([hidden]) + #batch-status { margin-top: -5px; }
 #batch-close { margin-left: auto; }
 #batch-errors { max-height: 120px; overflow: auto; color: var(--danger); }
 #batch-errors summary { cursor: pointer; }

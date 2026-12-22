@@ -163,10 +163,9 @@
        is ignored, so the desktop console is untouched. -->
   <aside class="panel" id="panel" data-console="open">
     <header class="rail-head">
-      <h1 class="brand"><img class="brand-mark" src="icon-192.png" alt="" width="26" height="26" decoding="async">Dither <span>Studio</span></h1>
+      <h1 class="brand"><img class="brand-mark" src="icon-192.png" alt="" width="26" height="26" decoding="async">Dither <span>Studio</span><small>Demo</small></h1>
       <p class="tagline">Image, video and type, pressed offline</p>
       <p class="demo-promo" id="demo-promo">
-        <span class="demo-promo-kicker">Demo console</span>
         <span id="demo-promo-copy">Six recipes, no plugins and no custom palettes.</span>
         <a href="https://github.com/thijnperd/dither-studio/releases/latest">Download the desktop app</a>
       </p>
@@ -194,7 +193,7 @@
             <button id="demo" class="btn">Try a sample</button>
           </div>
           <input type="file" id="file" accept="image/*" hidden />
-          <p class="hint">Drop an image on the stage, or paste with <b>Ctrl+V</b>.</p>
+          <p class="hint">Drop an image here or press <b>Ctrl+V</b>.</p>
         </div>
       </section>
 
@@ -205,15 +204,17 @@
           <span class="caret" aria-hidden="true">▾</span>
         </button>
         <div class="group-body">
+          <label class="picker-label" for="algorithm">Algorithm</label>
           <div class="row-stepper">
             <select id="algorithm" aria-label="Algorithm"></select>
-            <button class="btn btn-step" id="algorithm-prev" type="button" title="Previous algorithm">◀</button>
-            <button class="btn btn-step" id="algorithm-next" type="button" title="Next algorithm">▶</button>
+            <button class="btn btn-step" id="algorithm-prev" type="button" aria-label="Previous algorithm" title="Previous algorithm"></button>
+            <button class="btn btn-step" id="algorithm-next" type="button" aria-label="Next algorithm" title="Next algorithm"></button>
           </div>
+          <label class="picker-label" for="palette">Palette</label>
           <div class="row-stepper">
             <select id="palette" aria-label="Palette"></select>
-            <button class="btn btn-step" id="palette-prev" type="button" title="Previous palette">◀</button>
-            <button class="btn btn-step" id="palette-next" type="button" title="Next palette">▶</button>
+            <button class="btn btn-step" id="palette-prev" type="button" aria-label="Previous palette" title="Previous palette"></button>
+            <button class="btn btn-step" id="palette-next" type="button" aria-label="Next palette" title="Next palette"></button>
           </div>
           <div class="swatches" id="swatches" aria-label="Palette inks"></div>
           <label class="field">
@@ -270,6 +271,7 @@
           </label>
           <label class="check"><input type="checkbox" id="serpentine" /> Serpentine sweep</label>
           <div class="seed-row">
+            <label for="seed">Seed</label>
             <input type="number" id="seed" min="0" max="4294967295" step="1" value="20261008" aria-label="Seed" />
             <button id="reseed" class="btn btn-step" type="button" title="New seed">⟳</button>
           </div>
@@ -381,8 +383,8 @@
             <select id="effect-add"><option value="">Choose an effect…</option></select>
           </label>
           <div class="stack" id="effect-list"></div>
-          <p class="hint">Effects run top to bottom after the dither. Add what you need,
-            reorder with the arrows.</p>
+          <p class="hint">Effects run from top to bottom after dithering. Use the arrows to
+            change their order.</p>
         </div>
       </section>
 
@@ -529,19 +531,21 @@
     </div>
 
     <p class="rail-hint">
-      Hold <b>C</b> compare · <b>+</b> / <b>−</b> zoom · <b>0</b> fit · <b>R</b> fresh recipe
+      Hold <b>C</b> compare · <b>±</b> zoom · <b>0</b> fit · <b>R</b> recipe
     </p>
   </aside>
 
   <main class="stage">
     <header class="statusbar">
-      <span>File <b id="stat-file">untitled</b></span>
-      <span>Size <b id="stat-size">…</b></span>
-      <span>Algorithm <b id="stat-algorithm">…</b></span>
-      <span>Palette <b id="stat-palette">…</b></span>
-      <span>Colors <b id="stat-colors">…</b></span>
-      <span>Render <b id="stat-render">…</b></span>
-      <span>Status <b id="stat-status" role="status" aria-live="polite">Ready</b></span>
+      <div class="proof-info">
+        <span>File <b id="stat-file">untitled</b></span>
+        <span>Size <b id="stat-size">…</b></span>
+        <span>Algorithm <b id="stat-algorithm">…</b></span>
+        <span>Palette <b id="stat-palette">…</b></span>
+        <span>Colors <b id="stat-colors">…</b></span>
+        <span>Render <b id="stat-render">…</b></span>
+      </div>
+      <b id="stat-status" role="status" aria-live="polite">Ready</b>
     </header>
 
     <div class="toolbar">
@@ -550,13 +554,13 @@
         <button id="zoom-fit" class="btn btn-mini" title="Fit (0)">Fit</button>
         <button id="zoom-in" class="btn btn-mini" title="Zoom in (+)">+</button>
         <span class="muted readout">Zoom <b id="stat-zoom">Fit</b></span>
-        <button id="compare" class="btn btn-mini" title="Hold to compare (C)">Compare</button>
+        <button id="compare" aria-pressed="false" class="btn btn-mini" title="Hold to compare (C)">Compare</button>
         <button id="random" class="btn btn-mini" title="Roll a fresh recipe (R)">Random</button>
         <span class="grow"></span>
         <button id="copy" class="btn btn-mini">Copy PNG</button>
       </div>
       <label class="inline">
-        <span>Export</span>
+        <span>Scale</span>
         <select id="export-scale" aria-label="PNG export scale">
           <option value="1" selected>1×</option>
           <option value="2">2×</option>
@@ -564,7 +568,7 @@
           <option value="8">8×</option>
         </select>
       </label>
-      <button id="export" class="btn btn-mini btn-primary">PNG</button>
+      <button id="export" class="btn btn-mini btn-primary">Export PNG</button>
     </div>
 
     <div id="canvas-wrap" class="canvas-wrap">

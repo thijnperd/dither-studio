@@ -762,7 +762,6 @@
   // may not be able to scroll a late station all the way up). The pin drops as
   // soon as the user scrolls the rail themselves.
   let jumpPinned = null;
-  let lastStationChip = null;
 
   function unpinJump() { jumpPinned = null; markJump(); }
 
@@ -774,6 +773,7 @@
       chip.type = 'button';
       chip.textContent = g.name;
       chip.setAttribute('data-target', g.id);
+      chip.setAttribute('aria-controls', 'g-' + g.id);
       chip.addEventListener('click', function () {
         jumpPinned = g.id;
         setGroup(g.id, true);
@@ -799,26 +799,13 @@
       const railTop = el.rail.getBoundingClientRect().top + 30;
       GROUPS.forEach(function (g) {
         const group = groupEl(g.id);
-        if (group && group.getBoundingClientRect().top <= railTop) current = g.id;
+        if (group && !group.hidden && group.getBoundingClientRect().top <= railTop) current = g.id;
       });
     }
-    let currentChip = null;
     Array.prototype.forEach.call(el.jump.children, function (chip) {
       const on = chip.getAttribute('data-target') === current;
       chip.setAttribute('aria-current', on ? 'true' : 'false');
-      if (on) currentChip = chip;
     });
-    // The strip is one scrolling row (see panels.css), so the station you are
-    // in has to be brought into view rather than assumed visible. This scrolls
-    // the strip itself by a measured amount: scrollIntoView() walks up every
-    // scrollable ancestor, and it took the whole window sideways with it.
-    if (currentChip && current !== lastStationChip) {
-      lastStationChip = current;
-      const box = currentChip.getBoundingClientRect();
-      const strip = el.jump.getBoundingClientRect();
-      if (box.left < strip.left) el.jump.scrollLeft -= strip.left - box.left + 4;
-      else if (box.right > strip.right) el.jump.scrollLeft += box.right - strip.right + 4;
-    }
     currentStationId = current;
     syncConsoleNote();
   }
@@ -1103,7 +1090,7 @@
     if (!active.length) {
       const empty = document.createElement('p');
       empty.className = 'stack-empty';
-      empty.textContent = 'No effects. The dither prints straight.';
+      empty.textContent = 'Choose an effect above to apply it after dithering. Add more to build a stack.';
       el.effectList.appendChild(empty);
       return;
     }
@@ -3145,6 +3132,7 @@
     state.quality = mode;
     Array.prototype.forEach.call(el.quality.children, function (btn) {
       const on = btn.getAttribute('data-value') === mode;
+      btn.title = QUALITY_NOTES[btn.getAttribute('data-value')];
       btn.classList.toggle('is-on', on);
       btn.setAttribute('aria-checked', on ? 'true' : 'false');
       btn.tabIndex = on ? 0 : -1;
@@ -4410,24 +4398,6 @@
       }
     });
 
-    // Horizontal wheel scrolling + edge-fade hints for the dock tab strip.
-    function syncTabFades() {
-      if (!el.jump) return;
-      const max = el.jump.scrollWidth - el.jump.clientWidth;
-      el.jump.classList.toggle('can-scroll-left', el.jump.scrollLeft > 2);
-      el.jump.classList.toggle('can-scroll-right', max > 2 && el.jump.scrollLeft < max - 2);
-    }
-    if (el.jump) {
-      el.jump.addEventListener('wheel', function (event) {
-        if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-          el.jump.scrollLeft += event.deltaY;
-          event.preventDefault();
-          syncTabFades();
-        }
-      }, { passive: false });
-      el.jump.addEventListener('scroll', syncTabFades, { passive: true });
-    }
-
     // Resizable panel dock (280..460px, default 336px, double-click to reset).
     (function initDockResizer() {
       if (!el.dockResizer) return;
@@ -4443,7 +4413,6 @@
           try { window.localStorage.setItem(STORE, String(w)); } catch (err) { /* ignore */ }
         }
         applyZoom();
-        syncTabFades();
       }
       try {
         const saved = parseInt(window.localStorage.getItem(STORE), 10);
@@ -4479,7 +4448,7 @@
       });
     }());
 
-    window.addEventListener('resize', function () { applyZoom(); syncTabFades(); });
+    window.addEventListener('resize', applyZoom);
 
     function bindLayers() {
       ensureLayersInit();
@@ -4583,7 +4552,6 @@
     // With no saved stations, nothing above has marked the strip yet, and the
     // chip strip is also the position readout (and the console bar's subject).
     markJump();
-    syncTabFades();
     setQuality(state.quality);
     bindLayers();
     syncUI();

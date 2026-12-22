@@ -342,6 +342,8 @@
     // empty state): the honest card is a veil over the window and no hole.
     const rect = found && !found.offscreen ? found.rect : null;
     dim(rect, 6);
+    // Fit the first card to the user's dock width before measuring its text.
+    card.classList.toggle('beside-proof', !!step && step.target === '#canvas-wrap');
     placeCard(rect);
     card.classList.toggle('is-free', !rect);
   }

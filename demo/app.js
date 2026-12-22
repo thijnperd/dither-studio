@@ -399,6 +399,7 @@
       chip.type = 'button';
       chip.textContent = g.name;
       chip.setAttribute('data-target', g.id);
+      chip.setAttribute('aria-controls', 'g-' + g.id);
       chip.addEventListener('click', function () {
         jumpPinned = g.id;
         setGroup(g.id, true);
@@ -695,7 +696,7 @@
     if (!active.length) {
       const empty = document.createElement('p');
       empty.className = 'stack-empty';
-      empty.textContent = 'No effects. The dither prints straight.';
+      empty.textContent = 'Choose an effect above to apply it after dithering. Add more to build a stack.';
       el.effectList.appendChild(empty);
       return;
     }
@@ -1026,8 +1027,8 @@
     const limits = document.getElementById('demo-limits');
     if (promo) {
       promo.textContent = TOUCH
-        ? 'All ' + PRESETS.length + ' recipes and every palette are unlocked here, because the desktop app runs on Windows and macOS.'
-        : 'Six recipes, no plugins and no custom palettes. The app has all ' + PRESETS.length + '.';
+        ? 'All ' + PRESETS.length + ' recipes and every palette included.'
+        : '6 of ' + PRESETS.length + ' recipes. Plugins and custom palettes are available on desktop.';
     }
     if (limits) {
       limits.innerHTML = TOUCH
@@ -1278,8 +1279,10 @@
     state.quality = mode;
     Array.prototype.forEach.call(el.quality.children, function (btn) {
       const on = btn.getAttribute('data-value') === mode;
+      btn.title = QUALITY_NOTES[btn.getAttribute('data-value')];
       btn.classList.toggle('is-on', on);
       btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
     });
     el.qualityNote.textContent = QUALITY_NOTES[mode];
     return state.quality;
@@ -1383,7 +1386,7 @@
     if (!state.original) return;
     if (on) ctx.putImageData(state.original, 0, 0);
     else showResult();
-    el.compare.classList.toggle('btn-primary', on);
+    el.compare.setAttribute('aria-pressed', String(!!on));
   }
 
   // ---- loading images ----
@@ -1535,7 +1538,9 @@
     const name = exportName('-' + scale + 'x.png');
     out.toBlob(function (blob) {
       if (!blob) {
-        el.statStatus.textContent = 'The browser refused to build that PNG';
+        el.statStatus.textContent = scale > 1
+          ? 'PNG failed. Try a smaller scale.'
+          : 'PNG failed. Try a smaller image.';
         return;
       }
       download(blob, name);
@@ -1646,8 +1651,21 @@
       if (id) addEffect(id);
     });
 
-    Array.prototype.forEach.call(el.quality.children, function (btn) {
+    const qualityButtons = Array.prototype.slice.call(el.quality.children);
+    qualityButtons.forEach(function (btn, index) {
       btn.addEventListener('click', function () { setQuality(btn.getAttribute('data-value')); });
+      btn.addEventListener('keydown', function (event) {
+        let next = -1;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % qualityButtons.length;
+        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + qualityButtons.length) % qualityButtons.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = qualityButtons.length - 1;
+        else return;
+        event.preventDefault();
+        const target = qualityButtons[next];
+        setQuality(target.getAttribute('data-value'));
+        target.focus();
+      });
     });
 
     el.seed.addEventListener('change', function () {
@@ -1836,6 +1854,16 @@
       el.compare.addEventListener(type, function () { setCompare(false); });
     });
 
+    function compareKey(event) {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      if (!event.repeat) setCompare(event.type === 'keydown');
+    }
+    el.compare.addEventListener('keydown', compareKey);
+    el.compare.addEventListener('keyup', compareKey);
+    el.compare.addEventListener('blur', function () { if (state.compareOn) setCompare(false); });
+    window.addEventListener('blur', function () { if (state.compareOn) setCompare(false); });
+
     el.export.addEventListener('click', exportPNG);
 
     // Drag the canvas to pan it; two fingers pinch it (touch-action: none on
@@ -1932,7 +1960,9 @@
       if (e.key === 'c' || e.key === 'C') setCompare(false);
     });
 
-    window.addEventListener('resize', applyZoom);
+    // Long status messages can wrap independently of window resizes.
+    if (window.ResizeObserver) new ResizeObserver(applyZoom).observe(el.wrap);
+    else window.addEventListener('resize', applyZoom);
 
     buildJump();
     initGroups();

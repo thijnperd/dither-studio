@@ -26,11 +26,13 @@
     /Change the keys/.test(document.getElementById('help-body').textContent));
 
   const before = window.DitherShortcuts.keysFor('file-open').join('+');
-  const change = Array.prototype.find.call(
-    document.querySelectorAll('#help-body .help-action'),
-    function (button) { return button.textContent === 'Change'; }
-  );
-  check('every editable row offers Change', !!change);
+  const shortcuts = window.DitherShortcuts.list();
+  const open = shortcuts.find(item => item.command === 'file-open');
+  const changes = Array.from(document.querySelectorAll('#help-body .help-actions .help-action'))
+    .filter(button => button.textContent === 'Change');
+  const change = changes.find(button =>
+    button.closest('.help-row').querySelector('.help-row-title').textContent === open.label);
+  check('every editable row offers Change', !!change && changes.length === shortcuts.length);
   if (change) change.click();
   const combo = new KeyboardEvent('keydown', {
     key: '9', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true,
@@ -78,7 +80,7 @@
   check('About carries an in-app update row', /Updates/.test(aboutText) && !!checkButton);
   check('About does not open a native update dialog', !/dialog/i.test(aboutText));
 
-  // ---- What's New carries the rune-look recovery ------------------------
+  // ---- What's New follows the shipped notes ------------------------
   window.DitherHelp.close();
   window.__shell.run('help-whats-new');
   const notesReady = await until(function () {
@@ -90,9 +92,16 @@
     document.querySelectorAll('#help-body .help-action'),
     function (button) { return /Restore/.test(button.textContent); }
   );
-  check('the release notes offer the one-click rune restore', notesReady && !!restoreButton);
-  check('the rune row explains the split in the same place',
-    notesReady && /Type mode/.test(document.getElementById('help-body').textContent));
+  const release = await window.ditherDesktop.whatsNew();
+  const notesText = document.getElementById('help-body').textContent;
+  check('the installed version and shipped notes appear', notesReady && !!release.notes &&
+    notesText.includes('Dither Studio ' + release.version) &&
+    notesText.includes(release.notes.trim().replace(/^•\s*/, '').split('\n')[0].trim()));
+  // The recovery action belongs to releases that describe the rune split.
+  const mentionsSplit = /Neo Glow/i.test(release.notes) && /runes?/i.test(release.notes);
+  check('the rune restore appears only with the split announcement', notesReady && !!restoreButton === mentionsSplit);
+  if (mentionsSplit) check('the rune row explains the split in the same place',
+    !!restoreButton && /Type mode/.test(restoreButton.closest('.help-row').textContent));
   window.DitherHelp.close();
 
   // ---- Ctrl+? opens the shortcuts page ----------------------------------

@@ -43,12 +43,18 @@
   const hash = d.canvasHash();
   DS.command('file-batch');
   check('batch dialog opens', get('batch').open);
+  check('no progress before processing', get('batch-progress').hidden);
   get('batch-source').click();
   await until(() => !get('batch-start').disabled);
   check('filter skips unrelated files and subfolders', get('batch-start').textContent === 'Process 3 images');
   get('batch-scale').value = '2';
   get('batch-start').click();
+  check('progress and stop replace the start action', !get('batch-progress').hidden &&
+    get('batch-start').hidden && document.activeElement === get('batch-close'));
   await until(() => get('batch-status').textContent.startsWith('Finished'));
+  check('show exports becomes the primary action', !get('batch-reveal').hidden &&
+    get('batch-reveal').classList.contains('btn-primary') && !get('batch-start').hidden &&
+    !get('batch-start').classList.contains('btn-primary'));
   check('bad input skipped and two PNGs saved', get('batch-status').textContent.includes('2 saved · 1 skipped') &&
     get('batch-errors').textContent.includes('broken.png') && get('batch-progress').value === 3);
   get('batch-start').click();

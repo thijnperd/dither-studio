@@ -14,12 +14,7 @@
 .dock {
   position: relative;
   display: grid;
-  /* An implicit column is sized to its items' min-content, and the tab strip's
-     min-content is every chip plus the find button: the column quietly grew to
-     ~370px inside a 336px dock and every panel row was laid out past the right
-     edge (the magnifier and half of "Effects" fell outside the window). The
-     track is pinned to the dock's own width instead, so the strip scrolls and
-     the panels keep their column. */
+  /* Keep the scrollable panel column within the resizable dock. */
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
@@ -66,62 +61,37 @@
 
 /* ---------------------------------------------------------------- panel tabs */
 
-/* One row, always. Eleven chips at 336px used to wrap onto a second line,
-   which pushed the panels down and read as a layout fault; the strip scrolls
-   sideways instead, and the find button stays pinned at its right. */
+/* The index stays in view while the stations scroll underneath it. */
 .dock-head {
+  container-type: inline-size;
   display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  padding: 4px 6px 0;
-  border-bottom: 1px solid var(--edge-soft);
-  background: var(--chrome-2);
+  gap: 5px;
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--chrome);
 }
 
 .dock-tabs {
-  flex: 1 1 auto;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-end;
-  gap: 2px;
+  flex: 1;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
 }
 
-.dock-tabs.can-scroll-right {
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 20px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 20px), transparent 100%);
+@container (width < 320px) {
+  .dock-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-
-.dock-tabs.can-scroll-left {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 20px, #000 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 20px, #000 100%);
-}
-
-.dock-tabs.can-scroll-left.can-scroll-right {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
-}
-
-.dock-tabs::-webkit-scrollbar { height: 0; }
 
 .dock-find {
-  flex: 0 0 auto;
+  flex: 0 0 28px;
   display: grid;
   place-items: center;
-  min-width: 26px;
-  min-height: 26px;
-  width: 26px;
-  height: 26px;
   padding: 0;
-  border: 1px solid var(--edge);
-  border-bottom: none;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background: var(--dock-tab);
+  border: 1px solid var(--edge-soft);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
   color: var(--muted);
-  box-shadow: none;
 }
 
 .dock-find:hover { background: var(--hover); color: var(--accent); }
@@ -130,28 +100,18 @@
 
 .jump-chip {
   position: relative;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 26px;
-  height: 26px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  border-bottom: none;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
-  font: var(--fs-small)/1 var(--font);
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  cursor: default;
-  transition: color var(--fast), background var(--fast), border-color var(--fast);
+  font: 500 var(--fs-small)/1 var(--font-ui);
   box-shadow: none;
 }
 
 .jump-chip:hover {
-  border-color: var(--edge-soft);
   background: var(--dock-tab);
   color: var(--text);
 }
@@ -160,18 +120,20 @@
 
 .jump-chip.has-active::after {
   content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
   width: 4px;
   height: 4px;
   border-radius: 50%;
   background: var(--accent);
 }
 
-/* The selected tab: accent edge on top, its own ground, ink text. */
 .jump-chip[aria-current="true"] {
-  border-color: var(--edge);
-  border-top-color: var(--accent);
-  background: var(--dock);
-  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--selected);
+  color: var(--text);
+  font-weight: 600;
 }
 
 /* ------------------------------------------------------------------ dock body */
@@ -263,6 +225,10 @@
 
 /* Open stations name themselves at full strength; closed ones step back to the
    muted ink, so a scan of the column shows what is unfolded. */
+.group[data-open="true"] > .group-head {
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--edge-soft);
+}
 .group[data-open="true"] > .group-head .group-name { color: var(--text); font-weight: 600; }
 .group[data-open="false"] > .group-head .group-name { color: var(--muted); }
 .group.has-active > .group-head .group-note { color: var(--accent); }
@@ -311,7 +277,7 @@
 .group-body {
   display: grid;
   gap: var(--gap);
-  padding: 2px 2px 11px;
+  padding: var(--gap) 2px 12px;
 }
 
 .group[data-open="false"] .group-body { display: none; }
@@ -326,16 +292,16 @@
 .field > span {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--muted);
-  font-size: var(--fs-label);
+  gap: 2px;
+  color: var(--text);
+  font: var(--fs-app)/1.4 var(--font-ui);
 }
 
 /* Slider readings are right-aligned and tabular: the row never reflows as the
    number grows from "0" to "255". Modified values step forward in the accent. */
 .field > span > em {
-  font-style: normal;
+  margin-left: auto;
+  font: var(--fs-label)/1.4 var(--font);
   font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -372,6 +338,7 @@
 }
 
 .check {
+  font-family: var(--font-ui);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -409,7 +376,7 @@
   border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--edge));
   border-radius: 3px;
   color: var(--accent);
-  font: 600 8px/1.2 var(--font);
+  font: 600 11px/1.2 var(--font-ui);
   font-style: normal;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -439,9 +406,17 @@
   gap: 4px;
 }
 
+.picker-label, .seed-row label {
+  color: var(--text);
+  font: 12.5px/1.4 var(--font-ui);
+}
+
+.picker-label { margin-bottom: -4px; }
+
 .seed-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 34px;
+  grid-template-columns: auto minmax(0, 1fr) 34px;
+  align-items: center;
   gap: 6px;
 }
 
@@ -461,8 +436,9 @@
 }
 
 .swatch {
-  width: 17px;
-  height: 17px;
+  flex: 1 0 20px;
+  max-width: 48px;
+  height: 20px;
   padding: 0;
   border: 1px solid var(--edge);
   border-radius: 3px;
@@ -547,12 +523,19 @@
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
+.stack:has(> .stack-empty) {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+.stack:has(> .stack-empty) + .station-foot,
+.stack:has(> .stack-empty) ~ .hint { display: none; }
 .stack-empty {
   margin: 0;
-  padding: 10px 8px;
+  padding: 0;
   color: var(--muted);
   font: var(--fs-small)/1.5 var(--font-ui);
-  text-align: center;
 }
 
 /* Glyphwright: the glyph shelf and its parameter block. */
@@ -791,7 +774,7 @@
   min-width: 24px;
   min-height: 24px;
   padding: 0 5px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   border: 1px solid var(--edge);
   background: var(--sunken);
   color: var(--muted);
@@ -802,7 +785,7 @@
   border-color: var(--accent);
 }
 .stack-origin-pick[aria-pressed="true"] {
-  background: var(--accent-soft);
+  background: var(--selected);
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -873,7 +856,7 @@
   white-space: nowrap;
 }
 .layers-tool-btn[aria-pressed="true"] {
-  background: var(--accent-soft);
+  background: var(--selected);
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -896,13 +879,13 @@
   gap: 6px;
   padding: 6px 7px;
   border: 1px solid var(--edge-soft);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   background: var(--sunken);
   cursor: pointer;
 }
 .layer-row:hover {
   border-color: var(--edge);
-  background: var(--surface);
+  background: var(--panel-2);
 }
 .layer-row.is-active {
   border-color: var(--accent);
@@ -955,7 +938,7 @@
   gap: 6px;
   padding: 7px 8px;
   border: 1px solid var(--edge-soft);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   background: var(--sunken);
 }
 
@@ -981,12 +964,12 @@
   display: grid;
   place-items: center;
   color: var(--accent);
-  background: var(--accent-soft);
+  background: var(--selected);
 }
 .layer-badge {
   display: inline-block;
   padding: 1px 4px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--edge));
   color: var(--accent);
   font-size: 9px;
@@ -1001,11 +984,13 @@
   gap: 6px;
   padding: 5px 8px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--edge));
-  border-radius: var(--radius-xs);
-  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  background: var(--selected);
   color: var(--text);
-  font-size: 10.5px;
+  font: var(--fs-small)/1.4 var(--font-ui);
 }
+.layer-banner > span { min-width: 0; overflow-wrap: anywhere; }
+.layer-banner .btn { flex-shrink: 0; }
 .layer-banner strong {
   color: var(--accent);
   font-weight: 600;

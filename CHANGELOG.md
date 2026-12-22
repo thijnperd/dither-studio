@@ -10,6 +10,19 @@ extracts it with `awk` — so the release page and this file cannot drift apart.
 A tag with no section here fails the build instead of publishing an empty
 release page; that is deliberate.
 
+## 1.6.0 — The Workspace Update (2026-12-22)
+
+- **A clearer workspace.** All twelve desktop panel shortcuts fit in the
+  dock. The first lesson leaves the proof visible. Both themes use clearer
+  labels, larger ink swatches and slider values grouped with their units.
+- **Press and Effects.** Algorithm, Palette and Seed have permanent labels.
+  An empty Effects stack explains how to add the first effect.
+- **Batch exports.** Follow the current file and progress, stop a running
+  batch, then use **Show exports** to find the saved PNGs.
+- **Web demo.** On phones, the scale, **Export PNG** button and export
+  confirmation stay in view. With a keyboard, hold Space or Enter on
+  **Compare** and use the arrow keys to switch update modes.
+
 ## 1.5.0 — Rendering and Performance (2026-12-22)
 
 - **Background rendering.** The desktop editor and supported web browsers

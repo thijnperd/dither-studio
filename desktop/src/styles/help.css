@@ -200,9 +200,9 @@
 .help-navitem:focus-visible { outline-offset: -2px; }
 
 .help-navitem[aria-current="page"] {
-  background: var(--panel-2);
+  background: var(--selected);
   color: var(--text);
-  box-shadow: inset 2px 0 0 var(--accent);
+  font-weight: 600;
 }
 
 .help-navitem.is-empty { opacity: 0.38; }

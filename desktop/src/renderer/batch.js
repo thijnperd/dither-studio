@@ -19,7 +19,10 @@
     $('source').disabled = $('scale').disabled = running || choosing;
     $('parent').disabled = running || choosing || !selection?.count;
     $('start').disabled = running || choosing || !selection?.count;
-    $('start').textContent = running ? 'Processing…' : selection?.count ? 'Process ' + selection.count + (selection.count === 1 ? ' image' : ' images') : 'Process folder';
+    progress.hidden = !running && !progress.value;
+    $('start').hidden = running;
+    $('start').classList.toggle('btn-primary', !lastPath);
+    $('start').textContent = selection?.count ? 'Process ' + selection.count + (selection.count === 1 ? ' image' : ' images') : 'Process folder';
     $('close').disabled = stopping || choosing;
     $('close').textContent = running ? 'Stop batch' : 'Close';
     $('reveal').hidden = !lastPath;
@@ -96,7 +99,9 @@
     if (!selection?.count || running || choosing) return;
     running = true;
     reset();
+    status.textContent = 'Preparing export folder…';
     controls();
+    $('close').focus();
     const scale = Number($('scale').value);
     const total = selection.count;
     progress.max = total;

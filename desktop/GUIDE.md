@@ -112,12 +112,12 @@ web page:
   source), random, webcam, clip, record, presets. Hover or tab to an icon and a
   tooltip names it; a tool that is engaged lights up in the accent colour.
 - **Document tabs** — the proof's name, its pixel size and the zoom it is at.
-- **The well** — the proof on a checkerboard. Drag to pan once it is bigger than
-  the well; `+` / `−` / `0` zoom.
+- **The well** — the proof sits on a solid ground. A checkerboard shows transparency.
+  Drag to pan when zoomed in. Use `+` / `−` / `0` to zoom or fit.
 - **Dock** — twelve panel tabs (including **Layers** for per-object dithering)
-  over one scrolling column of collapsible panels. The strip is a single row
-  that scrolls sideways and keeps the panel you are in visible; station headers
-  stay pinned at the top of the column while you scroll it. Click a tab to jump
+  over one scrolling column of collapsible panels. The tabs fit into two rows,
+  or three in a narrow dock. The current tab is underlined and the panel
+  heading stays pinned as you scroll. Click a tab to jump
   to its panel, or press `Ctrl+K` and type what you want. Every slider draws the
   part it has travelled in the accent colour.
 - **Find anything** — `Ctrl+K`, or the magnifier at the right of the panel tabs,

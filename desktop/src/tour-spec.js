@@ -48,16 +48,16 @@
         minutes: 2,
         steps: [
           {
-            title: 'There is already something on the table',
-            body: 'The app opens on a built-in sample. Three classical paintings travel with the app, and the Source panel holds a picker for them: a dropdown for the name and the paintings themselves underneath, plus the arrows to step through and come round again. So the press has something to print and nothing has to be loaded first. Your own picture goes in the same way: Open image… in the Source panel, a file dropped straight onto the proof, or Ctrl+V to paste one.',
-            why: 'Everything below is made from this one source, so changing it changes every proof.',
+            title: 'Start with a sample',
+            body: 'This proof uses one of three paintings. In Source, choose a thumbnail or use the arrows to try another.',
+            why: 'To use your own image, drop it on the proof, paste with Ctrl+V or choose Open image…',
             target: '#canvas-wrap',
             open: 'source',
           },
           {
             title: 'Choose a press',
-            body: 'This picker holds all fifty-two algorithms, in families: no-dither passthrough, ordered screens, stochastic noise, the three structure-aware screens, Yliluoma colour mixing and fourteen error-diffusion kernels. Press it and pick another, or step through the list with the arrows beside it.',
-            why: 'The press decides the pattern; the ink decides the colour. Those are two separate decisions here.',
+            body: 'Choose an algorithm from the first menu in Press. Use the arrows beside it to see how each pattern changes the picture.',
+            why: 'Try Bayer 8×8 for a regular grid of dots. You can change the colours separately.',
             target: '#algorithm',
             open: 'press',
             show: [['press-algorithm', 'bayer8']],
@@ -65,7 +65,7 @@
           },
           {
             title: 'Choose the ink',
-            body: 'Twenty-four palettes: hardware sets like Game Boy and C64, greys and ramps, and six single-ink sets. The swatches underneath are the actual inks the proof is made of, and the count beside the name is how many there are.',
+            body: 'Pick a palette from the second menu. The swatches below show the inks used in your proof. Try Game Boy for four shades of green.',
             target: '#palette',
             show: [['press-palette', 'gameboy']],
             when: function (s) { return s.palette === 'gameboy'; },

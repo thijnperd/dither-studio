@@ -496,6 +496,9 @@
       Math.abs((hole.top + hole.height / 2) - (targetBox.top + targetBox.height / 2)) < 14,
     JSON.stringify({ hole: hole, target: targetBox ? {
       left: targetBox.left, top: targetBox.top, width: targetBox.width, height: targetBox.height } : null }));
+  const cardBox = document.getElementById('tour-card').getBoundingClientRect();
+  check('the first lesson leaves the proof visible',
+    !!targetBox && cardBox.left >= targetBox.right && cardBox.right <= window.innerWidth);
   check('the card is on the first step of the lesson',
     tour.status().step === 0 && tour.status().lesson === spec.lessons[0].id,
     JSON.stringify(tour.status()));
@@ -975,7 +978,7 @@
   /* ---- no-dither passthrough & layers object detection ------------ */
 
   DS.command('press-algorithm', 'none');
-  await wait(120);
+  await window.__dither.whenRendered();
   check('the no-dither algorithm runs as original image passthrough',
     DS.state().algorithm === 'none' && window.__dither.stats().colors > 32,
     window.__dither.stats().colors + ' colors');
@@ -1052,10 +1055,7 @@
 
   /* ---- the dock column holds its width ---------------------------- */
 
-  // The dock is a 336px column. Its tab strip is one scrolling row, and a grid
-  // item's implicit track is sized to min-content: a strip that refused to
-  // shrink silently widened every panel row past the window edge. Measured,
-  // not read off a class.
+  // Measure the rendered rows, including the navigation above the scroll area.
   const dockEl = document.querySelector('.dock');
   const dockBox = dockEl ? dockEl.getBoundingClientRect() : null;
   const past = [];
@@ -1071,9 +1071,12 @@
 
   const strip = document.getElementById('jump');
   const findBtn = document.getElementById('dock-find');
-  check('the tab strip scrolls sideways and the find button stays inside the window',
+  check('every panel tab and the find button fit inside the dock',
     !!strip && !!findBtn && !!dockBox &&
-      strip.scrollWidth > strip.clientWidth + 1 &&
+      strip.scrollWidth <= strip.clientWidth + 1 &&
+      Array.from(strip.children).every(function (tab) {
+        return tab.hidden || (tab.clientWidth > 0 && tab.scrollWidth <= tab.clientWidth + 1);
+      }) &&
       findBtn.getBoundingClientRect().right <= window.innerWidth + 1 &&
       findBtn.getBoundingClientRect().left >= dockBox.left - 1,
     strip && findBtn ? strip.scrollWidth + 'px in ' + strip.clientWidth + 'px' : null);

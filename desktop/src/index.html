@@ -23,7 +23,7 @@
     <button class="sysmark" id="sysmark" type="button" title="Find anything (Ctrl K)" aria-label="Find anything" aria-keyshortcuts="Control+K">
       <span class="ui-glyph ui-glyph--sm" style="--ui-icon: url('../assets/icons/search.svg')" aria-hidden="true"></span>
     </button>
-    <span class="tb-title">Dither Studio</span>
+    <span class="tb-title">Dither <span>Studio</span></span>
     <span class="tb-doc" id="tb-doc">demo</span>
     <span class="tb-spacer"></span>
     <span class="tb-note" id="tb-note" role="status" aria-live="polite"></span>
@@ -335,6 +335,7 @@
                 <span>Editing layer: <strong id="press-layer-name">Background</strong></span>
                 <button id="press-layer-jump" class="btn btn-quiet" type="button">Layers</button>
               </div>
+              <label class="picker-label" for="algorithm">Algorithm</label>
               <div class="row-stepper">
                 <select id="algorithm" aria-label="Algorithm"></select>
                 <button class="btn btn-step" id="algorithm-prev" type="button" title="Previous algorithm (Ctrl+↑)" aria-label="Previous algorithm">
@@ -344,6 +345,7 @@
                   <span class="ui-glyph ui-glyph--step" style="--ui-icon: url('../assets/icons/chevron-right.svg')" aria-hidden="true"></span>
                 </button>
               </div>
+              <label class="picker-label" for="palette">Palette</label>
               <div class="row-stepper">
                 <select id="palette" aria-label="Palette"></select>
                 <button class="btn btn-step" id="palette-prev" type="button" title="Previous palette (Ctrl+←)" aria-label="Previous palette">
@@ -408,6 +410,7 @@
               </label>
               <label class="check"><input type="checkbox" id="serpentine" /> Serpentine sweep</label>
               <div class="seed-row">
+                <label for="seed">Seed</label>
                 <input type="number" id="seed" min="0" max="4294967295" step="1" value="20261008" aria-label="Seed" />
                 <button id="reseed" class="btn btn-step" type="button" title="New seed (Ctrl+Shift+R)" aria-label="New seed">
                   <span class="ui-glyph ui-glyph--step" style="--ui-icon: url('../assets/icons/reload.svg')" aria-hidden="true"></span>
@@ -533,8 +536,8 @@
               <div class="station-foot">
                 <button id="effects-clear-btn" class="btn btn-quiet" type="button" disabled>Clear stack</button>
               </div>
-              <p class="hint">Effects run top to bottom after the dither. Add what you need,
-                reorder with the arrows.</p>
+              <p class="hint">Effects run from top to bottom after dithering. Use the arrows to
+                change their order.</p>
             </div>
           </section>
 
@@ -1093,15 +1096,15 @@
           <option value="4">4×</option><option value="8">8×</option>
         </select>
       </div>
-      <p>Each run creates a new folder. Originals stay untouched. Images use the same 1600 px working limit as the editor.</p>
-      <progress id="batch-progress" aria-label="Images processed" max="1" value="0"></progress>
+      <p>Each run saves to a new folder and leaves originals untouched. The editor’s 1600 px limit applies before scaling.</p>
+      <progress id="batch-progress" hidden aria-label="Images processed" max="1" value="0"></progress>
       <div id="batch-status" role="status">Choose a folder to start.</div>
       <details id="batch-errors" hidden>
         <summary>Skipped images</summary>
         <ul></ul>
       </details>
       <footer>
-        <button type="button" class="btn" id="batch-reveal" hidden>Show exports</button>
+        <button type="button" class="btn btn-primary" id="batch-reveal" hidden>Show exports</button>
         <button type="button" class="btn" id="batch-close">Close</button>
         <button type="button" class="btn btn-primary" id="batch-start" disabled>Process folder</button>
       </footer>

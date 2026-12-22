@@ -20,10 +20,12 @@
   --panel: #151922;
   --panel-2: #1c202c;
   --line: #282e3d;
-  --text: #eef0f6;
+  --text: #efece4;
   /* Lifted to clear WCAG AA 4.5:1 on every raised surface, even with .is-dim. */
   --muted: #9da6ba;
-  --accent: #84a9ff;
+  --accent: #99b5ee;
+  --on-accent: #0b0d12;
+  --selected: color-mix(in srgb, var(--accent) 16%, var(--raised));
   --danger: #ff7a80;
   --well: #090b0f;
 
@@ -49,13 +51,14 @@
   --row: 28px;
   --gap: 9px;
   --pad: 11px;
-  --radius: 6px;
-  --radius-sm: 4px;
-  --radius-lg: 9px;
+  --radius: 4px;
+  --radius-sm: 3px;
+  --radius-lg: 6px;
 
   /* ---- type ---- */
   --font: "SF Mono", "Cascadia Code", Consolas, "JetBrains Mono", Menlo, monospace;
   --font-ui: "Segoe UI", -apple-system, "SF Pro Text", system-ui, Roboto, sans-serif;
+  --font-display: "Iowan Old Style", Georgia, "Liberation Serif", serif;
   --fs-app: 12.5px;
   --fs-label: 12px;
   /* The smallest step carries hints, station notes and the status bar. Mono at
@@ -124,7 +127,7 @@ html, body { height: 100%; }
 /* Browser surfaces that belong to no design system until one claims them. */
 ::selection {
   background: color-mix(in srgb, var(--accent) 38%, transparent);
-  color: #ffffff;
+  color: var(--text);
 }
 
 /* A search hit and a keycap both appear inside the app's own chrome. */
@@ -265,23 +268,30 @@ button {
 }
 
 .btn {
+  font: 500 var(--fs-app)/1.2 var(--font-ui);
   min-height: var(--row);
   height: var(--row);
   padding: 0 10px;
 }
 
 .btn-primary, .obtn-primary {
-  border-color: color-mix(in srgb, var(--accent) 58%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 22%, var(--raised));
-  color: #f4f7ff;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
 }
 
 @media (hover: hover) {
   .btn-primary:hover:not(:disabled),
   .obtn-primary:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--accent) 78%, var(--edge));
-    background: color-mix(in srgb, var(--accent) 32%, var(--raised));
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 88%, var(--text));
   }
+}
+
+.btn-primary:active:not(:disabled),
+.obtn-primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 90%, var(--bg));
 }
 
 select, input[type="number"], input[type="text"], textarea {
@@ -292,7 +302,7 @@ select, input[type="number"], input[type="text"], textarea {
   background: var(--sunken);
   color: var(--text);
   font: var(--fs-label)/1.25 var(--font);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  box-shadow: none;
   transition: border-color var(--fast), background var(--fast);
 }
 
@@ -368,13 +378,12 @@ input[type="range"] {
 }
 
 input[type="range"]::-webkit-slider-runnable-track {
-  height: 5px;
-  border-radius: 999px;
+  height: 3px;
+  border-radius: 1px;
   background:
     linear-gradient(to right,
       var(--accent) 0 var(--fill, 0%),
       color-mix(in srgb, var(--edge) 92%, var(--sunken)) var(--fill, 0%) 100%);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
 input[type="range"]::-webkit-slider-thumb {
@@ -382,10 +391,10 @@ input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
   height: 14px;
-  margin-top: -4.5px;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, #ffffff);
+  margin-top: -5.5px;
+  border: 2px solid var(--dock);
   border-radius: 50%;
-  background: linear-gradient(180deg, #e7eeff, var(--accent));
+  background: var(--accent);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
   transition: transform 90ms var(--ease-out), box-shadow var(--fast);
 }
@@ -408,21 +417,21 @@ input[type="range"]:focus-visible {
 }
 
 input[type="range"]::-moz-range-track {
-  height: 5px;
-  border-radius: 999px;
+  height: 3px;
+  border-radius: 1px;
   background: var(--sunken);
 }
 
 input[type="range"]::-moz-range-progress {
-  height: 5px;
-  border-radius: 999px;
+  height: 3px;
+  border-radius: 1px;
   background: var(--accent);
 }
 
 input[type="range"]::-moz-range-thumb {
   width: 14px;
   height: 14px;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, #ffffff);
+  border: 2px solid var(--dock);
   border-radius: 50%;
   background: var(--accent);
 }
@@ -516,7 +525,10 @@ body.theme-studio {
   --line: #d9c7a8;
   --text: #241d15;
   --muted: #6d5c45;
-  --accent: #a94a2c;
+  --accent: #a04629;
+  --on-accent: #fff8ec;
+  --focus-ring: 2px solid var(--accent);
+  --selected: color-mix(in srgb, var(--accent) 14%, var(--raised));
   --danger: #9c2f2f;
   --well: #e7dac2;
 
@@ -531,14 +543,8 @@ body.theme-studio {
   --pressed: #e4d3b4;
   --raised: #fdf7ea;
 
-  --font-ui: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 1px 2px rgba(88, 62, 30, 0.16);
   --shadow-pop: 0 16px 38px rgba(56, 38, 16, 0.24), 0 0 0 1px var(--edge);
-}
-
-body.theme-studio .btn-primary,
-body.theme-studio .obtn-primary {
-  color: #fff8ec;
 }
 
 body.theme-studio select {
@@ -549,8 +555,4 @@ body.theme-studio .canvas-wrap canvas.alpha-on {
   background-image:
     linear-gradient(45deg, #d8c6a7 25%, transparent 25% 75%, #d8c6a7 75%),
     linear-gradient(45deg, #d8c6a7 25%, transparent 25% 75%, #d8c6a7 75%);
-}
-
-body.theme-studio .titlebar {
-  background: linear-gradient(180deg, #f6ecd9, #efe2cc);
 }

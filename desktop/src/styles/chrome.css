@@ -40,13 +40,13 @@
 .sysmark:hover { background: var(--hover); }
 .sysmark:focus-visible { outline-offset: -2px; }
 
-/* The app's own name sits back; the document is the thing you're looking at. */
 .tb-title {
   flex: 0 0 auto;
-  color: var(--muted);
-  font-size: var(--fs-label);
-  letter-spacing: 0.02em;
+  font: bold 18px/1 var(--font-display);
+  letter-spacing: -0.02em;
 }
+
+.tb-title span { color: var(--accent); }
 
 .tb-title::after {
   content: "";
@@ -151,7 +151,7 @@
   background: none;
   box-shadow: none;
   color: var(--text);
-  font-size: var(--fs-label);
+  font: var(--fs-app)/1 var(--font-ui);
 }
 
 .menu:hover { background: var(--hover); }
@@ -159,7 +159,7 @@
 .menu.is-open,
 .menu[aria-expanded="true"] {
   background: var(--pressed);
-  color: #ffffff;
+  color: var(--text);
 }
 
 .menu:focus-visible { outline-offset: -2px; }
@@ -255,11 +255,13 @@
   padding: 0 var(--pad);
   background: var(--chrome-2);
   border-bottom: 1px solid var(--edge-soft);
-  overflow: hidden;
+  overflow-x: auto;
+  scrollbar-width: none;
   white-space: nowrap;
 }
 
 .opt-group {
+  font-family: var(--font-ui);
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -296,8 +298,8 @@
 
 .obtn[aria-pressed="true"] {
   border-color: color-mix(in srgb, var(--accent) 58%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 22%, var(--raised));
-  color: #f4f7ff;
+  background: var(--selected);
+  color: var(--text);
 }
 
 .oread-btn {
@@ -323,14 +325,14 @@
   }
 }
 
-.oread-btn b { color: var(--text); font-weight: 600; }
+.oread-btn b { color: var(--text); font: 600 var(--fs-small)/1 var(--font); }
 
 /* The update note is the only thing in the bar allowed to give way, so the
    Export button at the far end is never clipped in a narrow window. */
 .opt-group:has(> .oread.is-dim) { flex: 0 1 auto; min-width: 0; }
 
 .optbar .oread.is-dim {
-  max-width: 210px;
+  max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -375,14 +377,16 @@
 .seg-btn[aria-checked="true"] {
   z-index: 1;
   border-color: color-mix(in srgb, var(--accent) 56%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 22%, var(--raised));
-  color: #f4f7ff;
+  background: var(--selected);
+  color: var(--text);
 }
 
-body.theme-studio .seg-btn.is-on,
-body.theme-studio .seg-btn[aria-checked="true"],
-body.theme-studio .obtn[aria-pressed="true"] {
-  color: var(--text);
+/* Leave enough space for every command at the 1000px minimum width.
+   Mode descriptions are also on the individual buttons. */
+@media (max-width: 1160px) {
+  .optbar .oread.is-dim { display: none; }
+  .optbar .opt-group { gap: 4px; }
+  .optbar .opt-sep { margin: 0 2px; }
 }
 
 /* ============================================================ work area */
@@ -542,16 +546,8 @@ body.theme-studio .obtn[aria-pressed="true"] {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  /* A checkerboard at 16px, in two greys a hair apart: an honest transparency
-     pattern that never competes with the dither for attention. */
-  background-color: var(--well);
-  background-image: conic-gradient(
-    rgba(255, 255, 255, 0.016) 0 25%,
-    rgba(255, 255, 255, 0) 0 50%,
-    rgba(255, 255, 255, 0.016) 0 75%,
-    rgba(255, 255, 255, 0) 0
-  );
-  background-size: 16px 16px;
+  /* Only the proof itself can be transparent. */
+  background: var(--well);
 }
 
 .canvas-frame {
@@ -1265,6 +1261,8 @@ body.theme-studio .obtn[aria-pressed="true"] {
 
 .tour-card {
   position: fixed;
+  max-height: calc(100vh - 28px);
+  overflow: auto;
   width: min(322px, calc(100vw - 28px));
   padding: 12px 13px 11px;
   border: 1px solid var(--edge);
@@ -1273,6 +1271,10 @@ body.theme-studio .obtn[aria-pressed="true"] {
   box-shadow: var(--shadow-pop);
   pointer-events: auto;
   animation: tour-in var(--med);
+}
+
+.tour-card.beside-proof {
+  width: min(322px, calc(var(--dock-w) - 28px));
 }
 
 @keyframes tour-in {
@@ -1295,7 +1297,7 @@ body.theme-studio .obtn[aria-pressed="true"] {
 .tour-title {
   margin: 7px 0 0;
   color: var(--text);
-  font: 600 13.5px/1.35 var(--font);
+  font: bold 21px/1.15 var(--font-display);
   text-wrap: balance;
 }
 
@@ -1338,6 +1340,7 @@ body.theme-studio .obtn[aria-pressed="true"] {
   align-items: center;
   gap: 6px;
   margin-top: 12px;
+  flex-wrap: wrap;
 }
 
 .tour-actions .btn { min-height: 26px; height: 26px; padding: 0 10px; }
@@ -1504,7 +1507,7 @@ body.dock-hidden .workarea {
 }
 
 .cmdk-row.is-on { background: color-mix(in srgb, var(--accent) 22%, var(--panel-2)); }
-.cmdk-row.is-on .cmdk-name { color: #ffffff; }
+.cmdk-row.is-on .cmdk-name { color: var(--text); }
 
 .cmdk-name {
   overflow: hidden;
@@ -1541,7 +1544,7 @@ body.dock-hidden .workarea {
   white-space: nowrap;
 }
 
-.cmdk-row.is-on .cmdk-tag { color: color-mix(in srgb, var(--accent) 45%, #ffffff); }
+.cmdk-row.is-on .cmdk-tag { color: var(--text); }
 
 .cmdk-empty {
   margin: 0;
@@ -2418,7 +2421,7 @@ body.dock-hidden .workarea {
 
 .tool-place-btn.is-on {
   border-color: color-mix(in srgb, var(--accent) 56%, var(--edge));
-  background: color-mix(in srgb, var(--accent) 22%, var(--raised));
+  background: var(--selected);
   color: var(--text);
 }
 
