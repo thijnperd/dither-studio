@@ -31,7 +31,9 @@ jobs:
       - name: Desktop core tests
         run: node desktop/tools/core.test.js
 
-      # The tutorial's lesson data is DOM-free too, so it runs here beside it.
+      - name: Project and layer snapshots
+        run: node desktop/tools/workflow.test.js
+
       - name: Desktop tour tests
         run: node desktop/tools/tour.test.js
 
@@ -75,6 +77,10 @@ jobs:
 
       # Boots the real window, runs the in-page checks, screenshots it and exits
       # non-zero on any console error or failed check.
+      - name: Smoke — editable projects and recipe comparison
+        working-directory: desktop
+        run: npm run smoke:workflow
+
       - name: Smoke — boot, check, screenshot
         working-directory: desktop
         run: npm run smoke:all
