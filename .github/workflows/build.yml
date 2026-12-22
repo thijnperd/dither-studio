@@ -259,7 +259,10 @@ jobs:
   release:
     name: release
     needs: [windows, macos]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Runs as soon as the Windows build is green: the macOS job only waits in
+    # the queue, and a cancelled macOS job must not keep the release back.
+    # When the macOS build did finish, its files are added on the same page.
+    if: always() && needs.windows.result == 'success' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       # The notes are read out of CHANGELOG.md, so this job needs the tree
@@ -267,12 +270,20 @@ jobs:
       # step existed the notes had no file to come from.
       - uses: actions/checkout@v4
 
-      - name: Collect every build
+      - name: Collect the Windows build
         uses: actions/download-artifact@v4
         with:
-          pattern: dither-studio-*
+          name: dither-studio-windows
           path: dist
-          merge-multiple: true
+
+      # The macOS build is optional: a tag can release with the Windows files
+      # alone when the macOS job did not finish.
+      - name: Collect the macOS build, when it ran
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: dither-studio-macos
+          path: dist
 
       # The updater will not install a byte it cannot check, so a release with
       # no sums file is a release nobody can update from. sha256sum's own
@@ -283,12 +294,15 @@ jobs:
           set -euo pipefail
           cd dist
           ls -l
-          sha256sum *.exe *.dmg *.zip > SHA256SUMS.txt
+          shopt -s nullglob
+          files=( *.exe *.dmg *.zip )
+          ((${#files[@]})) || { echo "no build files to checksum"; exit 1; }
+          sha256sum "${files[@]}" > SHA256SUMS.txt
           test -s SHA256SUMS.txt || { echo "no checksums were written"; exit 1; }
           cat SHA256SUMS.txt
 
-      # One job owns the release: the two platforms cannot race to create it,
-      # and nothing is published until both of them are green.
+      # One job owns the release, so the platforms cannot race to create it.
+      # It runs when the Windows build is green; macOS files join when present.
       - name: Attach every build to the release
         shell: bash
         env:
@@ -310,9 +324,13 @@ jobs:
             printf '%s\n' \
               "" \
               "**Windows** — Dither-Studio-Setup-*.exe installs it; the portable exe runs it from anywhere with no install." \
-              "" \
-              "**macOS** — Dither-Studio-*-arm64.dmg is for Apple silicon, Dither-Studio-*-x64.dmg for Intel. Open the disk image and drag Dither Studio to Applications. The matching .zip is what the app's built-in updater replaces itself with; you do not need to open it by hand." \
-              "" \
+              ""
+            if ls dist/*.dmg >/dev/null 2>&1; then
+              printf '%s\n' \
+                "**macOS** — Dither-Studio-*-arm64.dmg is for Apple silicon, Dither-Studio-*-x64.dmg for Intel. Open the disk image and drag Dither Studio to Applications. The matching .zip is what the app's built-in updater replaces itself with; you do not need to open it by hand." \
+                ""
+            fi
+            printf '%s\n' \
               "**Checksums.** Every asset is listed in SHA256SUMS.txt, and the built-in updater refuses a download that does not match its published SHA-256." \
               "" \
               "Builds are signed and notarized when this repository holds the signing secrets (a macOS Developer ID certificate and Apple notarization credentials, a Windows code-signing certificate). Without them the builds are unsigned: Windows SmartScreen may warn on the first run (choose More info, then Run anyway), and macOS Gatekeeper will refuse a plain double-click (right-click the app and choose Open, or allow it under System Settings then Privacy & Security)."
