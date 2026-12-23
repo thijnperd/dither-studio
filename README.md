@@ -21,14 +21,14 @@ itself never leaves the machine.
 
 ![Dither Studio showing Oedipus and the Sphinx in the Sweetie 16 palette, with the twelve panel shortcuts and Press controls on the right](docs/desktop-app.png)
 
-## The launch film
+## Dither Studio in action
 
-[![A painting turns into a two-colour print, then a Sweetie 16 proof. Dither Studio switches algorithms, changes inks, adds chromatic aberration and plays a clip.](docs/dither-studio-launch.gif)](publicity/out/dither-studio-launch.mp4)
+[![Adjusting pixel size, changing the algorithm and palette, stacking effects, comparing the original and exporting a 2× PNG in Dither Studio.](docs/dither-studio-launch.gif)](publicity/out/dither-studio-launch.mp4)
 
-[Watch the 20-second trailer in 1080p](publicity/out/dither-studio-launch.mp4) · [Edit the film](publicity/TRAILER.md)
+[Full trailer · 60s](publicity/out/dither-studio-launch.mp4) · [Quick tour · 20s](publicity/out/dither-studio-short.mp4) · [Vertical · 42s](publicity/out/dither-studio-vertical.mp4) · [Edit the films](publicity/TRAILER.md)
 
-The shorter loop above shows the same proofs and controls from Dither Studio
-1.6.0. The [press kit](https://thijnperd.github.io/dither-studio-press-kit/)
+The full tour also shows how to compare recipes, isolate a subject and preview video.
+The [press kit](https://thijnperd.github.io/dither-studio-press-kit/)
 includes screenshots, icons, the proof shelf and the
 [original scroll film](https://thijnperd.github.io/dither-studio-press-kit/film.html).
 
