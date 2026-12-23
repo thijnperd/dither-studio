@@ -359,9 +359,10 @@ sha256sum -c Dither-Studio-1.6.0-x86_64.AppImage.sha256 &&
 ```
 
 If FUSE is unavailable, add `--appimage-extract-and-run` to the last command.
-The app uses native Open and Save dialogs. An AppImage integration tool can
-register its launcher, icon and supported file types. To update on Linux,
-download and verify the new AppImage, then replace the old one.
+An AppImage integration tool can register the launcher and icon. In v1.6.0,
+use the app’s native Open dialog or drag a file onto the preview. A file
+manager’s **Open With** command launches the app without loading the file.
+To update on Linux, download and verify the new AppImage, then replace the old one.
 
 **Windows and macOS.** The unsigned builds may trigger a warning. Windows SmartScreen
 wants *More info ▸ Run anyway*, and macOS Gatekeeper wants a right-click ▸
