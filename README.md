@@ -307,7 +307,7 @@ honest about it: a frame that overruns its slot is counted as dropped.
 |---|---|---|
 | [**Web demo**](https://thijnperd.github.io/dither-studio/) | **maintained** | Nothing to install: a static page published from [`demo/`](demo/) by GitHub Pages. It has its own shell, tuned for desktop, tablet and phone. |
 | [**Launcher**](launcher/) | frozen | The same console in a Chromium app window with a profile of its own, started by a script in the folder — no install, no registry entry. |
-| [**Desktop app**](desktop/) | **active** | The real application: native menus and dialogs, a built-in tutorial, video and webcam, and proofs saved as files. Windows and macOS. |
+| [**Desktop app**](desktop/) | **active** | The real application: native menus and dialogs, a built-in tutorial, video and webcam, and proofs saved as files. Windows, macOS and Linux. |
 
 All three share one engine, [`dither.js`](launcher/dither.js): DOM-free, with
 one canonical source and generated copies. `desktop/tools/sync-renderer.js`
@@ -347,8 +347,23 @@ onto the proof, paste one, or use **Open image…** to bring your own.
 |---|---|
 | Windows | `Dither-Studio-Setup-<version>.exe` installs it (per user, choose the folder, Start menu entry); `Dither-Studio-<version>-portable.exe` runs from anywhere without installing |
 | macOS | `Dither-Studio-<version>-arm64.dmg` on Apple silicon, `-x64.dmg` on Intel: open the disk image and drag the app to Applications. The matching `.zip` is the asset the built-in updater uses; you do not need it for a first install |
+| Linux x86_64 | Download the full Electron app as `Dither-Studio-<version>-x86_64.AppImage` and its matching `.AppImage.sha256` file. No system-wide installation is required. |
 
-Neither build is signed, so each system will ask once — Windows SmartScreen
+**Linux.** In the download folder, verify the checksum before running the app.
+Replace `1.6.0` with the version you downloaded.
+
+```bash
+sha256sum -c Dither-Studio-1.6.0-x86_64.AppImage.sha256 &&
+  chmod +x Dither-Studio-1.6.0-x86_64.AppImage &&
+  ./Dither-Studio-1.6.0-x86_64.AppImage
+```
+
+If FUSE is unavailable, add `--appimage-extract-and-run` to the last command.
+The app uses native Open and Save dialogs. An AppImage integration tool can
+register its launcher, icon and supported file types. To update on Linux,
+download and verify the new AppImage, then replace the old one.
+
+**Windows and macOS.** The unsigned builds may trigger a warning. Windows SmartScreen
 wants *More info ▸ Run anyway*, and macOS Gatekeeper wants a right-click ▸
 *Open* the first time. A newer setup removes any older Dither Studio it finds;
 presets, panel layout and tutorial progress in `%APPDATA%\Dither Studio` are
@@ -412,8 +427,8 @@ keep working from `file://`, from a share, or from the published site. The
 desktop app reads and writes files only through the system's own dialogs, keeps
 its state in its own profile folder, and talks to no server except the public
 GitHub release check and, when you ask it to import one, `lospec.com` for that
-palette's JSON: no account, no telemetry, no analytics. You can update from
-*Help ▸ Check for Updates…*, and the press works with no connection.
+palette's JSON: no account, no telemetry, no analytics. On Windows and macOS, update from
+*Help ▸ Check for Updates…*. The press works with no connection.
 
 ## Checks
 

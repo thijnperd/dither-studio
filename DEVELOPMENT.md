@@ -208,8 +208,10 @@ Check for Updates…* and *Help ▸ What's New…* expose the same paths by hand
 
 **Always build through GitHub Actions.** `.github/workflows/build.yml` is the
 only supported packaging and release path. It runs the tests and the full smoke
-set on Windows and macOS, builds the installer and disk images, and the release
-job attaches those artifacts to a `v<version>` tag. Do not package a release on
+set on Windows and macOS. On Ubuntu x86_64 it builds the AppImage with
+`npm run dist:linux`, validates the desktop entry and runs the workflow and
+render suites against the packaged app under Xvfb. The release job attaches
+the builds and SHA-256 checksums to a `v<version>` tag. Do not package a release on
 a workstation, and never upload a local `dist/` output.
 
 Validate locally with the checks, not with a release build:

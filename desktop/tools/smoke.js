@@ -96,8 +96,10 @@ if (name === 'render') {
   fs.writeFileSync(path.join(dir, 'broken.png'), 'not a PNG');
 }
 
-const result = spawnSync(electron, [
-  '.', '--smoke',
+// Exercise the packaged entry point even on CI hosts without a FUSE mount.
+const appImage = env.DITHER_SMOKE_APPIMAGE;
+const result = spawnSync(appImage || electron, [
+  appImage ? '--appimage-extract-and-run' : '.', '--smoke',
   '--smoke-script', path.join(__dirname, SUITES[name].script),
 ], { cwd: desktop, env: env, stdio: 'inherit' });
 

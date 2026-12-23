@@ -1,6 +1,7 @@
 {
   "name": "dither-studio-desktop",
   "productName": "Dither Studio",
+  "desktopName": "dither-studio.desktop",
   "version": "1.6.0",
   "description": "Dither Studio as a desktop application: the offline dithering press in its own window, with native open/save, a tool rail, a panel dock and a guided tutorial.",
   "author": "Thijn Köhne",
@@ -28,6 +29,7 @@
     "smoke:list": "node tools/smoke.js list",
     "pack": "electron-builder --win --dir",
     "dist": "electron-builder --win",
+    "dist:linux": "electron-builder --linux AppImage --x64 --publish never",
     "dist:mac": "electron-builder --mac",
     "build": "node tools/sync-renderer.js && node tools/build-checks.js && electron-builder --win --publish never"
   },
@@ -62,6 +64,25 @@
         "to": "CHANGELOG.md"
       }
     ],
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "linux": {
+      "executableName": "dither-studio",
+      "artifactName": "Dither-Studio-${version}-x86_64.${ext}",
+      "icon": "build/icon.png",
+      "category": "Graphics",
+      "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "GenericName": "Image and video dithering"
+        }
+      },
+      "mimeTypes": [
+        "image/png", "image/jpeg", "image/webp", "image/avif", "image/bmp", "image/gif",
+        "video/mp4", "video/webm", "video/quicktime", "video/x-matroska", "video/x-m4v"
+      ]
+    },
     "win": {
       "icon": "build/icon.png",
       "target": [

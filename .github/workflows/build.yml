@@ -2,7 +2,7 @@ name: build
 
 # Builds the desktop app on GitHub, so no installer has to be built by hand.
 # Every push that touches the app or the shared engine runs the checks and then
-# packages the platform it can: the Windows setup and portable exe, and the
+# packages the Windows setup and portable exe, Linux x86_64 AppImage and
 # macOS disk images and zip - arm64 for Apple silicon, x64 for Intel. Pushing a
 # `v<version>` tag also attaches every artifact to that tag's GitHub release.
 #
@@ -256,13 +256,64 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  linux:
+    name: Linux x86_64 AppImage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Check the release version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+
+      - name: Check the desktop sources
+        run: |
+          npm ci
+          node tools/sync-renderer.js --check
+          npm test
+
+      - name: Package the Linux desktop
+        run: npm run dist:linux
+
+      - name: Validate the desktop entry and exercise the packaged app
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth desktop-file-utils libgtk-3-0t64 libasound2t64 libnss3
+          version=$(node -p "require('./package.json').version")
+          export DITHER_SMOKE_APPIMAGE="$PWD/dist/Dither-Studio-$version-x86_64.AppImage"
+          "$DITHER_SMOKE_APPIMAGE" --appimage-extract '*.desktop'
+          desktop-file-validate squashfs-root/dither-studio.desktop
+          grep -Fx "X-AppImage-Version=$version" squashfs-root/dither-studio.desktop
+          xvfb-run -a npm run smoke:workflow
+          xvfb-run -a npm run smoke:render
+          cd dist
+          sha256sum *.AppImage > "Dither-Studio-$version-x86_64.AppImage.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dither-studio-linux
+          path: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.AppImage.sha256
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     name: release
-    needs: [windows, macos]
-    # Runs as soon as the Windows build is green: the macOS job only waits in
-    # the queue, and a cancelled macOS job must not keep the release back.
-    # When the macOS build did finish, its files are added on the same page.
-    if: always() && needs.windows.result == 'success' && startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux]
+    # A cancelled macOS job must not keep the other builds from shipping.
+    if: always() && needs.windows.result == 'success' && needs.linux.result == 'success' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       # The notes are read out of CHANGELOG.md, so this job needs the tree
@@ -276,8 +327,13 @@ jobs:
           name: dither-studio-windows
           path: dist
 
-      # The macOS build is optional: a tag can release with the Windows files
-      # alone when the macOS job did not finish.
+      - name: Collect the Linux build
+        uses: actions/download-artifact@v4
+        with:
+          name: dither-studio-linux
+          path: dist
+
+      # The macOS build is optional.
       - name: Collect the macOS build, when it ran
         uses: actions/download-artifact@v4
         continue-on-error: true
@@ -295,14 +351,15 @@ jobs:
           cd dist
           ls -l
           shopt -s nullglob
-          files=( *.exe *.dmg *.zip )
+          sha256sum -c "Dither-Studio-${GITHUB_REF_NAME#v}-x86_64.AppImage.sha256"
+          files=( *.exe *.dmg *.zip *.AppImage )
           ((${#files[@]})) || { echo "no build files to checksum"; exit 1; }
           sha256sum "${files[@]}" > SHA256SUMS.txt
           test -s SHA256SUMS.txt || { echo "no checksums were written"; exit 1; }
           cat SHA256SUMS.txt
 
       # One job owns the release, so the platforms cannot race to create it.
-      # It runs when the Windows build is green; macOS files join when present.
+      # It runs when the Windows and Linux builds are green; macOS files join when present.
       - name: Attach every build to the release
         shell: bash
         env:
@@ -331,7 +388,9 @@ jobs:
                 ""
             fi
             printf '%s\n' \
-              "**Checksums.** Every asset is listed in SHA256SUMS.txt, and the built-in updater refuses a download that does not match its published SHA-256." \
+              "**Linux x86_64** — Download Dither-Studio-$version-x86_64.AppImage, make it executable with chmod +x and run it. Download a new AppImage to update." \
+              "" \
+              "**Checksums.** Every application build is listed in SHA256SUMS.txt, and the built-in updater refuses a download that does not match its published SHA-256." \
               "" \
               "Builds are signed and notarized when this repository holds the signing secrets (a macOS Developer ID certificate and Apple notarization credentials, a Windows code-signing certificate). Without them the builds are unsigned: Windows SmartScreen may warn on the first run (choose More info, then Run anyway), and macOS Gatekeeper will refuse a plain double-click (right-click the app and choose Open, or allow it under System Settings then Privacy & Security)."
           } > "$RUNNER_TEMP/notes.md"
