@@ -340,7 +340,9 @@ map, the whole effects stack.
 | **Play / Pause** | Starts and stops the frame clock (transport sits under the viewport, with the frame readout) |
 | **Frame rate** | 1–30 fps. Slider drags still work while playing |
 | **Temporal dither** | How the seed — the random part of the recipe — is spent over time |
-| **● Record WebM** | Records the dithered canvas through `MediaRecorder` (VP9/VP8) and downloads it; auto-stops at 60 seconds |
+| **● Record WebM** | Records the dithered canvas without sound through `MediaRecorder` (VP9/VP8). Stops after 60 seconds |
+
+To keep source audio, use [MP4 export in the desktop app](desktop/GUIDE.md#8-clips-webcams-and-recording) with FFmpeg and ffprobe.
 
 | Temporal rule | What a frame does | Good for |
 |---|---|---|
@@ -380,7 +382,7 @@ no shader pipeline.
 | **PNG** | pick `1× / 2× / 4× / 8×`, then **Export** | Nearest-neighbour scaling, so the pixel grid stays crisp; 8× of a 1600 px working image is 12800 px — big, but it is your disk |
 | **Clipboard** | **Copy PNG** | Pastes straight into a document or chat |
 | **Text** | **Type → Print with characters**, then **Export .txt** | The character grid as displayed |
-| **WebM** | **Motion → ● Record WebM** | Video mode only; VP9 where the browser supports it, 60 s cap |
+| **WebM** | **Motion → ● Record WebM** | Silent video only, VP9 where the browser supports it, 60 s cap |
 | **Recipe** | **Presets → Export JSON** / **Import JSON** | A settings file you can share or keep; import merges it over the defaults, and a version 2 file also carries Type mode |
 
 Practical notes:

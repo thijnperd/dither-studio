@@ -335,12 +335,26 @@ you did not point it at.
   captures silent playback to a WebM — the recording pulses in the accent colour
   while it runs, and the file lands through the same system save dialog.
 
-### Export a clip with sound (desktop development build)
+### Export a clip with sound (desktop v1.7.0)
 
-Install a trusted FFmpeg build with the **libx264** video encoder and **AAC**
-audio encoder. Make `ffmpeg` and `ffprobe` available on your system PATH and
-restart Dither Studio. On macOS the app also checks `/opt/homebrew/bin` and
-`/usr/local/bin`. You can check the available encoders with `ffmpeg -encoders`.
+MP4 export uses two local command-line tools, **ffmpeg** and **ffprobe**.
+Dither Studio does not bundle or download them. Choose a build with the
+**libx264** video encoder and **AAC** audio encoder.
+
+- **Windows** — Choose a Windows build from the [FFmpeg download page](https://ffmpeg.org/download.html).
+  Extract the archive to a permanent folder. In **Edit environment variables
+  for your account**, edit **Path** and add the full path of the `bin` folder
+  containing both `ffmpeg.exe` and `ffprobe.exe`.
+- **macOS** — With [Homebrew](https://formulae.brew.sh/formula/ffmpeg),
+  run `brew install ffmpeg`. The app checks `/opt/homebrew/bin` and
+  `/usr/local/bin` as well as PATH.
+- **Linux** — Install your distribution's FFmpeg package. On Debian or
+  Ubuntu, run `sudo apt install ffmpeg`. If you install the tools manually,
+  add their directory to the PATH used by your desktop session.
+
+Open a new terminal and run `ffmpeg -version` and `ffprobe -version`.
+Both should print a version. Check that `ffmpeg -encoders` lists `libx264`
+and `aac`. Completely quit and reopen Dither Studio after setup.
 
 1. Choose **File ▸ Open Clip…**. The clip must play in the app and decode in FFmpeg.
 2. In **Motion**, set **Frame rate** and **Temporal dither**. Check your recipe
@@ -360,7 +374,7 @@ Clips without audio stay silent. Other tracks and subtitles are omitted.
 
 If FFmpeg is unavailable or fails, the app reports the problem in Motion.
 **Record WebM** still captures silent playback without FFmpeg. Use WebM for
-a webcam or an animated still. MP4 export isn't in the v1.6.0 downloads.
+a webcam or an animated still. Browser WebM recording is also silent.
 
 ## 9. Plugins, the Color Scheme Maker and the animation timeline
 

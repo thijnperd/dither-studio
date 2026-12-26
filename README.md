@@ -3,18 +3,18 @@
 Dither Studio is an offline dithering workbench for images and video.
 Pick a screen and an ink set, grade the picture, then stack effects or give
 each subject its own recipe. Save a PNG, copy the proof, print a grid of
-characters, record a WebM or keep the recipe as JSON.
+characters, export a clip or keep the recipe as JSON.
 
-**[Download Dither Studio on itch.io](https://thijnperd.itch.io/ditherstudio)** ·
-[GitHub releases and checksums](https://github.com/thijnperd/dither-studio/releases/latest) ·
+**[Desktop releases and checksums on GitHub](https://github.com/thijnperd/dither-studio/releases/latest)** ·
+**[Dither Studio on itch.io (v1.6.0)](https://thijnperd.itch.io/ditherstudio)** ·
 [Try the web demo](https://thijnperd.github.io/dither-studio/)
 
 The desktop app runs on Windows, macOS and Linux. The web demo opens without
 an install or account. Your pictures and clips stay on your machine.
 
-**In development on main** — [MP4 export with source audio](#video-export)
-for desktop clips requires local FFmpeg and ffprobe. The v1.6.0 downloads
-on itch.io and GitHub record clips as silent WebM.
+**New in desktop v1.7.0** — [Export MP4 with source audio](#video-export).
+Install FFmpeg and ffprobe separately for this feature. The browser and
+the v1.6.0 downloads on itch.io record silent WebM.
 
 **Read the guides** — [GUIDE.md](GUIDE.md) walks the console, [desktop/GUIDE.md](desktop/GUIDE.md) the app window, and [CHANGELOG.md](CHANGELOG.md) records every release.
 
@@ -60,7 +60,7 @@ Undo a brush stroke, a layer change or a recipe with **Ctrl+Z**.
 
 The [shared engine](launcher/dither.js) defines the screens, palettes and
 effects. The [desktop catalogue](desktop/src/plugins/catalogue.json) lists
-the optional tools and packs. The counts below refer to v1.6.0.
+the optional tools and packs. The counts below refer to v1.7.0.
 
 ![The Council of the Gods, rebuilt in the EGA sixteen inks by Yliluoma polished ordering at a pixel size of 2](examples/council-yliluoma-ega.png)
 
@@ -301,12 +301,15 @@ honest about it: a frame that overruns its slot is counted as dropped.
 
 ### Video export
 
-In the **desktop development build**, open a file with **File ▸ Open Clip…**,
+In **desktop v1.7.0**, open a file with **File ▸ Open Clip…**,
 choose the frame rate and temporal dither in **Motion**, then select **Export
 MP4…**. The app renders the whole clip from the beginning at the working size
 and keeps the first audio track. AAC is copied directly. Other audio is
 converted to AAC. A silent clip stays silent.
-[Setup, limits and cancellation](desktop/GUIDE.md#8-clips-webcams-and-recording).
+
+For MP4, install a [build of FFmpeg](https://ffmpeg.org/download.html) with
+libx264 and AAC support. Put both `ffmpeg` and `ffprobe` on your PATH and
+restart Dither Studio. [Setup by platform, limits and cancellation](desktop/GUIDE.md#8-clips-webcams-and-recording).
 
 The web demo, launcher, webcams and still animations use **WebM** for video
 recording. WebM captures the live canvas without sound.
@@ -360,17 +363,17 @@ onto the proof, paste one, or use **Open image…** to bring your own.
 | Linux x86_64 | Download the full Electron app as `Dither-Studio-<version>-x86_64.AppImage` and its matching `.AppImage.sha256` file. No system-wide installation is required. |
 
 **Linux.** In the download folder, verify the checksum before running the app.
-Replace `1.6.0` with the version you downloaded.
+Replace `1.7.0` with the version you downloaded.
 
 ```bash
-sha256sum -c Dither-Studio-1.6.0-x86_64.AppImage.sha256 &&
-  chmod +x Dither-Studio-1.6.0-x86_64.AppImage &&
-  ./Dither-Studio-1.6.0-x86_64.AppImage
+sha256sum -c Dither-Studio-1.7.0-x86_64.AppImage.sha256 &&
+  chmod +x Dither-Studio-1.7.0-x86_64.AppImage &&
+  ./Dither-Studio-1.7.0-x86_64.AppImage
 ```
 
 If FUSE is unavailable, add `--appimage-extract-and-run` to the last command.
-An AppImage integration tool can register the launcher and icon. In v1.6.0,
-use the app’s native Open dialog or drag a file onto the preview. A file
+An AppImage integration tool can register the launcher and icon. Use the
+app’s native Open dialog or drag a file onto the preview. A file
 manager’s **Open With** command launches the app without loading the file.
 To update on Linux, download and verify the new AppImage, then replace the old one.
 
@@ -429,7 +432,7 @@ and the video rules.
 | Clipboard | **Copy PNG** puts the current proof on the system clipboard |
 | Text | **Text mode** on, then **Export .txt** — the character grid itself |
 | WebM | **Record** captures silent playback in real time, capped at 60 s |
-| MP4 (desktop main, unreleased) | **Motion ▸ Export MP4…** renders a clip with local FFmpeg (H.264 and the first audio track as AAC) |
+| MP4 (desktop v1.7.0) | **Motion ▸ Export MP4…** renders a clip with local FFmpeg (H.264 and the first audio track as AAC) |
 | Recipe | **Presets → Export JSON** writes the current settings, and Type mode beside them; importing merges them over the defaults and applies the type block when the file has one |
 | Palette pack | **Color Scheme Maker → Export pack…** writes a declarative plugin package that installs through **Plugin Manager → Install from file…** |
 

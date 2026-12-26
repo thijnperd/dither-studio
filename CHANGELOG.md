@@ -10,6 +10,22 @@ extracts it with `awk` — so the release page and this file cannot drift apart.
 A tag with no section here fails the build instead of publishing an empty
 release page; that is deliberate.
 
+## 1.7.0 — MP4 export with source audio (2026-12-26)
+
+- **Export a clip with sound.** Choose **File ▸ Open Clip…**, set the frame
+  rate and temporal dither in **Motion**, then choose **Export MP4…**.
+  The desktop app renders the full clip as H.264 at the working size.
+  It copies the first audio track if it is AAC and converts other audio to
+  AAC. Silent clips stay silent.
+- **Follow the export.** Progress shows how much of the clip has been
+  rendered. Cancel without replacing an existing file. The app also
+  protects the source clip from being overwritten.
+- **Set up MP4 export.** Install FFmpeg with libx264 and AAC support, put
+  both `ffmpeg` and `ffprobe` on your PATH and restart Dither Studio.
+  These tools are separate from the app. See the [desktop setup guide](https://github.com/thijnperd/dither-studio/blob/v1.7.0/desktop/GUIDE.md#8-clips-webcams-and-recording).
+- **WebM recording** still captures silent playback without FFmpeg in the
+  browser, launcher and desktop app.
+
 ## 1.6.0 — The Workspace Update (2026-12-22)
 
 - **A clearer workspace.** All twelve desktop panel shortcuts fit in the
