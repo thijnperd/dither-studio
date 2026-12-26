@@ -1094,7 +1094,8 @@
 
   const beforeStep = DS.state().name;
   DS.command('file-demo');
-  await wait(150);
+  for (let i = 0; i < 100 && DS.state().name === beforeStep; i++) await wait(25);
+  await window.__dither.whenRendered();
   const after = window.DS.state();
   report.notes.state = after;
   check('the built-in samples travel with the app and one of them is loaded',

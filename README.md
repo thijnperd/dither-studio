@@ -1,22 +1,21 @@
 # Dither Studio
 
-Dither Studio is an offline dithering workbench for images and video. Load a
-picture or a clip, choose one of **52 algorithms** (including a **No dither**
-passthrough; five arrive with the Chapbook Press plugin) and one of **30 built-in ink sets** (plus **25 inspired palettes**
-across five installable palette packs), isolate subjects with **Layers & Object
-Detection** so each object can carry its own algorithm, palette and effects,
-grade the tone and detail, stack up to **25 effects**, and keep what comes out
-— a PNG at up to 8×, the clipboard, a grid of text characters, a WebM
-recording, or the recipe itself as JSON.
+Dither Studio is an offline dithering workbench for images and video.
+Pick a screen and an ink set, grade the picture, then stack effects or give
+each subject its own recipe. Save a PNG, copy the proof, print a grid of
+characters, record a WebM or keep the recipe as JSON.
 
-Everything runs on your machine. The web demo is a static page: no server, no
-build step, no account. The desktop app reads and writes local files through the
-operating system's own dialogs. Its network use is the update check (and the
-download you approve) plus the Lospec palette you explicitly import; the press
-itself never leaves the machine.
+**[Download Dither Studio on itch.io](https://thijnperd.itch.io/ditherstudio)** ·
+[GitHub releases and checksums](https://github.com/thijnperd/dither-studio/releases/latest) ·
+[Try the web demo](https://thijnperd.github.io/dither-studio/)
 
-**Try the web demo** — <https://thijnperd.github.io/dither-studio/>, nothing to install.
-**Download the desktop app** — [the latest release](https://github.com/thijnperd/dither-studio/releases/latest).
+The desktop app runs on Windows, macOS and Linux. The web demo opens without
+an install or account. Your pictures and clips stay on your machine.
+
+**In development on main** — [MP4 export with source audio](#video-export)
+for desktop clips requires local FFmpeg and ffprobe. The v1.6.0 downloads
+on itch.io and GitHub record clips as silent WebM.
+
 **Read the guides** — [GUIDE.md](GUIDE.md) walks the console, [desktop/GUIDE.md](desktop/GUIDE.md) the app window, and [CHANGELOG.md](CHANGELOG.md) records every release.
 
 ![Dither Studio showing Oedipus and the Sphinx in the Sweetie 16 palette, with the twelve panel shortcuts and Press controls on the right](docs/desktop-app.png)
@@ -59,9 +58,9 @@ Undo a brush stroke, a layer change or a recipe with **Ctrl+Z**.
 
 ## What it does
 
-**Dither Studio is an offline press that rebuilds a picture or a clip out of one
-palette's marks — 52 algorithms, 30 ink sets, per-object layers, a 25-effect
-stack and video, with no account and no server.**
+The [shared engine](launcher/dither.js) defines the screens, palettes and
+effects. The [desktop catalogue](desktop/src/plugins/catalogue.json) lists
+the optional tools and packs. The counts below refer to v1.6.0.
 
 ![The Council of the Gods, rebuilt in the EGA sixteen inks by Yliluoma polished ordering at a pixel size of 2](examples/council-yliluoma-ega.png)
 
@@ -69,15 +68,15 @@ stack and video, with no account and no server.**
 sixteen inks at a pixel size of 2. Every file in [`examples/`](examples/) is
 saved from the engine this way and carries its own recipe.*
 
-- **52 algorithms (including No dither).** A **No dither (original image)**
-  passthrough alongside classic ordered screens (Bayer 2–16, clustered-dot,
+- **47 standard algorithm choices**, including **No dither**. Choose from
+  classic ordered screens (Bayer 2–16, clustered-dot,
   halftone, line and diagonal screens, checks), void-and-cluster, blue noise,
   IGN, R2, crosshatch, stochastic dithers, three Yliluoma colour-mixing plans,
   fourteen error-diffusion kernels, and three structure-aware screens that read
-  the image's own contours instead of tiling over it. **Five Chapbook presses**
-  *(plugin)* — crosscut, burin lines, contour rules, stipple grain and relief
-  block — build
-  a seeded burin screen from the picture's own iso-luma bands, with line angle,
+  the image's own contours instead of tiling over it. The desktop **Chapbook
+  Press** plugin brings the total to **52**. Its five presses — crosscut, burin
+  lines, contour rules, stipple grain and relief block — build a seeded burin
+  screen from the picture's own iso-luma bands, with line angle,
   spacing, weight, roughness and curvature under your control.
 - **Layers & Object Detection (desktop).** Open the **Layers** station
   (`Ctrl+L`, or the stack button in the tool rail) to run offline automatic
@@ -91,19 +90,18 @@ saved from the engine this way and carries its own recipe.*
   masks)** post layer so you can stack effects and glow over the entire
   composited image after all masks are blended, with clean mask-free PNG
   exports.
-- **30 built-in ink sets + 25 inspired palettes.** 1-bit black and white, Game Boy, Game Boy Pocket, C64, NES,
+- **30 built-in ink sets.** 1-bit black and white, Game Boy, Game Boy Pocket, C64, NES,
   ZX Spectrum, CGA, EGA, Apple II, MSX, Macintosh II, Teletext, Virtual Boy,
   PICO-8, Gruvbox, Sweetie 16, Endesga 16, Nord, three Cyberpunk sets (Breach,
   Acid and Holo), three grey ramps, and six single-ink sets (amber, sepia, cyan,
-  blueprint, matrix green, ice), plus five installable palette packs inspired by
+  blueprint, matrix green, ice), plus 25 optional palettes in five desktop packs inspired by
   Studio AAA's free downloads (**Paradise**, **Spooky Halloween**, **Moody
-  Matrix**, **Autumn**, and **Medieval**). In a colour mode every output pixel
-  is exactly one of the palette's inks.
+  Matrix**, **Autumn**, and **Medieval**). Tone maps and effects can change the colours after dithering.
 - **Tone, detail, ink.** Black and white point, gamma, brightness, contrast,
-  saturation and hue; blur, unsharp mask and median denoise; and **13 tone
-  maps** that re-ink a finished dither — so a 1-bit proof stays exactly two
+  saturation and hue; blur, unsharp mask and median denoise; and **12 tone
+  maps** (plus None) that re-ink a finished dither — so a 1-bit proof stays exactly two
   inks — including your own ink and paper.
-- **25 effects in a stack.** Chromatic aberration, JPEG blocks, scanlines,
+- **16 standard effects and nine desktop plugin effects.** Chromatic aberration, JPEG blocks, scanlines,
   grain, pixel sort, wave, drip, kaleidoscope, dead pixels, vignette, CRT
   bloom, ripple, starfield, tape tracking, channel roll, temporal variation,
   Glyphwright, crepuscular rays, Epsilon glow, riso misprint, phosphor mask,
@@ -114,7 +112,7 @@ saved from the engine this way and carries its own recipe.*
   or click directly onto the proof.
 - **Chunky pixels.** A pixel size of 1–16 box-averages the picture before
   dithering and upscales it without smoothing, for pixel-art output.
-- **Text mode, now Glyph Foundry** *(plugin)*. Print the proof as classic ASCII, dense
+- **Text mode with optional Glyph Foundry sets.** Print the proof as classic ASCII, dense
   shades, blocks, runes, illuminated script, symbols, hex or binary, and choose
   how the glyphs are distributed: **Classic** (one ramp by tone), **Dither**
   (ordered glyph mixing) or **Contour** (dense at the edges). Inject your own
@@ -186,7 +184,7 @@ saved from the engine this way and carries its own recipe.*
   in parchment, charcoal and terracotta — panels, menus, dialogs, sliders and
   the checkerboard follow the same tokens — and remembers the choice per
   machine.
-- **26 built-in recipes.** Whole setups — algorithm, palette, grading, effects
+- **26 built-in desktop recipes.** Whole setups — algorithm, palette, grading, effects
   and glow — applied in one pick, from Newsprint and Halftone Noir to VHS Decay,
   Sweetie Postcard, Tape Deck and the three structure-aware looks.
   *Noctua · Eclipse Scripture (Foundry)* also carries Type mode, so the rune
@@ -200,10 +198,10 @@ saved from the engine this way and carries its own recipe.*
   rail.
 - **A demo that is honest about itself.** On a desktop the web demo is a shop
   window: six recipes, no plugins and no custom palette import, with a download
-  link that says what the app adds. On a phone or tablet it unlocks all 27
-  recipes (the 25 built-ins plus the two Dreamy Cyberpunk recipes) and every
-  palette, because the desktop app does not run there.
-- **Updates in the app.** *Help ▸ Check for Updates…* opens the About page with
+  link that says what the app adds. Touch devices get all 27 demo
+  recipes (including the two Dreamy Cyberpunk recipes) and every built-in
+  palette.
+- **In-app updates on Windows and macOS.** *Help ▸ Check for Updates…* opens the About page with
   the update row in view, reads the public GitHub release and installs the
   build for this machine when you agree; after an update, *What's New* shows
   the matching changelog section once. The same Help window holds the guide and
@@ -301,6 +299,18 @@ tone holds, and **crawl** slides an ordered screen a pixel per frame. Video runs
 on a working frame capped at 720 px on its longest side, and the readout stays
 honest about it: a frame that overruns its slot is counted as dropped.
 
+### Video export
+
+In the **desktop development build**, open a file with **File ▸ Open Clip…**,
+choose the frame rate and temporal dither in **Motion**, then select **Export
+MP4…**. The app renders the whole clip from the beginning at the working size
+and keeps the first audio track. AAC is copied directly. Other audio is
+converted to AAC. A silent clip stays silent.
+[Setup, limits and cancellation](desktop/GUIDE.md#8-clips-webcams-and-recording).
+
+The web demo, launcher, webcams and still animations use **WebM** for video
+recording. WebM captures the live canvas without sound.
+
 ## Three builds, one engine
 
 | Build | State | What it is for |
@@ -345,7 +355,7 @@ onto the proof, paste one, or use **Open image…** to bring your own.
 
 | Platform | Files |
 |---|---|
-| Windows | `Dither-Studio-Setup-<version>.exe` installs it (per user, choose the folder, Start menu entry); `Dither-Studio-<version>-portable.exe` runs from anywhere without installing |
+| Windows x64 | `Dither-Studio-Setup-<version>.exe` installs it (per user, choose the folder, Start menu entry); `Dither-Studio-<version>-portable.exe` runs from anywhere without installing |
 | macOS | `Dither-Studio-<version>-arm64.dmg` on Apple silicon, `-x64.dmg` on Intel: open the disk image and drag the app to Applications. The matching `.zip` is the asset the built-in updater uses; you do not need it for a first install |
 | Linux x86_64 | Download the full Electron app as `Dither-Studio-<version>-x86_64.AppImage` and its matching `.AppImage.sha256` file. No system-wide installation is required. |
 
@@ -386,7 +396,7 @@ installed or registered, and deleting that profile resets the app.
 | macOS | double-click [`launcher/Dither Studio.command`](launcher/Dither%20Studio.command) (right-click ▸ *Open* the first time) |
 | Linux | [`./launcher/dither-studio.sh`](launcher/dither-studio.sh), made executable once |
 | Any browser | open [`launcher/index.html`](launcher/index.html) |
-| Desktop, from source | `cd desktop && npm install && npm start` — Node 20 or newer, Electron the only runtime |
+| Desktop, from source | `cd desktop && npm install && npm start` — Node 22.12 or newer, plus FFmpeg and ffprobe for MP4 |
 
 Keep `launcher/` together: the launchers look for `index.html` beside
 themselves.
@@ -418,18 +428,14 @@ and the video rules.
 | PNG | **Export** at 1×, 2×, 4× or 8× the working resolution, nearest-neighbour, so the pixel grid stays crisp |
 | Clipboard | **Copy PNG** puts the current proof on the system clipboard |
 | Text | **Text mode** on, then **Export .txt** — the character grid itself |
-| WebM | **Record** in video mode, which stops itself after 60 s |
+| WebM | **Record** captures silent playback in real time, capped at 60 s |
+| MP4 (desktop main, unreleased) | **Motion ▸ Export MP4…** renders a clip with local FFmpeg (H.264 and the first audio track as AAC) |
 | Recipe | **Presets → Export JSON** writes the current settings, and Type mode beside them; importing merges them over the defaults and applies the type block when the file has one |
 | Palette pack | **Color Scheme Maker → Export pack…** writes a declarative plugin package that installs through **Plugin Manager → Install from file…** |
 
-Nothing leaves the machine. The web builds are static files — one page, one
-stylesheet and local scripts — so they
-keep working from `file://`, from a share, or from the published site. The
-desktop app reads and writes files only through the system's own dialogs, keeps
-its state in its own profile folder, and talks to no server except the public
-GitHub release check and, when you ask it to import one, `lospec.com` for that
-palette's JSON: no account, no telemetry, no analytics. On Windows and macOS, update from
-*Help ▸ Check for Updates…*. The press works with no connection.
+Media processing is local. The desktop app can contact GitHub for updates
+and plugin packages, and Lospec when you request a palette. No account is
+required. The press works offline.
 
 ## Checks
 

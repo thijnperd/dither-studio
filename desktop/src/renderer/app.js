@@ -125,7 +125,7 @@
     videoToggle: $('video-toggle'), videoFps: $('video-fps'), videoFpsValue: $('video-fps-value'),
     videoFpsRow: $('video-fps-row'), videoTemporal: $('video-temporal'),
     videoTemporalRow: $('video-temporal-row'), videoRecord: $('video-record'),
-    videoRecordRow: $('video-record-row'), videoNote: $('video-note'),
+    videoMp4: $('video-mp4'), videoRecordRow: $('video-record-row'), videoNote: $('video-note'),
     wrap: $('canvas-wrap'), canvas: $('canvas'),
     // rail navigation and the viewport bar
     rail: $('rail'), jump: $('jump'),
@@ -4574,7 +4574,7 @@
       getCanvas: function () { return el.canvas; },
     })
     : null;
-  const videoState = { temporal: 'shimmer', ready: false };
+  const videoState = { temporal: 'shimmer', ready: false, clipId: null, exporting: false };
 
   // The animation timeline is a separate controller, like video.js: it owns
   // the clock and the track rows, while this shell decides what a frame means.
@@ -4639,7 +4639,7 @@
   // The recipe travels per frame, so sliders and presets keep working during
   // playback; only the temporal rule varies frame to frame. That rule lives
   // in the core (D.temporalSettings), where node test.js can cover it.
-  function videoSettingsFor(frameIndex) {
+  function videoRecipe() {
     const s = state.settings;
     const next = {};
     for (const key in s) next[key] = s[key];
@@ -4648,7 +4648,11 @@
     next.screen = { smooth: s.screen.smooth, flow: s.screen.flow, streak: s.screen.streak };
     next.glow = { radius: s.glow.radius, intensity: s.glow.intensity };
     next.glitches = deriveGlitches();
-    return D.temporalSettings(next, frameIndex, videoState.temporal);
+    return next;
+  }
+
+  function videoSettingsFor(frameIndex) {
+    return D.temporalSettings(videoRecipe(), frameIndex, videoState.temporal);
   }
 
   // The status bar during video mode: frame, rate, drops, and a REC flag. The
@@ -4692,12 +4696,15 @@
     el.videoFpsRow.hidden = !show;
     el.videoTemporalRow.hidden = !show;
     el.videoRecordRow.hidden = !show;
+    el.videoMp4.hidden = !show || !videoState.clipId;
     el.transport.hidden = !show;
     el.videoToggle.disabled = !show;
     syncGroupNotes();
   }
 
-  async function startVideo(kind, file) {
+  async function startVideo(kind, file, clipId) {
+    videoState.clipId = null;
+    el.videoMp4.hidden = true;
     if (!video) {
       videoStatus('Video mode needs video.js, which did not load.');
       return false;
@@ -4707,8 +4714,14 @@
       if (kind === 'webcam') await video.webcam();
       else await video.load(file);
     } catch (err) {
+      videoStop();
       videoStatus('Video could not start: ' + ((err && err.message) || 'unknown error'));
       return false;
+    }
+    videoState.clipId = clipId || null;
+    if (clipId) {
+      setGroup('motion', true);
+      videoStatus('MP4 keeps the first audio track using FFmpeg. WebM records silent playback.');
     }
     videoState.ready = true;
     cancelStill();
@@ -4720,6 +4733,7 @@
     state.name = kind === 'webcam' ? 'webcam' : 'video';
     state.zoom = null;
     videoShowRows(true);
+    if (clipId) revealGroup('motion');
     el.videoToggle.textContent = 'Play';
     video.setFps(el.videoFps.value);
     videoState.temporal = el.videoTemporal.value;
@@ -4730,6 +4744,7 @@
 
   function startSynthetic(width, height) {
     if (!video) return null;
+    videoState.clipId = null;
     video.synthetic(width, height);
     videoState.ready = true;
     cancelStill();
@@ -4749,6 +4764,8 @@
 
   function videoStop() {
     if (!state.videoOn) return;
+    if (videoState.exporting) desktop.cancelMp4();
+    videoState.clipId = null;
     state.videoOn = false;
     videoState.ready = false;
     state.name = state.stillName || state.name;
@@ -4765,6 +4782,66 @@
     videoStatus('Play a clip or the webcam through the press. Transport and frame readout sit under the viewport.');
   }
 
+  async function exportMp4() {
+    if (videoState.exporting) {
+      desktop.cancelMp4();
+      videoStatus('Cancelling MP4…');
+      return;
+    }
+    const { clipId, temporal } = videoState;
+    if (!clipId || video.mode !== 'file') return;
+    if (video.recording) { videoStatus('Stop recording WebM before exporting MP4.'); return; }
+    const { width, height, fps, duration } = video.stats();
+    const settings = structuredClone(videoRecipe());
+    const palette = structuredClone(D.PALETTES.find(p => p.custom && p.id === settings.palette));
+    const style = structuredClone(text);
+    const sourceWidth = state.source.width;
+    const type = style.on ? new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true }) : null;
+    video.pause();
+    el.videoToggle.textContent = 'Play';
+    videoState.exporting = true;
+    const controls = [el.videoRecord, el.videoToggle, el.videoOpen, el.videoWebcam, el.videoFps, el.videoTemporal];
+    controls.forEach(control => { control.disabled = true; });
+    el.videoMp4.textContent = 'Cancel MP4';
+    videoStatus('Preparing MP4…');
+    let worker;
+    try {
+      // A private instance of the still renderer keeps the controls responsive
+      // and the palette fixed even when the editor changes during a long take.
+      const out = await desktop.exportMp4({ id: clipId, width, height, fps }, async function (bytes, index) {
+        if (!worker) worker = new Worker('renderer/render-worker.js');
+        const input = new ImageData(new Uint8ClampedArray(bytes), width, height);
+        const recipe = D.temporalSettings(settings, index, temporal);
+        const result = await new Promise((resolve, reject) => {
+          worker.onmessage = event => resolve(event.data);
+          worker.onerror = worker.onmessageerror = reject;
+          worker.postMessage({ slot: 'clip', source: input, settings: recipe, palette }, [input.data.buffer]);
+        });
+        if (index % fps === 0) {
+          const total = duration ? ' of ' + Math.ceil(duration) : '';
+          videoStatus('Exporting MP4 · ' + (index / fps) + total + ' s');
+        }
+        if (type && drawTextResult(result, type, style, sourceWidth)) {
+          return type.getImageData(0, 0, width, height).data.buffer;
+        }
+        return result.data.buffer;
+      });
+      if (clipId === videoState.clipId) {
+        if (out.error) videoStatus(out.error);
+        else if (out.cancelled) videoStatus('MP4 export cancelled.');
+        else videoStatus('Saved ' + out.name + (out.audio ? ' · AAC audio' : ' · silent source'));
+      }
+    } catch (error) {
+      videoStatus('MP4 export failed. ' + error.message);
+    } finally {
+      if (worker) worker.terminate();
+      videoState.exporting = false;
+      controls.forEach(control => { control.disabled = false; });
+      el.videoToggle.disabled = !state.videoOn;
+      el.videoMp4.textContent = 'Export MP4…';
+    }
+  }
+
   function bindVideo() {
     if (!video) {
       videoStatus('Video mode needs video.js, which did not load.');
@@ -4776,7 +4853,7 @@
       desktop.openVideo().then(function (payload) {
         if (!payload) return;
         if (payload.error) { videoStatus(payload.error); return; }
-        startVideo('file', payloadFile(payload, 'clip', 'video/mp4'));
+        startVideo('file', payloadFile(payload, 'clip', 'video/mp4'), payload.clipId);
       }).catch(function () { videoStatus('The open dialog failed'); });
     });
     el.videoFile.addEventListener('change', function () {
@@ -4804,6 +4881,7 @@
           ? 'Crawl: tile screens slide a pixel per frame.'
           : 'Shimmer: a fresh screen every frame.');
     });
+    el.videoMp4.addEventListener('click', exportMp4);
     el.videoRecord.addEventListener('click', function () {
       if (video.recording) {
         el.videoRecord.disabled = true;

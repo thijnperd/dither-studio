@@ -188,6 +188,9 @@ function createWindow() {
     },
   });
 
+  mainWindow.webContents.on('did-start-loading', mp4.cancel);
+  mainWindow.webContents.on('render-process-gone', mp4.cancel);
+  mainWindow.on('closed', mp4.cancel);
   mainWindow.loadFile(path.join(APP_ROOT, 'src', 'index.html'));
 
   mainWindow.once('ready-to-show', function () {
@@ -314,8 +317,18 @@ ipcMain.handle('ds:open-image', function () {
   return openRoute({ title: 'Open an image', filters: IMAGE_FILTERS, properties: ['openFile'] }, readPayload);
 });
 
+const mp4 = require('./mp4').install({ ipcMain, answerSave, getWindow: () => mainWindow });
+
+// Give the muxer time to close its file before removing an unfinished export.
+app.on('before-quit', event => {
+  if (!mp4.pending) return;
+  event.preventDefault();
+  mp4.cancel();
+  mp4.pending.then(() => app.quit());
+});
+
 ipcMain.handle('ds:open-video', function () {
-  return openRoute({ title: 'Open a clip', filters: VIDEO_FILTERS, properties: ['openFile'] }, readPayload);
+  return openRoute({ title: 'Open a clip', filters: VIDEO_FILTERS, properties: ['openFile'] }, file => mp4.open(file, readPayload));
 });
 
 const PROJECT_FILTERS = [{ name: 'Dither Studio project', extensions: ['dither'] }];

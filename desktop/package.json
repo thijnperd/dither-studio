@@ -17,6 +17,7 @@
     "start": "electron .",
     "sync": "node tools/sync-renderer.js",
     "test": "node tools/core.test.js && node tools/workflow.test.js && node tools/render.test.js && node tools/tour.test.js && node tools/update.test.js && node tools/update-integrity.test.js && node tools/external-links.test.js",
+    "test:mp4": "node tools/mp4.test.js",
     "smoke": "node tools/smoke.js quick",
     "smoke:render": "node tools/smoke.js render",
     "smoke:workflow": "node tools/smoke.js workflow",

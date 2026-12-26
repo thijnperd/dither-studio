@@ -146,6 +146,7 @@
     function stats() {
       return {
         mode: mode,
+        duration: mode === 'file' && Number.isFinite(source.duration) ? source.duration : null,
         frame: frame,
         drawn: framesDrawn,
         fps: fps,
@@ -164,6 +165,7 @@
       if (stream) {
         stream.getTracks().forEach((t) => t.stop());
         stream = null;
+        source.srcObject = null;
       }
       if (objectUrl) {
         URL.revokeObjectURL(objectUrl);
@@ -175,14 +177,19 @@
 
     /* Wait for the source to report a usable frame, then size the scratch. */
     function ready() {
-      return new Promise((resolve) => {
-        const dims = sizeTo(source.videoWidth || 0, source.videoHeight || 0);
-        if (source.readyState >= 2 && dims.width > 2) { resolve(dims); return; }
-        const done = () => {
+      return new Promise((resolve, reject) => {
+        function done() {
           source.removeEventListener('loadeddata', done);
-          resolve(sizeTo(source.videoWidth || 0, source.videoHeight || 0));
-        };
-        source.addEventListener('loadeddata', done, { once: true });
+          source.removeEventListener('error', done);
+          if (source.error || !source.videoWidth || !source.videoHeight) {
+            reject(new Error('Cannot play this clip. Check its video codec.'));
+            return;
+          }
+          resolve(sizeTo(source.videoWidth, source.videoHeight));
+        }
+        if (source.readyState >= 2 || source.error) { done(); return; }
+        source.addEventListener('loadeddata', done);
+        source.addEventListener('error', done);
       });
     }
 
@@ -207,7 +214,7 @@
         objectUrl = URL.createObjectURL(file);
         source.src = objectUrl;
         const dims = await ready();
-        note('Video: ' + (file.name || 'clip') + ' · ' + dims.width + '×' + dims.height);
+        note('Video: ' + (file.name || 'clip') + ' · ' + dims.width + '×' + dims.height + ' · WebM records silent playback.');
         return dims;
       },
 

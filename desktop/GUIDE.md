@@ -332,8 +332,35 @@ you did not point it at.
   number and the frame rate, and reports dropped frames if the machine cannot
   keep up.
 - **Record** (the circle in the tool rail, or the record button in the panel)
-  captures the playback to a WebM — the recording pulses in the accent colour
+  captures silent playback to a WebM — the recording pulses in the accent colour
   while it runs, and the file lands through the same system save dialog.
+
+### Export a clip with sound (desktop development build)
+
+Install a trusted FFmpeg build with the **libx264** video encoder and **AAC**
+audio encoder. Make `ffmpeg` and `ffprobe` available on your system PATH and
+restart Dither Studio. On macOS the app also checks `/opt/homebrew/bin` and
+`/usr/local/bin`. You can check the available encoders with `ffmpeg -encoders`.
+
+1. Choose **File ▸ Open Clip…**. The clip must play in the app and decode in FFmpeg.
+2. In **Motion**, set **Frame rate** and **Temporal dither**. Check your recipe
+   on the proof. Preview playback is muted.
+3. Choose **Export MP4…** and save to a different file ending in `.mp4`.
+   Playback pauses. The press works from the beginning with the recipe at
+   the time you clicked. The progress line shows how much clip time it has
+   processed. **Cancel MP4** discards unfinished work.
+
+The file uses H.264 at the preview's working dimensions (up to 720 px on the
+longest side) and the selected constant rate of 1–30 fps. A slower render
+takes longer without skipping output frames. Frame boundaries can round the
+video length by up to one frame. MP4 is opaque. For clips with sound, the
+first audio stream is copied if it is AAC and converted to AAC otherwise.
+Muting playback has no effect on the export.
+Clips without audio stay silent. Other tracks and subtitles are omitted.
+
+If FFmpeg is unavailable or fails, the app reports the problem in Motion.
+**Record WebM** still captures silent playback without FFmpeg. Use WebM for
+a webcam or an animated still. MP4 export isn't in the v1.6.0 downloads.
 
 ## 9. Plugins, the Color Scheme Maker and the animation timeline
 

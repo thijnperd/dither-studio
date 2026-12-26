@@ -36,6 +36,16 @@ const api = {
   // Each returns { name, path, bytes, mime } or null when cancelled.
   openImage: function () { return ipcRenderer.invoke('ds:open-image'); },
   openVideo: function () { return ipcRenderer.invoke('ds:open-video'); },
+  exportMp4: async function (settings, render) {
+    const off = subscribe('ds:mp4-frame', async function ({ token, data, index }) {
+      let pixels;
+      try { pixels = await render(data, index); } catch { /* a missing frame fails the job */ }
+      ipcRenderer.send('ds:mp4-pixels', token, pixels);
+    });
+    try { return await ipcRenderer.invoke('ds:mp4-export', settings); }
+    finally { off(); }
+  },
+  cancelMp4: () => ipcRenderer.send('ds:mp4-cancel'),
   // Returns { name, path, text } or null.
   batch: {
     source: () => ipcRenderer.invoke('ds:batch-source'),

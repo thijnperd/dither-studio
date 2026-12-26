@@ -14,7 +14,7 @@ performance budget, and every check that ships with the app.
 | Path | What it is |
 |---|---|
 | [`launcher/`](launcher/) | the **launcher** build, self-contained: the page (`index.html`, `style.css`, `app.js`, `video.js`, `samples.js`), the engine master (`dither.js`) and its tests (`test.js`), the three launchers, `manifest.webmanifest` and `icons/` |
-| [`launcher/dither.js`](launcher/dither.js) | the engine: screens and masks, 47 algorithms (including `none` passthrough), palettes, mixing plans, adjustments, tone maps, alpha, 25 effects, glow, video temporal rules, `process()`. DOM-free, shared by all three builds |
+| [`launcher/dither.js`](launcher/dither.js) | the engine: screens and masks, standard and plugin screens (including `none` passthrough), palettes, mixing plans, adjustments, tone maps, alpha, 25 effects, glow, video temporal rules, `process()`. DOM-free, shared by all three builds |
 | [`launcher/samples.js`](launcher/samples.js) | the built-in sources the Source panel steps through: three public-domain paintings inlined as data URIs, so no build has to fetch anything and a console opened from `file://` still gets real pixels. Shared by all three builds |
 | [`launcher/test.js`](launcher/test.js) | the engine's Node tests |
 | [`launcher/Dither Studio.cmd`](launcher/Dither%20Studio.cmd), [`launcher/Dither Studio.command`](launcher/Dither%20Studio.command), [`launcher/dither-studio.sh`](launcher/dither-studio.sh) | the app-mode launchers (Windows / macOS / Linux) |
@@ -149,6 +149,39 @@ node tools/core.test.js              # the core's own rules, in Node
 - **The application menu** is a real Electron menu, which is what gives macOS a
   menu bar. On Windows and Linux the window is frameless and draws its own menu
   bar, so the chrome binds those accelerators itself.
+
+### Desktop MP4 export
+
+`desktop/electron/mp4.js` starts the user's local FFmpeg tools without a
+shell. Only the native Open Clip dialog supplies the source path. An opaque
+clip ID travels back from the renderer. The main process checks the file
+identity and size before and after the export and owns the save dialog,
+private temporary folder and final rename. The input is limited to local
+movie demuxers. No video or audio goes over the network.
+
+FFprobe identifies the first audio stream. FFmpeg reads the source timestamps,
+samples at the Motion rate and scales to the even working dimensions. Each
+RGBA frame goes through a dedicated instance of the existing render worker
+and the optional Type pass. The rawvideo encoder waits for one processed
+frame at a time. The output uses H.264 (libx264, CRF 15, 4:2:0) and fast start.
+Existing AAC packets are remuxed. Other audio is encoded as AAC at 192 kb/s.
+A shorter soundtrack does not cut off the picture. Mapped audio errors fail
+the job. Clips still need to open in Electron, which loads the original file
+into memory for preview. Only the export frame queue is bounded.
+
+The app ships **no extra FFmpeg executables** and never downloads them.
+Electron's own media library handles preview. Keep its notices in packaged
+builds. To redistribute the external tools in future, review the exact build
+configuration, licence texts, notices, corresponding sources, distribution
+terms and codec patent considerations first. In particular, libx264 enables
+GPL terms for the FFmpeg binary. See [FFmpeg's licensing guidance](https://ffmpeg.org/legal.html).
+
+From `desktop/`, run `npm run test:mp4` with FFmpeg, ffprobe and a display
+(Xvfb works). Fixture creation also needs libvpx and libopus. Set
+`DITHER_SMOKE_APPIMAGE` to an absolute AppImage path to test the package.
+The suite drives Open Clip and Export MP4, checks cancellation and source
+protection, plays the results in Electron, and verifies frame timestamps,
+dithered pixels, copied AAC packets, an Opus test tone and a silent clip.
 
 ### The tutorial
 
@@ -302,8 +335,8 @@ The main process owns folder paths and writes new files exclusively.
 A modern browser (Chrome, Edge, Brave, Firefox or Safari) is enough for the web
 builds. A Chromium-family browser is only needed for the app-window launchers.
 No Node, no Python, no package manager — Node is needed only to run the tests or
-regenerate the icons, and the desktop build adds Node 20+ and its two dev
-dependencies.
+regenerate the icons. The desktop build requires Node 22.12 or newer for
+Electron and its build tools. MP4 export uses external FFmpeg and ffprobe.
 
 ## Verification
 
@@ -318,12 +351,12 @@ node launcher/test.js
 The tests use Node's built-in `assert`; nothing needs installing. They cover
 matrix generation and endpoint safety, void-and-cluster determinism, blue-noise
 bounds, palette lookup, tone reproduction on flat patches, palette membership of
-every output pixel, seeded determinism across all 46 algorithms, the
+every output pixel, seeded determinism across the algorithm registry, the
 structure-aware screens, pixel chunking, settings clamping, the adjustments,
 every effect and its modes, glow, tone maps, the three alpha modes, the video
 temporal rules, and the performance budget — and they print the timings for the
 1024×1024 pixel-size-1 budget, so a regression is visible even when the generous
-cap still passes. 87 checks, and CI runs the same command on Node 20 and 22.
+cap still passes. CI runs the same command on Node 20 and 22.
 
 ### The page, in a real browser
 

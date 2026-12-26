@@ -587,9 +587,11 @@
                 </select>
               </label>
               <div class="buttons buttons-1" id="video-record-row" hidden>
-                <button id="video-record" class="btn">● Record WebM</button>
+                <button id="video-mp4" class="btn btn-primary" type="button" hidden
+                  title="Export the whole clip with its first audio track using local FFmpeg">Export MP4…</button>
+                <button id="video-record" class="btn" title="Record the live proof without audio">● Record WebM</button>
               </div>
-              <p class="hint" id="video-note">Play a clip or the webcam through the press.
+              <p class="hint" id="video-note" role="status">Play a clip or the webcam through the press.
                 The transport sits under the proof.</p>
               <div class="anim" id="animation-panel-wrap">
                 <button id="animation-start" class="btn btn-primary" type="button">Animate the still</button>
