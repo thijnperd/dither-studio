@@ -10,6 +10,33 @@ extracts it with `awk` — so the release page and this file cannot drift apart.
 A tag with no section here fails the build instead of publishing an empty
 release page; that is deliberate.
 
+## 1.8.0 — Motion anchors and print tools (2026-12-27)
+
+- **Choose where the pattern sits.** In **Motion**, keep the grid on
+  **Screen** or use **Transform** to match a known pan or rotation. Enter
+  speeds and a pivot for one rigid 2D motion across the entire frame.
+  Ordered and Stochastic presses support both anchors on clips and webcams.
+  There is no automatic tracking or mesh UV data. Motion continues through cuts.
+- **Compare anchors and noise.** Follow the pink dots on a moving tile,
+  then compare Frozen and Shimmer on a fixed grid. Temporal dither stays
+  independent of the anchor. The defaults remain Screen and Shimmer.
+- **Scrub a clip.** Seek by frame in files with a known duration, edit
+  a paused frame and save it as a PNG. JSON recipes retain your motion
+  settings. See the [Motion guide](https://github.com/thijnperd/dither-studio/blob/v1.8.0/GUIDE.md#6-video-mode).
+- **Prepare a plate with Ink Trap.** Spread or choke one ink along a
+  neighbouring ink, inspect the changes and save a full-size positive PNG.
+- **Compare nine proofs with Contact Sheet.** Choose three algorithms and
+  three brightness, contrast or gamma settings for a labelled PNG. Both
+  print tools are available from **File ▸ Plugin Manager…**.
+- **Switch plugins.** Use **File ▸ Switch Plugin…** (Ctrl+Shift+P or
+  Cmd+Shift+P) to search enabled plugins by name, purpose or category.
+  The manager can also filter, disable and re-enable installed packages.
+
+**MP4 export with source audio** still requires a separate installation of
+FFmpeg with libx264 and AAC support. Put both `ffmpeg` and `ffprobe` on your
+PATH and restart the app. Silent WebM recording works without them.
+[Desktop setup guide](https://github.com/thijnperd/dither-studio/blob/v1.8.0/desktop/GUIDE.md#8-clips-webcams-and-recording).
+
 ## 1.7.0 — MP4 export with source audio (2026-12-26)
 
 - **Export a clip with sound.** Choose **File ▸ Open Clip…**, set the frame

@@ -11,20 +11,22 @@ catalogue, the palettes, the effects and the video rules, read the repository's
 
 ## 1. Getting it
 
-The Windows release has two files; the macOS release has two disk images and a
-zip (the zip is the updater's copy, not the first-install download):
+Choose the file for your platform on the
+[GitHub release page](https://github.com/thijnperd/dither-studio/releases/latest).
+The release includes `SHA256SUMS.txt` for all seven application downloads.
 
 | File | What it is |
 |---|---|
 | `Dither-Studio-Setup-<version>.exe` | an installer. Per-user by default (no administrator prompt), you choose the folder, it adds a Start menu entry and a desktop shortcut if you ask. A newer one removes any older Dither Studio first |
 | `Dither-Studio-<version>-portable.exe` | one file, no install. Put it on a USB stick and it runs from there |
 | `Dither-Studio-<version>-arm64.dmg` / `-x64.dmg` | macOS installers for Apple silicon and Intel |
+| `Dither-Studio-<version>-arm64.zip` / `-x64.zip` | macOS updater archives for Apple silicon and Intel |
+| `Dither-Studio-<version>-x86_64.AppImage` | Linux x86_64. Verify with the matching `.AppImage.sha256` file, make the AppImage executable and run it. Download a new AppImage to update |
 
-Both are the same application. The portable build keeps its own settings next
-to nothing — it writes to the standard per-user application data folder, so your
-panels and presets survive moving the file around.
+Both Windows builds write settings to the standard per-user application data
+folder, so your panels and presets survive moving the portable file around.
 
-Installing a newer version replaces the old one. The setup looks for any earlier
+On Windows, installing a newer version replaces the old one. The setup looks for any earlier
 Dither Studio first — one you put in a folder of your own, one installed for all
 users, one left behind with its files already gone — removes it, and only then
 installs itself. It shows up in *Apps & features* once, as "Dither Studio", with
@@ -347,7 +349,7 @@ you did not point it at.
   captures silent playback to a WebM — the recording pulses in the accent colour
   while it runs, and the file lands through the same system save dialog.
 
-### Export a clip with sound (desktop v1.7.0)
+### Export a clip with sound (since v1.7.0)
 
 MP4 export uses two local command-line tools, **ffmpeg** and **ffprobe**.
 Dither Studio does not bundle or download them. Choose a build with the
@@ -394,7 +396,7 @@ a webcam or an animated still. Browser WebM recording is also silent.
 
 ### Switching plugins
 
-In this development build, **File ▸ Switch Plugin…** (`Ctrl+Shift+P`, or
+**File ▸ Switch Plugin…** (`Ctrl+Shift+P`, or
 `Cmd+Shift+P` on Mac) opens the enabled list. The second rail button and
 **Studio menu ▸ Plugins** reach the same list. Search by name, purpose or
 category. Use ↑ and ↓ to move and Enter to open. From a tool window, click
@@ -412,7 +414,7 @@ before disabling a palette, screen or type set in use, since the picker will
 fall back to a built-in choice. Enable required packages before reopening a
 project that uses them.
 
-### Two print tools in development
+### Ink Trap and Contact Sheet
 
 Both tools are under **Print & paper**. Use **Actual pixels** to inspect
 the preview at 1:1, then **Fit preview** to see it all. They write new PNGs

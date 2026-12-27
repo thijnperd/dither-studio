@@ -12,9 +12,12 @@ characters, export a clip or keep the recipe as JSON.
 The desktop app runs on Windows, macOS and Linux. The web demo opens without
 an install or account. Your pictures and clips stay on your machine.
 
-**New in desktop v1.7.0** — [Export MP4 with source audio](#video-export).
-Install FFmpeg and ffprobe separately for this feature. The browser and
-the v1.6.0 downloads on itch.io record silent WebM.
+**New in desktop v1.8.0** — [Motion anchors](#video), [Ink Trap, Contact
+Sheet and searchable plugin switching](desktop/GUIDE.md#switching-plugins).
+
+[MP4 export with source audio](#video-export) requires a separate installation
+of FFmpeg and ffprobe. The browser and the v1.6.0 downloads on itch.io
+record silent WebM.
 
 **Read the guides** — [GUIDE.md](GUIDE.md) walks the console, [desktop/GUIDE.md](desktop/GUIDE.md) the app window, and [CHANGELOG.md](CHANGELOG.md) records every release.
 
@@ -30,6 +33,18 @@ The full tour also shows how to compare recipes, isolate a subject and preview v
 The [press kit](https://thijnperd.github.io/dither-studio-press-kit/)
 includes screenshots, icons, the proof shelf and the
 [original scroll film](https://thijnperd.github.io/dither-studio-press-kit/film.html).
+
+## Motion anchors and print tools · 1.8.0
+
+Open **Motion → Compare anchors and noise** to follow the pink dots on a
+turning tile. With an Ordered or Stochastic press, choose **Screen** for a
+fixed grid or **Transform** to match a known 2D movement across the frame.
+
+On desktop, **Ink Trap** adjusts a shared edge between inks and saves one
+black-on-white positive. **Contact Sheet** compares three screens at three
+tone settings on a labelled PNG. Open **File ▸ Plugin Manager…** to install
+either tool, then **File ▸ Switch Plugin…** (`Ctrl+Shift+P`) to find it.
+[Read the tool guide](desktop/GUIDE.md#switching-plugins).
 
 ## The Workspace Update · 1.6.0
 
@@ -56,21 +71,11 @@ Use **Press ▸ Recipe Gallery…** to compare two looks on your own image.
 Undo a brush stroke, a layer change or a recipe with **Ctrl+Z**.
 [Read the workflow guide](desktop/GUIDE.md#compare-recipes).
 
-## Desktop development branch
-
-The [working catalogue](desktop/src/plugins/catalogue.json) includes 36 packages
-(23 tools, five palette packs and eight preset packs). Two new tools are in
-development for desktop. **Ink Trap** adjusts a shared edge between inks and
-saves one black-on-white positive. **Contact Sheet** compares three screens
-at three tone settings on a labelled PNG. Open **File ▸ Plugin Manager…** to
-install either one, then **File ▸ Switch Plugin…** (`Ctrl+Shift+P`) to find it.
-[Read the tool guide](desktop/GUIDE.md#switching-plugins).
-
 ## What it does
 
 The [shared engine](launcher/dither.js) defines the screens, palettes and
-effects. The [v1.7.0 desktop catalogue](https://github.com/thijnperd/dither-studio/blob/v1.7.0/desktop/src/plugins/catalogue.json) lists
-the optional tools and packs. The counts below refer to v1.7.0.
+effects. The [v1.8.0 desktop catalogue](https://github.com/thijnperd/dither-studio/blob/v1.8.0/desktop/src/plugins/catalogue.json) lists
+the optional tools and packs. The counts below refer to v1.8.0.
 
 ![The Council of the Gods, rebuilt in the EGA sixteen inks by Yliluoma polished ordering at a pixel size of 2](examples/council-yliluoma-ega.png)
 
@@ -131,8 +136,8 @@ saved from the engine this way and carries its own recipe.*
   set its colour, and export the grid as `.txt` or the proof as a PNG. This is
   the only station that renders characters — Neo Glow is a light treatment.
 - **Video.** A clip or the webcam through the whole press at 1–30 fps, with
-  three temporal dither rules and WebM recording; a frame that overruns its
-  slot is dropped rather than queued.
+  two pattern anchors for supported screens, three temporal dither rules
+  and silent WebM recording. Playback drops late frames.
 - **Animation for stills.** *Effects ▸ Animate the Still* opens a timeline over
   the proof: 1–12 seconds at 6–30 fps, tracks for eleven settings, four eases,
   loop and scrub, and a WebM export of the take. The file carries its duration,
@@ -143,7 +148,7 @@ saved from the engine this way and carries its own recipe.*
   size written on its row and the installed total below the list. A package
   switches on a capability or adds recipes; installed packages stay on the
   machine, and a declarative palette pack can also be installed from a file.
-  The bundled catalogue has **thirty-four packages** — twenty-one tools, five
+  The bundled catalogue has **36 packages** — 23 tools, five
   inspired palette packs, and eight preset packs. **Ink Extractor** pulls a
   palette out of the open photo; **Chapbook Press** adds five relief-print
   presses to the algorithm picker; **Glyph Foundry** adds the Foundry category
@@ -170,7 +175,8 @@ saved from the engine this way and carries its own recipe.*
   **Euphoria & Light**, **Dreamy Cyberpunk**, **Niko's Glitch Universe**,
   **Caroline's Undead Dithering**, **2_s0ur's Broken Signal**, **Inspired: Retro
   Noctua**, **Inspired: Dread.jpg Punk** and **Inspired: Allan Parker Marathon**
-  — add whole recipes. Eight tools cover the print and ink side: **Plate
+  — add whole recipes. **Ink Trap** adjusts one ink at a shared edge.
+  **Contact Sheet** exports a nine-proof comparison. **Plate
   Separator** cuts the proof into one positive per ink with each plate's
   coverage; **Proof Kit** lays one, two or four proofs on a print page with
   crop, registration and fold marks and a slug line; **Ink Ration** reduces a
@@ -315,7 +321,7 @@ It uses manual 2D motion and has no access to mesh UVs or automatic tracking.
 
 ### Video export
 
-In **desktop v1.7.0**, open a file with **File ▸ Open Clip…**,
+On **desktop (v1.7.0 and later)**, open a file with **File ▸ Open Clip…**,
 choose the frame rate and temporal dither in **Motion**, then select **Export
 MP4…**. The app renders the whole clip from the beginning at the working size
 and keeps the first audio track. AAC is copied directly. Other audio is
@@ -377,12 +383,12 @@ onto the proof, paste one, or use **Open image…** to bring your own.
 | Linux x86_64 | Download the full Electron app as `Dither-Studio-<version>-x86_64.AppImage` and its matching `.AppImage.sha256` file. No system-wide installation is required. |
 
 **Linux.** In the download folder, verify the checksum before running the app.
-Replace `1.7.0` with the version you downloaded.
+Replace `1.8.0` with the version you downloaded.
 
 ```bash
-sha256sum -c Dither-Studio-1.7.0-x86_64.AppImage.sha256 &&
-  chmod +x Dither-Studio-1.7.0-x86_64.AppImage &&
-  ./Dither-Studio-1.7.0-x86_64.AppImage
+sha256sum -c Dither-Studio-1.8.0-x86_64.AppImage.sha256 &&
+  chmod +x Dither-Studio-1.8.0-x86_64.AppImage &&
+  ./Dither-Studio-1.8.0-x86_64.AppImage
 ```
 
 If FUSE is unavailable, add `--appimage-extract-and-run` to the last command.
@@ -446,7 +452,7 @@ and the video rules.
 | Clipboard | **Copy PNG** puts the current proof on the system clipboard |
 | Text | **Text mode** on, then **Export .txt** — the character grid itself |
 | WebM | **Record** captures silent playback in real time, capped at 60 s |
-| MP4 (desktop v1.7.0) | **Motion ▸ Export MP4…** renders a clip with local FFmpeg (H.264 and the first audio track as AAC) |
+| MP4 (desktop v1.7.0 and later) | **Motion ▸ Export MP4…** renders a clip with local FFmpeg (H.264 and the first audio track as AAC) |
 | Recipe | **Presets → Export JSON** writes the current settings, and Type mode beside them; importing merges them over the defaults and applies the type block when the file has one |
 | Palette pack | **Color Scheme Maker → Export pack…** writes a declarative plugin package that installs through **Plugin Manager → Install from file…** |
 
