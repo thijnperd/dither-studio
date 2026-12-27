@@ -328,7 +328,70 @@
   check('Use on an installed effect plugin closes the manager and activates the effect',
     !!useRayBtn && !plugins.isOpen() && window.__dither.stats().effects.indexOf('crepuscular') >= 0,
     window.__dither.stats().effects.join(','));
+  plugins.setEnabled('crepuscular-rays', false);
+  check('disabling an effect removes its command and contribution',
+    !window.DS.catalogues.GLITCHES.some(g => g.id === 'crepuscular') &&
+    !window.__dither.stats().effects.includes('crepuscular'));
+  plugins.setEnabled('crepuscular-rays', true);
+  check('enabling restores the active effect', window.__dither.stats().effects.includes('crepuscular'));
   window.__dither.removeEffect('crepuscular');
+  plugins.setEnabled('inspired-paradise', false);
+  check('a disabled palette pack leaves the picker', !plugins.palettes().some(p => p.plugin === 'inspired-paradise'));
+  plugins.setEnabled('inspired-paradise', true);
+  check('a re-enabled pack returns once', plugins.palettes().filter(p => p.plugin === 'inspired-paradise').length === 5);
+
+  // Navigate both tools via the manager and switcher, including a cancelled
+  // switch which must leave the exact dialog and its controls in place.
+  const DS = window.DS;
+  const query = selector => document.querySelector(selector);
+  check('uninstalled tools are gated', !DS.openTool('ink-trap') && !DS.openTool('contact-sheet'));
+  await plugins.install('ink-trap', true);
+  await plugins.install('contact-sheet', true);
+  DS.command('file-plugin-manager');
+  query('[aria-label="Disable Ink Trap"]').click();
+  query('#plugin-filter [data-filter="disabled"]').click();
+  const stored = JSON.parse(localStorage.getItem('dither-studio.plugins.v1'));
+  check('disabled packages stay on disk but cannot run', stored.disabled.includes('ink-trap') &&
+    !plugins.has('ink-trap') && !DS.openTool('ink-trap') && !!query('[aria-label="Enable Ink Trap"]'));
+  query('[aria-label="Enable Ink Trap"]').click();
+  query('#plugin-filter [data-filter="installed"]').click();
+  DS.applyRecipe({ palette: 'bw', algorithm: 'bayer4', seed: 42 }, { on: false });
+  await wait(180);
+  const recipe = JSON.stringify(DS.currentSettings());
+  query('[aria-label="Use Ink Trap"]').click();
+  function queryAllControls() { return document.querySelectorAll('#tool-dialog .print-controls select'); }
+  const width = queryAllControls()[3];
+  width.value = '2';
+  width.dispatchEvent(new Event('change'));
+  const original = DS.proofImage();
+  const mask = query('.print-preview canvas');
+  check('the trap preview uses proof dimensions', mask.width === original.width && mask.height === original.height);
+  query('#tool-dialog [data-switch-plugin]').click();
+  query('#feature-menu').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  check('Escape restores the same unfinished tool', width.isConnected && width.value === '2');
+  DS.command('file-switch-plugin');
+  const search = query('.fm-plugin-search');
+  search.value = 'contact';
+  search.dispatchEvent(new Event('input'));
+  check('the switcher filters to one tool', document.querySelectorAll('[data-fm-plugin]').length === 1);
+  search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  async function pixels() {
+    for (let i = 0; i < 250 && !query('.print-preview canvas'); i++) await wait(20);
+    const canvas = query('.print-preview canvas');
+    return canvas && canvas.toDataURL();
+  }
+  const firstSheet = await pixels();
+  const axis = queryAllControls()[3];
+  for (const value of ['contrast', 'gamma', 'brightness']) {
+    axis.value = value;
+    axis.dispatchEvent(new Event('change'));
+  }
+  check('only the final contact sheet is displayed and repeats exactly', firstSheet && await pixels() === firstSheet);
+  check('both tools leave the active recipe untouched', JSON.stringify(DS.currentSettings()) === recipe);
+  window.DitherToolDialog.close();
+  plugins.remove('ink-trap');
+  plugins.remove('contact-sheet');
+  check('uninstalled tools disappear from the switcher', !plugins.has('ink-trap') && !plugins.has('contact-sheet'));
 
   const failed = checks.filter(function (c) { return !c.ok; });
   return {

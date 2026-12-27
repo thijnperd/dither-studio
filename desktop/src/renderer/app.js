@@ -2099,11 +2099,8 @@
     presetsByGroup(PRESETS).forEach(function (preset) { PRESETS_SORTED.push(preset); });
     buildPresetSelect();
 
-    // Pull a plugin effect out of the stack if its plugin has just gone. The
-    // stack order keeps the id, so reinstalling restores the recipe.
-    activeEffects().forEach(function (id) {
-      if (!effectAvailable(effectMeta(id))) glitches.on[id] = false;
-    });
+    // activeEffects filters unavailable effects. Keep their order, amounts
+    // and enabled flags so re-enabling a package restores its stack entry.
     rebuildAlgorithmSelect();
     buildTextSelect();
     syncTextUI();
@@ -2112,6 +2109,7 @@
     syncGroupNotes();
     render(true);
     if (window.DS) {
+      window.DS.catalogues.GLITCHES = availableGlitches();
       window.DS.catalogues.ALGORITHMS = availableAlgorithms();
       window.DS.catalogues.TEXT_RAMPS = TEXT_RAMPS_SORTED.filter(textRampAvailable);
     }
@@ -2120,7 +2118,7 @@
 
   if (window.DitherPlugins && window.DitherPlugins.onChange) {
     window.DitherPlugins.onChange(function (type) {
-      if (type === 'install' || type === 'remove') syncPluginCatalogues();
+      if (['install', 'remove', 'enable', 'disable'].includes(type)) syncPluginCatalogues();
     });
   }
 
@@ -5216,7 +5214,7 @@
   // for a fresh snapshot each time it paints, and its actions are the same
   // functions the menu bar and the panels already use.
   function featureMenuSnapshot() {
-    const installed = window.DitherPlugins ? window.DitherPlugins.installed().slice() : [];
+    const installed = window.DitherPlugins ? window.DitherPlugins.enabled() : [];
     // The menu cuts its sections by category, so the packages only have to
     // arrive in name order within one.
     installed.sort(function (a, b) {
@@ -5261,6 +5259,7 @@
           category: Core.pluginCategory(pkg),
           version: pkg.version,
           summary: pkg.summary,
+          recent: window.DitherPlugins.lastUsed() === pkg.id,
         };
       }),
       effects: effects,
@@ -5269,7 +5268,7 @@
     };
   }
 
-  function openFeatureMenu() {
+  function openFeatureMenu(initialView) {
     if (!window.DitherFeatureMenu) {
       el.statStatus.textContent = 'The studio menu is not available';
       return false;
@@ -5279,6 +5278,7 @@
       return true;
     }
     return window.DitherFeatureMenu.open({
+      initialView: initialView === 'plugins' ? 'plugins' : 'menu',
       data: featureMenuSnapshot,
       openPlugin: openPlugin,
       openPluginManager: openPluginManager,
@@ -5311,6 +5311,7 @@
       el.statStatus.textContent = 'The ' + name + ' window is not available';
       return false;
     }
+    window.DitherPlugins.markUsed(pkg.id);
     return api.open();
   }
 
@@ -5318,6 +5319,8 @@
     'ink-extractor': openInkExtractor,
     'color-scheme-maker': openColorSchemeMaker,
     'plate-separator': function () { return openWindowTool('plate-separator', 'DitherPlateSeparator', 'Plate Separator'); },
+    'ink-trap': function () { return openWindowTool('ink-trap', 'DitherInkTrap', 'Ink Trap'); },
+    'contact-sheet': function () { return openWindowTool('contact-sheet', 'DitherContactSheet', 'Contact Sheet'); },
     'proof-kit': function () { return openWindowTool('proof-kit', 'DitherProofKit', 'Proof Kit'); },
     'recipe-shelf': function () { return openWindowTool('recipe-shelf', 'DitherRecipeShelf', 'Recipe Shelf'); },
     'ink-ration': function () { return openWindowTool('ink-ration', 'DitherInkRation', 'Ink Ration'); },
@@ -5337,31 +5340,35 @@
   // packs open the shelf they feed. Only an unknown package falls back to the
   // manager, where its install details live.
   function openPlugin(id) {
-    const pkg = window.DitherPlugins && window.DitherPlugins.installed().find(function (entry) {
+    const pkg = window.DitherPlugins && window.DitherPlugins.enabled().find(function (entry) {
       return entry.id === id;
     });
     if (!pkg) return openPluginManager();
-    if (PLUGIN_TOOLS[id]) return PLUGIN_TOOLS[id]();
-    if (id === 'chapbook-press') return runCommand('window-panel-open', 'press');
-    if (id === 'glyph-foundry') return runCommand('window-panel-open', 'type');
+    window.DitherPlugins.markUsed(pkg.id);
+    if (pkg.kind === 'tool' && PLUGIN_TOOLS[pkg.capability]) return PLUGIN_TOOLS[pkg.capability]();
+    function focusPanel(panel, control) {
+      runCommand('window-panel-open', panel);
+      if (control) control.focus();
+      return true;
+    }
+    if (pkg.capability === 'chapbook-press') return focusPanel('press', el.algorithm);
+    if (pkg.capability === 'glyph-foundry') return focusPanel('type', el.textCharset);
     const effect = pkg.capability && D.GLITCHES.find(function (g) { return g.plugin === pkg.capability; });
     if (effect) {
       closeFeatureMenu();
       if (!glitches.on[effect.id]) addEffect(effect.id);
-      runCommand('window-panel-open', 'effects');
-      return true;
+      const row = el.effectList.querySelector('[data-effect="' + effect.id + '"]');
+      return focusPanel('effects', row && row.querySelector('input[type="range"]'));
     }
     if (pkg.kind === 'preset-pack') {
       closeFeatureMenu();
-      runCommand('window-panel-open', 'preset');
-      return true;
+      return focusPanel('preset', el.preset);
     }
     if (pkg.kind === 'palette-pack') {
       closeFeatureMenu();
       const first = D.PALETTES.find(function (palette) { return palette.plugin === pkg.id; });
-      if (first) setPalette(first.id);
-      runCommand('window-panel-open', 'press');
-      return true;
+      if (first && !pkg.data.palettes.some(p => 'plugin-' + pkg.id + '-' + p.id === state.settings.palette)) setPalette(first.id);
+      return focusPanel('press', el.palette);
     }
     return openPluginManager();
   }
@@ -5389,6 +5396,7 @@
       el.statStatus.textContent = 'The Ink Extractor dialog is not available';
       return false;
     }
+    window.DitherPlugins.markUsed(pkg.id);
     return window.DitherInkExtractor.open({
       methods: pkg.data.methods && pkg.data.methods.length ? pkg.data.methods : Core.EXTRACT_METHODS,
       defaultCount: pkg.data.defaultCount || 8,
@@ -5409,6 +5417,7 @@
       el.statStatus.textContent = 'The Color Scheme Maker dialog is not available';
       return false;
     }
+    window.DitherPlugins.markUsed(pkg.id);
     const settings = {
       count: pkg.data.defaultCount || 6,
       harmony: pkg.data.defaultHarmony || 'analogous',
@@ -5492,6 +5501,7 @@
     'file-save-project': saveProject,
     'file-open': function () { openImageDialog(); },
     'file-plugin-manager': openPluginManager,
+    'file-switch-plugin': function () { openFeatureMenu('plugins'); },
     'plugins-tool': function (arg) { openPluginTool(arg); },
     'file-extract-palette': openInkExtractor,
     'file-color-scheme': openColorSchemeMaker,
@@ -5620,6 +5630,7 @@
     command: runCommand,
     commands: Object.keys(COMMANDS),
     restoreRuneLook: restoreRuneLook,
+    openPlugin,
     openTool: function (id) { return openPluginTool(id); },
     // --- the print, ink and motion tools ----------------------------------
     // A tool reads the proof and the source as plain RGBA buffers so it never
@@ -5708,6 +5719,10 @@
       TEXT_RAMPS: TEXT_RAMPS_SORTED.filter(textRampAvailable),
     },
   };
+
+  document.addEventListener('click', event => {
+    if (event.target.closest('[data-switch-plugin]')) runCommand('file-switch-plugin');
+  });
 
   init();
 })();

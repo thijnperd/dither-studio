@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "contact-sheet",
+  "name": "Contact Sheet",
+  "version": "1.0.0",
+  "kind": "tool",
+  "category": "print",
+  "capability": "contact-sheet",
+  "summary": "Compare three screens at three tone settings on a labelled PNG without changing the open recipe.",
+  "author": "Dither Studio",
+  "homepage": "https://github.com/thijnperd/dither-studio",
+  "data": {
+    "modes": [
+      "brightness",
+      "contrast",
+      "gamma"
+    ]
+  }
+}

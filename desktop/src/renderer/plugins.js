@@ -23,6 +23,8 @@
   const STORE = 'dither-studio.plugins.v1';
 
   const installed = new Map();
+  const disabled = new Set();
+  let lastUsed = '';
   const listeners = [];
   let catalogue = null;
   let catalogueSource = '';
@@ -67,11 +69,14 @@
         installed.set(pkg.id, pkg);
       } catch (err) { /* a corrupt entry is skipped, not fatal */ }
     });
+    if (parsed && Array.isArray(parsed.disabled)) {
+      parsed.disabled.forEach(id => { if (installed.has(id)) disabled.add(id); });
+    }
   }
 
   function save() {
     try {
-      global.localStorage.setItem(STORE, JSON.stringify({ plugins: Array.from(installed.values()) }));
+      global.localStorage.setItem(STORE, JSON.stringify({ plugins: Array.from(installed.values()), disabled: Array.from(disabled) }));
     } catch (err) { /* private mode, file://, or storage disabled: this session only */ }
   }
 
@@ -98,7 +103,7 @@
       render();
       return Promise.resolve(catalogue);
     }
-    note('Checking GitHub…');
+    note(localOnly ? 'Reading bundled catalogue…' : 'Checking GitHub…');
     return desktop.pluginsCatalogue(!!force, !!localOnly).then(function (out) {
       if (!out || out.error) {
         setCatalogue(out && out.catalogue ? out.catalogue : null, out && out.source, (out && out.error) || 'The catalogue could not be read');
@@ -106,7 +111,7 @@
         return catalogue;
       }
       setCatalogue(out.catalogue, out.source, '');
-      note(out.source === 'github' ? 'Catalogue refreshed from GitHub' : 'GitHub was unreachable · showing the bundled catalogue');
+      note(out.source === 'github' ? 'Catalogue refreshed from GitHub' : 'Showing the bundled catalogue');
       return catalogue;
     }).catch(function (err) {
       setCatalogue(null, '', err && err.message ? err.message : 'The catalogue could not be read');
@@ -121,6 +126,7 @@
       return Promise.resolve(null);
     }
     if (busy) return Promise.resolve(null);
+    const wasFocused = list && list.contains(document.activeElement);
     busy = true;
     note('Installing ' + id + '…');
     render();
@@ -139,14 +145,38 @@
     }).then(function (pkg) {
       busy = false;
       render();
+      if (wasFocused && isOpen() && document.activeElement === document.body) {
+        const next = list.querySelector('[data-plugin="' + id + '"] button');
+        (next || searchInput).focus();
+      }
       return pkg;
     });
+  }
+
+  function enabled() {
+    return Array.from(installed.values()).filter(pkg => !disabled.has(pkg.id));
+  }
+
+  function setEnabled(id, on) {
+    const pkg = installed.get(id);
+    const alreadyEnabled = !disabled.has(id);
+    if (!pkg || alreadyEnabled === on) return false;
+    if (on) disabled.delete(id);
+    else disabled.add(id);
+    if (!on && lastUsed === id) lastUsed = '';
+    save();
+    note(pkg.name + (on ? ' enabled' : ' disabled'));
+    emit(on ? 'enable' : 'disable', pkg);
+    render();
+    return true;
   }
 
   function remove(id) {
     const pkg = installed.get(id);
     if (!pkg) return false;
     installed.delete(id);
+    disabled.delete(id);
+    if (lastUsed === id) lastUsed = '';
     save();
     note(pkg.name + ' removed');
     emit('remove', pkg);
@@ -165,16 +195,15 @@
   }
 
   function has(capability) {
-    let found = false;
-    installed.forEach(function (pkg) {
-      if (pkg.kind === 'tool' && pkg.capability === capability) found = true;
-    });
-    return found;
+    for (const pkg of installed.values()) {
+      if (pkg.kind === 'tool' && pkg.capability === capability && !disabled.has(pkg.id)) return true;
+    }
+    return false;
   }
 
   function tool(capability) {
     let found = null;
-    installed.forEach(function (pkg) {
+    enabled().forEach(function (pkg) {
       if (pkg.kind === 'tool' && pkg.capability === capability) found = pkg;
     });
     return found;
@@ -182,7 +211,7 @@
 
   function presets() {
     const out = [];
-    installed.forEach(function (pkg) {
+    enabled().forEach(function (pkg) {
       if (pkg.kind !== 'preset-pack') return;
       pkg.data.presets.forEach(function (preset) {
         out.push({
@@ -202,7 +231,7 @@
   // prefixed id keeps a pack from shadowing a built-in or a custom import.
   function palettes() {
     const out = [];
-    installed.forEach(function (pkg) {
+    enabled().forEach(function (pkg) {
       if (pkg.kind !== 'palette-pack') return;
       pkg.data.palettes.forEach(function (palette) {
         out.push({
@@ -253,6 +282,7 @@
 
   function row(entry) {
     const pkg = installed.get(entry.id);
+    const off = disabled.has(entry.id);
     const size = pkg ? packageBytes(pkg) : Number(entry.bytes) || 0;
     const box = document.createElement('div');
     box.className = 'plugin-row' + (pkg ? ' is-installed' : '');
@@ -277,7 +307,7 @@
     if (pkg) {
       const badge = document.createElement('span');
       badge.className = 'plugin-badge';
-      badge.textContent = 'Installed';
+      badge.textContent = off ? 'Disabled' : lastUsed === entry.id ? 'Last used' : 'Installed';
       headRow.appendChild(badge);
     }
 
@@ -292,19 +322,19 @@
       + ' · ' + categoryLabel(entry)
       + ' · v' + (pkg ? pkg.version : entry.version || '1.0.0')
       + (entry.author ? ' · ' + entry.author : '')
-      + (size ? ' · ' + formatBytes(size) + (pkg ? ' on disk' : '') : '')
-      + (pkg ? ' · installed' : '');
+      + (size ? ' · ' + formatBytes(size) + (pkg ? ' on disk' : '') : '');
     text.appendChild(headRow);
     text.appendChild(summary);
     text.appendChild(meta);
 
     const actions = document.createElement('div');
     actions.className = 'plugin-actions';
-    if (pkg && typeof opener === 'function') {
+    if (pkg && !off && typeof opener === 'function') {
       const useBtn = document.createElement('button');
       useBtn.className = 'btn btn-primary';
       useBtn.type = 'button';
       useBtn.textContent = 'Use';
+      useBtn.dataset.action = 'use';
       useBtn.setAttribute('aria-label', 'Use ' + (entry.name || entry.id));
       useBtn.disabled = busy;
       useBtn.addEventListener('click', function () {
@@ -312,6 +342,16 @@
         opener(entry.id);
       });
       actions.appendChild(useBtn);
+    }
+    if (pkg) {
+      const toggle = document.createElement('button');
+      toggle.className = 'btn';
+      toggle.type = 'button';
+      toggle.textContent = off ? 'Enable' : 'Disable';
+      toggle.setAttribute('aria-label', toggle.textContent + ' ' + pkg.name);
+      toggle.disabled = busy;
+      toggle.addEventListener('click', () => setEnabled(entry.id, off));
+      actions.appendChild(toggle);
     }
     const action = document.createElement('button');
     action.className = 'btn' + (pkg ? '' : ' btn-primary');
@@ -359,6 +399,8 @@
 
   function matchesFilter(entry) {
     if (activeFilter === 'installed' && !installed.has(entry.id)) return false;
+    if (activeFilter === 'available' && installed.has(entry.id)) return false;
+    if (activeFilter === 'disabled' && !disabled.has(entry.id)) return false;
     if (activeFilter === 'tools' && entry.kind !== 'tool') return false;
     if (activeFilter === 'packs' && entry.kind !== 'preset-pack' && entry.kind !== 'palette-pack') return false;
     if (activeCategory !== 'all' && Core.pluginCategory(entry) !== activeCategory) return false;
@@ -380,8 +422,11 @@
 
   function render() {
     if (!list) return;
+    const focused = document.activeElement && document.activeElement.closest('.plugin-row');
+    const focusId = focused && focused.dataset.plugin;
+    const scroll = list.scrollTop;
     list.textContent = '';
-    const entries = catalogueEntries().slice();
+    const entries = catalogueEntries().map(entry => installed.get(entry.id) || entry);
     // Installed packages survive a catalogue that has gone away; they still
     // need a Remove button, and they are the ones already lighting up tools.
     installed.forEach(function (pkg) {
@@ -411,18 +456,23 @@
       none.textContent = 'No plugins match this filter.';
       list.appendChild(none);
     }
+    $('plugin-count').textContent = visible.length + ' of ' + entries.length + ' packages';
+    list.scrollTop = scroll;
+    if (focusId && !busy) {
+      const next = list.querySelector('[data-plugin="' + focusId + '"] button');
+      (next || searchInput).focus();
+    }
     if (storageLine) {
       const packages = Array.from(installed.values());
       const used = packages.reduce(function (total, pkg) { return total + packageBytes(pkg); }, 0);
       storageLine.textContent = packages.length
-        ? 'Stored on this machine: ' + packages.length + ' package' + (packages.length === 1 ? '' : 's') + ' · ' + formatBytes(used) + '. '
-          + 'Each row is the package JSON kept in the app’s local settings.'
-        : 'Nothing installed yet. Each row is the package JSON that would be stored on this machine.';
+        ? 'Stored on this machine: ' + packages.length + ' installed · ' + disabled.size + ' disabled · ' + formatBytes(used)
+        : 'Nothing installed yet. Package sizes refer to local JSON files.';
     }
     if (catalogueSource) {
       const source = document.createElement('p');
       source.className = 'plugin-note';
-      source.textContent = 'Source: ' + (catalogueSource === 'github' ? 'GitHub · main' : 'bundled fallback copy');
+      source.textContent = 'Source: ' + (catalogueSource === 'github' ? 'GitHub · main and bundled packages' : 'bundled fallback copy');
       list.appendChild(source);
     }
   }
@@ -435,17 +485,26 @@
     searchInput = $('plugin-search');
     filterGroup = $('plugin-filter');
     categorySelect = $('plugin-category');
-    if (!overlay || !list) return false;
+    if (!overlay || !list || !searchInput) return false;
     $('plugin-close').addEventListener('click', close);
     const xBtn = $('plugin-x');
     if (xBtn) xBtn.addEventListener('click', close);
     $('plugin-refresh').addEventListener('click', function () { fetchCatalogue(true); });
-    if (searchInput) {
-      searchInput.addEventListener('input', function () {
-        searchQuery = searchInput.value;
-        render();
-      });
-    }
+    searchInput.addEventListener('input', function () {
+      list.scrollTop = 0;
+      searchQuery = searchInput.value;
+      render();
+    });
+    searchInput.addEventListener('keydown', function (event) {
+      const first = list.querySelector('.plugin-row button:not(:disabled)');
+      if (event.key === 'ArrowDown' && first) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.key === 'Enter' && first && first.dataset.action === 'use') {
+        event.preventDefault();
+        first.click();
+      }
+    });
     if (filterGroup) {
       const filterButtons = Array.prototype.slice.call(filterGroup.querySelectorAll('.seg-btn'));
       filterButtons.forEach(function (btn, idx) {
@@ -525,16 +584,13 @@
     if (global.DitherPaletteManager && global.DitherPaletteManager.isOpen && global.DitherPaletteManager.isOpen()) global.DitherPaletteManager.close();
     if (global.DitherFeatureMenu && global.DitherFeatureMenu.isOpen && global.DitherFeatureMenu.isOpen()) global.DitherFeatureMenu.close();
     if (global.DitherToolDialog && global.DitherToolDialog.isOpen && global.DitherToolDialog.isOpen()) global.DitherToolDialog.close();
-    searchQuery = '';
-    activeFilter = 'all';
-    activeCategory = 'all';
-    if (searchInput) searchInput.value = '';
-    if (categorySelect) categorySelect.value = 'all';
+    if (isOpen()) { searchInput.focus(); return true; }
     syncFilterButtons();
     overlay.hidden = false;
     restoreFocus = document.activeElement;
     if (global.DitherModal) global.DitherModal.markOpen(overlay);
     global.requestAnimationFrame(function () {
+      if (!isOpen()) return;
       overlay.classList.add('is-in');
       const focusEl = searchInput || $('plugin-refresh');
       if (focusEl) focusEl.focus();
@@ -575,6 +631,10 @@
     tool: tool,
     presets: presets,
     palettes: palettes,
+    enabled,
+    setEnabled,
+    lastUsed: () => lastUsed,
+    markUsed: id => { if (installed.has(id) && !disabled.has(id)) lastUsed = id; },
     installed: function () { return Array.from(installed.values()); },
     catalogue: function () { return catalogue; },
     onChange: onChange,

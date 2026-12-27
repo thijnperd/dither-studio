@@ -38,6 +38,8 @@
     'chapbook-press': '../assets/menu/plugin-chapbook-press.svg',
     'glyph-foundry': '../assets/menu/plugin-glyph-foundry.svg',
     'plate-separator': '../assets/menu/plugin-plate-separator.svg',
+    'ink-trap': '../assets/menu/plugin-ink-trap.svg',
+    'contact-sheet': '../assets/menu/plugin-contact-sheet.svg',
     'proof-kit': '../assets/menu/plugin-proof-kit.svg',
     'recipe-shelf': '../assets/menu/plugin-recipe-shelf.svg',
     'ink-ration': '../assets/menu/plugin-ink-ration.svg',
@@ -70,6 +72,7 @@
   let opts = {};
   let view = 'menu';
   let restoreFocus = null;
+  let suspended = null;
 
   function node(tag, className, text) {
     const element = document.createElement(tag);
@@ -189,8 +192,8 @@
     setHead('Studio menu');
     body.appendChild(cardGrid([
       featureCard('plugins', 'Plugins',
-        'Installed tools and recipe packs.',
-        String(stats.plugins || 0) + ' installed', FEATURE_ICONS.plugins),
+        'Search enabled tools, recipes and ink sets.',
+        String(stats.plugins || 0) + ' enabled', FEATURE_ICONS.plugins),
       featureCard('effects', 'Effects',
         'The stack that runs after the dither, in pipeline order.',
         String(stats.effects || 0) + ' in the stack', FEATURE_ICONS.effects),
@@ -216,11 +219,14 @@
     card.dataset.fmPlugin = pkg.id;
     card.dataset.fmCategory = pkg.category || '';
     card.title = pkg.summary || pkg.name;
+    if (pkg.recent) card.classList.add('is-recent');
     const plate = node('span', 'fm-package-icon');
     plate.appendChild(glyph(PACKAGE_ICONS[pkg.id] || '../assets/menu/plugin-package.svg', 'fm-glyph--package'));
     const copy = node('span', 'fm-package-copy');
     copy.appendChild(node('strong', '', pkg.name));
-    copy.appendChild(node('small', '', pluginKind(pkg.kind) + ' · v' + (pkg.version || '1.0.0')));
+    const current = pkg.recent && suspended && suspended.id !== 'plugin-manager';
+    const state = current ? ' · Current' : pkg.recent ? ' · Last used' : '';
+    copy.appendChild(node('small', '', pluginKind(pkg.kind) + state));
     const summary = node('small', 'fm-package-summary', pkg.summary || '');
     copy.appendChild(summary);
     card.appendChild(plate);
@@ -228,6 +234,8 @@
     card.appendChild(chevron());
     card.addEventListener('click', function () {
       close();
+      if (current) return;
+      closeOtherWindows();
       if (typeof opts.openPlugin === 'function') opts.openPlugin(pkg.id);
       else opts.openPluginManager();
     });
@@ -252,22 +260,53 @@
   function renderPlugins(snapshot) {
     const plugins = Array.isArray(snapshot.plugins) ? snapshot.plugins : [];
     setHead('Plugins');
-    if (!plugins.length) {
-      body.appendChild(emptyState('../assets/menu/plugin-package.svg',
-        'No packages installed',
-        'The press works without them. Open the Plugin Manager to add a tool, preset pack or palette pack.',
-        'Open Plugin Manager', opts.openPluginManager));
-    } else {
-      pluginGroups(plugins).forEach(function (group) {
+    const bar = node('div', 'fm-plugin-bar');
+    const search = node('input', 'fm-plugin-search');
+    search.type = 'search';
+    search.placeholder = 'Search enabled plugins…';
+    search.setAttribute('aria-label', 'Search enabled plugins');
+    bar.append(search, wideAction('Open Plugin Manager', '../assets/menu/plugin-package.svg', opts.openPluginManager));
+    const results = node('div', 'fm-plugin-results');
+    body.append(bar, results);
+
+    function filter() {
+      const terms = search.value.trim().toLowerCase().split(/\s+/);
+      results.replaceChildren();
+      const matches = plugins.filter(pkg => {
+        const words = [pkg.name, pkg.summary, Core.pluginCategoryLabel(pkg.category), pkg.kind].join(' ').toLowerCase();
+        return terms.every(term => words.includes(term));
+      });
+      if (!matches.length) {
+        const message = plugins.length ? 'No matching plugins. Try another name or category.'
+          : 'No enabled plugins. Open Plugin Manager to install or enable one.';
+        const note = node('p', 'tool-empty', message);
+        note.setAttribute('role', 'status');
+        results.appendChild(note);
+      }
+      pluginGroups(matches).forEach(function (group) {
         const count = group.items.length;
-        body.appendChild(sectionHead(group.label.toUpperCase(), count + (count === 1 ? ' package' : ' packages')));
+        results.appendChild(sectionHead(group.label.toUpperCase(), count + (count === 1 ? ' package' : ' packages')));
         const grid = node('div', 'fm-package-grid');
         group.items.forEach(function (pkg) { grid.appendChild(pluginCard(pkg)); });
-        body.appendChild(grid);
+        results.appendChild(grid);
       });
+      body.scrollTop = 0;
     }
-    body.appendChild(wideAction('Open Plugin Manager', '../assets/menu/plugin-package.svg', opts.openPluginManager));
-    setFoot('Esc', 'back');
+    search.addEventListener('input', filter);
+    search.addEventListener('keydown', navigateResults);
+    results.addEventListener('keydown', navigateResults);
+    function navigateResults(event) {
+      const rows = Array.from(results.querySelectorAll('button'));
+      const i = rows.indexOf(event.target);
+      if (i < 0 && event.target !== search) return;
+      if (event.key === 'Enter' && i < 0 && rows.length) rows[0].click();
+      else if (event.key === 'ArrowDown' && rows[i + 1]) rows[i + 1].focus();
+      else if (event.key === 'ArrowUp' && i >= 0) (rows[i - 1] || search).focus();
+      else return;
+      event.preventDefault();
+    }
+    filter();
+    setFoot('Esc', opts.initialView === 'plugins' ? 'close' : 'back');
   }
 
   function modeLabel(effect) {
@@ -440,7 +479,7 @@
   }
 
   function focusFirst() {
-    const first = body && body.querySelector('button');
+    const first = body && body.querySelector('input, button');
     if (first) first.focus();
     else if (backBtn && !backBtn.hidden) backBtn.focus();
     else closeBtn.focus();
@@ -493,7 +532,7 @@
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        if (view !== 'menu') go('menu');
+        if (view !== 'menu' && opts.initialView !== 'plugins') go('menu');
         else close();
         return;
       }
@@ -509,14 +548,20 @@
     if (!overlay && !build()) return false;
     if (!options) return false;
     opts = options;
-    closeOtherWindows();
-    view = 'menu';
+    // Keep an unfinished tool intact until the user actually switches.
+    suspended = opts.initialView === 'plugins'
+      ? document.querySelector('#tool-dialog, #ink-extractor:not([hidden]), #color-scheme:not([hidden]), #plugin-manager:not([hidden])')
+      : null;
+    if (!suspended) closeOtherWindows();
+    restoreFocus = document.activeElement;
+    if (suspended) suspended.inert = true;
+    view = opts.initialView || 'menu';
     backBtn.hidden = true;
     render();
     overlay.hidden = false;
-    restoreFocus = document.activeElement;
     if (global.DitherModal) global.DitherModal.markOpen(overlay);
     global.requestAnimationFrame(function () {
+      if (!isOpen()) return;
       overlay.classList.add('is-in');
       focusFirst();
     });
@@ -529,6 +574,8 @@
     overlay.hidden = true;
     view = 'menu';
     if (global.DitherModal) global.DitherModal.markClosed(overlay);
+    if (suspended) suspended.inert = false;
+    suspended = null;
     if (restoreFocus && restoreFocus.focus) {
       try { restoreFocus.focus(); } catch (err) { /* the control may be gone */ }
     }

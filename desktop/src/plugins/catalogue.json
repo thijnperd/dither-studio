@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-02",
+  "updated": "2026-12-27",
   "plugins": [
     {
       "id": "ink-extractor",
@@ -375,6 +375,28 @@
       "summary": "Type layout for Glyph Foundry proofs: margin, alignment, leading and tracking, carried in the recipe beside the character set.",
       "author": "Dither Studio",
       "file": "foundry-setting.json"
+    },
+    {
+      "id": "ink-trap",
+      "name": "Ink Trap",
+      "version": "1.0.0",
+      "kind": "tool",
+      "category": "print",
+      "capability": "ink-trap",
+      "summary": "Spread or choke one ink along a second ink’s edge. Inspect changed pixels and save a full-size positive.",
+      "author": "Dither Studio",
+      "file": "ink-trap.json"
+    },
+    {
+      "id": "contact-sheet",
+      "name": "Contact Sheet",
+      "version": "1.0.0",
+      "kind": "tool",
+      "category": "print",
+      "capability": "contact-sheet",
+      "summary": "Compare three screens at three tone settings on a labelled PNG without changing the open recipe.",
+      "author": "Dither Studio",
+      "file": "contact-sheet.json"
     }
   ]
 }

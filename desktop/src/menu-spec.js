@@ -56,6 +56,7 @@
           { label: 'Extract Palette from Image…', command: 'file-extract-palette' },
           { label: 'Color Scheme Maker…', command: 'file-color-scheme' },
           { label: 'Manage Color Schemes…', command: 'file-manage-palettes' },
+          { label: 'Switch Plugin…', command: 'file-switch-plugin', accel: 'CmdOrCtrl+Shift+P' },
           { label: 'Plugin Manager…', command: 'file-plugin-manager' },
           { type: 'sep' },
           { label: 'Quit Dither Studio', command: 'file-quit', accel: 'CmdOrCtrl+Q' },

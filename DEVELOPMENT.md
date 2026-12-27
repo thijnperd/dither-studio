@@ -107,8 +107,9 @@ builds.
 | [`src/renderer/webm-duration.js`](desktop/src/renderer/webm-duration.js) | the vendored `fix-webm-duration` parser that writes the Duration element `MediaRecorder` leaves out |
 | [`src/renderer/samples.js`](desktop/src/renderer/samples.js) | the built-in source table — generated from the launcher build, like the engine |
 | [`src/renderer/app.js`](desktop/src/renderer/app.js) | the desktop shell: rendering, controls, the native routes, and the command surface the menus drive |
+| [`src/renderer/print-tools.js`](desktop/src/renderer/print-tools.js) | Ink Trap and Contact Sheet read copied proof, source and recipe data through DS. Pixel indexing, edge growth and tone brackets live in the desktop core. |
 | [`src/renderer/plugins.js`](desktop/src/renderer/plugins.js) | the plugin manager: package validation and storage, file install, the Functionality / Presets & color schemes sections, and disk sizes |
-| [`src/renderer/ink-extractor.js`](desktop/src/renderer/ink-extractor.js), [`src/renderer/color-scheme.js`](desktop/src/renderer/color-scheme.js) | the two dialog tools a plugin package can switch on; the scheme dialog also imports Lospec palettes, seeds from the image, measures ink safety and exports palette packs |
+| [`src/renderer/ink-extractor.js`](desktop/src/renderer/ink-extractor.js), [`src/renderer/color-scheme.js`](desktop/src/renderer/color-scheme.js) | the two colour dialogs with dedicated window layouts; the scheme dialog also imports Lospec palettes, seeds from the image, measures ink safety and exports palette packs |
 | [`electron/lospec.js`](desktop/electron/lospec.js) | the bounded, host-checked Lospec palette reader used by the scheme dialog |
 | [`src/renderer/shell.js`](desktop/src/renderer/shell.js) | the chrome: menus, tool rail, caption, slider fills, window verbs |
 | [`src/renderer/tour.js`](desktop/src/renderer/tour.js) | the tutorial's runner: the Learn panel's list, the coach mark, step navigation, Skip, the first-run intro and progress |

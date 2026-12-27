@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "ink-trap",
+  "name": "Ink Trap",
+  "version": "1.0.0",
+  "kind": "tool",
+  "category": "print",
+  "capability": "ink-trap",
+  "summary": "Spread or choke one ink along a second ink’s edge. Inspect changed pixels and save a full-size positive.",
+  "author": "Dither Studio",
+  "homepage": "https://github.com/thijnperd/dither-studio",
+  "data": {
+    "modes": [
+      "spread",
+      "choke"
+    ]
+  }
+}

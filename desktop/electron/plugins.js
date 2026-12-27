@@ -99,7 +99,7 @@ function addLocalSizes(catalogue) {
 }
 
 async function getCatalogue(force, localOnly) {
-  if (!force && cached && Date.now() - cachedAt < 5 * 60 * 1000) return cached;
+  if (!localOnly && !force && cached && Date.now() - cachedAt < 5 * 60 * 1000) return cached;
   if (localOnly) {
     try {
       return { catalogue: addLocalSizes(cleanCatalogue(localJson('catalogue.json'))), source: 'bundled', error: '' };
@@ -109,6 +109,13 @@ async function getCatalogue(force, localOnly) {
   }
   try {
     const remote = addLocalSizes(cleanCatalogue(await fetchJson(REMOTE + 'catalogue.json', MAX_CATALOGUE_BYTES)));
+    // Development builds can ship capabilities ahead of the published list.
+    // Keep remote updates, but retain local packages absent from that list.
+    const bundled = cleanCatalogue(localJson('catalogue.json'));
+    const ids = new Set(remote.plugins.map(entry => entry.id));
+    for (const entry of addLocalSizes(bundled).plugins) {
+      if (!ids.has(entry.id)) remote.plugins.push({ ...entry, bundledOnly: true });
+    }
     cached = { catalogue: remote, source: 'github', error: '' };
     cachedAt = Date.now();
     return cached;
@@ -129,7 +136,7 @@ async function getPackage(id, localOnly) {
   if (!index.catalogue) return { error: index.error || 'No catalogue' };
   const entry = index.catalogue.plugins.find(function (item) { return item.id === id; });
   if (!entry) return { error: 'That plugin is not in the catalogue' };
-  if (localOnly) {
+  if (localOnly || entry.bundledOnly) {
     try {
       return { plugin: localJson(entry.file), source: 'bundled' };
     } catch (localErr) {

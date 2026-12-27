@@ -107,7 +107,7 @@ web page:
 - **Options bar** — how you are *looking*: zoom controls and the zoom readout,
   the update mode (Full / Live / Still), Compare, Split, Random, Copy PNG, the
   export scale and Export PNG.
-- **Tool rail** — the verbs worth a button: Studio menu, open, the built-in
+- **Tool rail** — the verbs worth a button: Studio menu, Switch Plugin, open, the built-in
   sources, Layers & Object Detection (`Ctrl+L`), compare (hold to see the
   source), random, webcam, clip, record, presets. Hover or tab to an icon and a
   tooltip names it; a tool that is engaged lights up in the accent colour.
@@ -135,7 +135,7 @@ web page:
 **File** — open an image or a clip, the next built-in source (`Ctrl+D`), save the
 proof as a PNG, copy it to the clipboard, export a text proof, import and export
 presets, import a color palette, extract one from an image, open the Color
-Scheme Maker, manage saved schemes, open the Plugin Manager, quit.
+Scheme Maker, manage saved schemes, switch plugins, open the Plugin Manager, quit.
 
 **Edit** — undo and redo edits (`Ctrl+Z` / `Ctrl+Shift+Z`), roll a
 fresh recipe (`Ctrl+R`, the equivalent of the Random tool), a new seed
@@ -378,15 +378,62 @@ a webcam or an animated still. Browser WebM recording is also silent.
 
 ## 9. Plugins, the Color Scheme Maker and the animation timeline
 
-**Plugins are packages, not scripts.** *File ▸ Plugin Manager…* fetches the
-catalogue over HTTPS from this repository (falling back to the copy bundled in
-the app when GitHub is unreachable), groups it into **Functionality** and
+### Switching plugins
+
+In this development build, **File ▸ Switch Plugin…** (`Ctrl+Shift+P`, or
+`Cmd+Shift+P` on Mac) opens the enabled list. The second rail button and
+**Studio menu ▸ Plugins** reach the same list. Search by name, purpose or
+category. Use ↑ and ↓ to move and Enter to open. From a tool window, click
+**Switch plugin…** and press Escape to return to the same controls. Selecting
+a different tool closes the first one. **Current** marks an open tool and
+**Last used** marks the most recent choice after it closes. You can also find
+an enabled package with `Ctrl+K`.
+
+In **File ▸ Plugin Manager…**, combine search and category with **Available**
+(to install), **Installed** (all local packages), **Disabled**, **Tools** or
+**Packs**. Arrow keys move between filters. **Use** opens a tool or its panel.
+**Disable** keeps the package on disk and hides its contributions until you
+choose **Enable**. Removing a package deletes the local copy. Save your project
+before disabling a palette, screen or type set in use, since the picker will
+fall back to a built-in choice. Enable required packages before reopening a
+project that uses them.
+
+### Two print tools in development
+
+Both tools are under **Print & paper**. Use **Actual pixels** to inspect
+the preview at 1:1, then **Fit preview** to see it all. They write new PNGs
+and leave the recipe alone.
+
+- **Ink Trap** uses the raster proof before the type overlay. Select a
+  printing ink and a neighbour. **Spread** adds the printing ink under the
+  neighbour. **Choke** pulls it back. Each step moves one pixel along shared
+  sides, up to 8 px. At 0 px you see the untreated plate. Only fully opaque
+  pixels matching those palette colours exactly participate. Transparent
+  gaps, other inks and blended colours stop the operation. For a solid
+  positive, start with flat inks and turn off glow and tone mapping.
+  Compare **Original**, **Changes** and **Positive**. Blue shows additions,
+  orange shows removals. **Save positive PNG** always writes the black plate
+  on white at the proof dimensions, even while viewing the overlay. The
+  neighbouring plate stays untouched. An empty positive cannot be saved.
+- **Contact Sheet** samples the full source once at up to 600 px on the
+  long side. It uses the active recipe and seed without layer masks or type.
+  Choose one algorithm for each of three rows and a brightness, contrast or
+  gamma step for the columns. Near a limit, the three values shift together
+  to avoid duplicates. The preview updates as you work. **Save sheet PNG**
+  writes the labelled grid on white, with the palette, seed and sample size.
+  Use the same source, recipe, rows and step to repeat the comparison.
+
+### Package catalogue
+
+**Plugins are packages of data.** *File ▸ Plugin Manager…* fetches the
+catalogue over HTTPS from this repository. Bundled entries remain available
+when offline or ahead of the published list. The manager groups it into **Functionality** and
 **Presets & color schemes**, and installs or removes a package. Every row is
 labelled with what the package does — **Color & ink**, **Light & screen**,
 **Print & paper**, **Type & glyphs**, **Recipes** or **Workflow & output** — and
 rows are sorted by that label, and the list beside the filters narrows the rows
 to one category. The **Plugins** route in the Studio menu groups
-the installed packages under the same headings, so a package is found by its
+the enabled packages under the same headings, so a package is found by its
 job. Every row says how much space the package takes; the line below the list
 totals what is stored on this machine. Installed packages are kept in this
 app's local settings. A package is declarative JSON — a tool capability, a set

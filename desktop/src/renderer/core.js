@@ -576,7 +576,7 @@
     {
       id: 'print', label: 'Print & paper',
       capabilities: ['paper-distress', 'riso-misprint', 'guilloche-plate', 'chapbook-press',
-        'plate-separator', 'proof-kit', 'chop'],
+        'plate-separator', 'proof-kit', 'ink-trap', 'contact-sheet', 'chop'],
     },
     {
       id: 'type', label: 'Type & glyphs',
@@ -621,7 +621,7 @@
     'ink-extractor', 'shape-press', 'color-scheme-maker', 'chapbook-press', 'glyph-foundry',
     'crepuscular-rays', 'epsilon-glow', 'modulation-lines', 'neo-glow', 'paper-distress',
     'riso-misprint', 'phosphor-mask', 'guilloche-plate',
-    'plate-separator', 'proof-kit', 'recipe-shelf', 'ink-ration', 'ink-check', 'chop',
+    'plate-separator', 'proof-kit', 'ink-trap', 'contact-sheet', 'recipe-shelf', 'ink-ration', 'ink-check', 'chop',
     'reel', 'foundry-setting',
   ];
 
@@ -630,6 +630,8 @@
   const TOOL_MODES = {
     'plate-separator': ['single', 'sheet'],
     'proof-kit': ['proof', 'imposition'],
+    'ink-trap': ['spread', 'choke'],
+    'contact-sheet': ['brightness', 'contrast', 'gamma'],
     'ink-ration': ['luma', 'perceptual'],
     'ink-check': ['contrast', 'cvd'],
     'chop': ['square', 'circle', 'oval'],
@@ -791,6 +793,84 @@
     const total = w * h;
     plates.forEach(function (plate) { plate.coverage = total ? plate.count / total : 0; });
     return { plates: plates, total: total };
+  }
+
+  // Only fully opaque palette pixels participate. Keep one index per pixel,
+  // independent of palette size. A transparent gap or a third ink is a barrier.
+  function indexProof(image, colors) {
+    const { width, height, data } = image;
+    const size = width * height;
+    if (!Number.isInteger(size) || size <= 0 || data.length !== size * 4 ||
+        colors.length > 65534) throw new Error('Invalid plate dimensions or palette');
+    const lookup = new Map();
+    const counts = new Uint32Array(colors.length);
+    colors.forEach(([r, g, b], i) => lookup.set((r << 16) | (g << 8) | b, i));
+    const pixels = new Uint16Array(size);
+    for (let i = 0; i < size; i++) {
+      const p = i * 4;
+      if (data[p + 3] !== 255) continue;
+      const ink = lookup.get((data[p] << 16) | (data[p + 1] << 8) | data[p + 2]);
+      if (ink === undefined) continue;
+      pixels[i] = ink + 1;
+      counts[ink]++;
+    }
+    return { width, height, pixels, counts };
+  }
+
+  // Flood the target from its shared four-connected edge. The distance at
+  // enqueue time prevents the scan direction from affecting the positive.
+  function trapPlate(index, plate, neighbor, mode, radius) {
+    const { width, height, pixels, counts } = index;
+    if (!Number.isInteger(radius) || radius < 0 || radius > 8 ||
+        !['spread', 'choke'].includes(mode) || plate === neighbor ||
+        ![plate, neighbor].every(i => Number.isInteger(i) && i >= 0 && i < counts.length)) {
+      throw new Error('Choose two different inks and a width of 0–8 px');
+    }
+    const spread = mode === 'spread';
+    const seed = (spread ? plate : neighbor) + 1;
+    const target = (spread ? neighbor : plate) + 1;
+    const distance = new Uint8Array(pixels.length);
+    const queue = new Uint32Array(counts[target - 1]);
+    let tail = 0;
+    function visit(i, depth) {
+      if (pixels[i] !== target || distance[i]) return;
+      distance[i] = depth;
+      queue[tail++] = i;
+    }
+    function expand(i, depth) {
+      const x = i % width;
+      if (x) visit(i - 1, depth);
+      if (x + 1 < width) visit(i + 1, depth);
+      if (i >= width) visit(i - width, depth);
+      if (i + width < pixels.length) visit(i + width, depth);
+    }
+    if (radius) {
+      for (let i = 0; i < pixels.length; i++) if (pixels[i] === seed) expand(i, 1);
+      for (let head = 0; head < tail; head++) {
+        const i = queue[head];
+        if (distance[i] < radius) expand(i, distance[i] + 1);
+      }
+    }
+    const data = new Uint8ClampedArray(pixels.length * 4);
+    for (let i = 0; i < pixels.length; i++) {
+      const print = distance[i] ? spread : pixels[i] === plate + 1;
+      const p = i * 4;
+      data[p] = data[p + 1] = data[p + 2] = print ? 0 : 255;
+      data[p + 3] = 255;
+    }
+    return { width, height, data, distance, changed: tail, count: counts[plate] + (spread ? tail : -tail) };
+  }
+
+  // Shift the whole bracket at a range limit so all three samples stay
+  // distinct. The exact current value still appears at one end.
+  function toneBracket(settings, axis, step) {
+    if (!['brightness', 'contrast', 'gamma'].includes(axis) || ![0.05, 0.1, 0.2].includes(step)) {
+      throw new Error('Unknown contact sheet settings');
+    }
+    const [min, max] = axis === 'gamma' ? [0.3, 3] : [0.5, 1.5];
+    const value = settings.adjustments[axis];
+    const mid = Math.max(min + step, Math.min(max - step, value));
+    return [-1, 0, 1].map(offset => Number((mid + offset * step).toFixed(2)));
   }
 
   // Farthest-point sampling in RGB keeps the two extremes and then the inks
@@ -1107,6 +1187,7 @@
     pluginCategoryRank: pluginCategoryRank,
     pluginCategoryLabel: pluginCategoryLabel,
     separatePlates: separatePlates,
+    indexProof, trapPlate, toneBracket,
     nearestInk: nearestInk,
     reducePalette: reducePalette,
     simulateCvd: simulateCvd,

@@ -56,10 +56,20 @@ Use **Press ▸ Recipe Gallery…** to compare two looks on your own image.
 Undo a brush stroke, a layer change or a recipe with **Ctrl+Z**.
 [Read the workflow guide](desktop/GUIDE.md#compare-recipes).
 
+## Desktop development branch
+
+The [working catalogue](desktop/src/plugins/catalogue.json) includes 36 packages
+(23 tools, five palette packs and eight preset packs). Two new tools are in
+development for desktop. **Ink Trap** adjusts a shared edge between inks and
+saves one black-on-white positive. **Contact Sheet** compares three screens
+at three tone settings on a labelled PNG. Open **File ▸ Plugin Manager…** to
+install either one, then **File ▸ Switch Plugin…** (`Ctrl+Shift+P`) to find it.
+[Read the tool guide](desktop/GUIDE.md#switching-plugins).
+
 ## What it does
 
 The [shared engine](launcher/dither.js) defines the screens, palettes and
-effects. The [desktop catalogue](desktop/src/plugins/catalogue.json) lists
+effects. The [v1.7.0 desktop catalogue](https://github.com/thijnperd/dither-studio/blob/v1.7.0/desktop/src/plugins/catalogue.json) lists
 the optional tools and packs. The counts below refer to v1.7.0.
 
 ![The Council of the Gods, rebuilt in the EGA sixteen inks by Yliluoma polished ordering at a pixel size of 2](examples/council-yliluoma-ega.png)

@@ -506,16 +506,69 @@ test('buildSelect falls back to the entry name, then to its id', function () {
   assert.deepStrictEqual(node.children.map(function (o) { return o.textContent; }), ['A', 'b']);
 });
 
+group('print tools');
+
+test('Ink Trap only crosses the selected edge, one four-connected pixel per step', function () {
+  const colors = [[0, 0, 0], [255, 255, 255], [255, 0, 0]];
+  const channels = {
+    a: [...colors[0], 255], b: [...colors[1], 255], c: [...colors[2], 255],
+    x: [...colors[1], 0], y: [...colors[1], 127], z: [254, 254, 254, 255],
+  };
+  function proof(rows) {
+    const data = new Uint8ClampedArray([...rows.join('')].flatMap(key => channels[key]));
+    return Core.indexProof({ width: rows[0].length, height: rows.length, data }, colors);
+  }
+  function mask(result) {
+    return Array.from(result.data.filter((_, i) => i % 4 === 0)).map(v => v ? '.' : '#').join('');
+  }
+  const input = proof(['aabbbcb', 'xxxxxxy', 'bbazbbb']);
+  const before = input.pixels.slice();
+  assert.strictEqual(mask(Core.trapPlate(input, 0, 1, 'spread', 0)), '##.....' + '.......' + '..#....');
+  const spread = Core.trapPlate(input, 0, 1, 'spread', 2);
+  assert.strictEqual(mask(spread), '####...' + '.......' + '###....');
+  assert.strictEqual(spread.changed, 4);
+  assert.strictEqual(spread.count, 7);
+  assert(spread.data.every((byte, i) => i % 4 === 3 ? byte === 255 : byte === spread.data[i - i % 4]));
+  assert.strictEqual(mask(Core.trapPlate(input, 0, 1, 'choke', 1)), '#......' + '.......' + '.......');
+  assert.strictEqual(Core.trapPlate(input, 0, 1, 'choke', 8).count, 0);
+  assert.deepStrictEqual(input.pixels, before);
+  assert.deepStrictEqual(Core.trapPlate(input, 0, 1, 'spread', 2), spread);
+  assert.strictEqual(Core.trapPlate(proof(['cba', 'bcc']), 0, 1, 'spread', 1).changed, 1);
+  assert.strictEqual(Core.trapPlate(proof(['a', 'b', 'b']), 0, 1, 'spread', 1).changed, 1);
+  assert.throws(() => Core.trapPlate(input, 0, 0, 'spread', 2));
+  assert.throws(() => Core.trapPlate(input, 0, 1, 'spread', 9));
+});
+
+test('Contact Sheet keeps three distinct samples at a tone limit and leaves the recipe alone', function () {
+  const settings = { adjustments: Object.freeze({ brightness: 0.5, contrast: 1.5, gamma: 1.02 }) };
+  assert.deepStrictEqual(Core.toneBracket(settings, 'brightness', 0.1), [0.5, 0.6, 0.7]);
+  assert.deepStrictEqual(Core.toneBracket(settings, 'contrast', 0.2), [1.1, 1.3, 1.5]);
+  assert.deepStrictEqual(Core.toneBracket(settings, 'gamma', 0.05), [0.97, 1.02, 1.07]);
+  assert.throws(() => Core.toneBracket(settings, 'seed', 0.1));
+});
+
+test('print packages round-trip as data and discard unknown modes', function () {
+  ['contact-sheet', 'ink-trap'].forEach(id => {
+    const raw = require('../src/plugins/' + id + '.json');
+    const clean = Core.validatePluginPackage(raw);
+    const copy = JSON.parse(JSON.stringify(clean));
+    copy.data.modes.push('script');
+    copy.main = 'unused.js';
+    assert.deepStrictEqual(Core.validatePluginPackage(copy), clean);
+    assert.deepStrictEqual(clean.data.modes, raw.data.modes);
+  });
+});
+
 // ---- v1.0.0 plugins & layers engine ----
 
 group('v1.0.0 plugins & layers');
 
-test('all 34 bundled plugin packages validate cleanly', function () {
+test('all bundled plugin packages validate cleanly', function () {
   const fs = require('fs');
   const path = require('path');
   const dir = path.join(__dirname, '..', 'src', 'plugins');
   const cat = JSON.parse(fs.readFileSync(path.join(dir, 'catalogue.json'), 'utf8'));
-  assert(cat.plugins.length >= 34, 'expected >= 34 catalogue entries, got ' + cat.plugins.length);
+  assert(cat.plugins.length >= 36, 'expected >= 36 catalogue entries, got ' + cat.plugins.length);
   cat.plugins.forEach(function (entry) {
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, entry.file), 'utf8'));
     const valid = Core.validatePluginPackage(pkg);

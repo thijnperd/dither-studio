@@ -110,6 +110,9 @@
       <button class="tool" type="button" tabindex="0" data-tool="menu" title="Studio menu (Ctrl+Shift+M)" aria-label="Studio menu">
         <span class="ui-glyph" style="--ui-icon: url('../assets/menu/menu-launcher.svg')" aria-hidden="true"></span>
       </button>
+      <button class="tool" type="button" tabindex="-1" data-tool="plugins" title="Switch plugin (Ctrl+Shift+P)" aria-label="Switch plugin">
+        <span class="ui-glyph" style="--ui-icon: url('../assets/menu/feature-plugins.svg')" aria-hidden="true"></span>
+      </button>
       <span class="tool-sep" role="separator" aria-orientation="horizontal"></span>
       <button class="tool" type="button" tabindex="-1" data-tool="open" title="Open image… (Ctrl+O)" aria-label="Open image">
         <span class="ui-glyph" style="--ui-icon: url('../assets/icons/open-image.svg')" aria-hidden="true"></span>
@@ -816,7 +819,7 @@
         <div class="pimport-head-copy">
           <span class="pimport-kicker">File · Plugins</span>
           <h2 class="pimport-title" id="plugin-title">Plugin manager</h2>
-          <p class="pimport-note">Functionality tools switch on a built-in capability; preset and palette packs add recipes or color schemes. Every package is declarative JSON, never downloaded code, and its size on disk is shown before you install it. You can also install a pack exported by another Dither Studio.</p>
+          <p class="pimport-note">Install tools, recipes and ink sets as local JSON packages. Disable a package to keep it for later.</p>
         </div>
         <button class="modal-close" id="plugin-x" type="button" title="Close (Esc)" aria-label="Close plugin manager">
           <span class="ui-glyph ui-glyph--sm" style="--ui-icon: url('../assets/icons/x.svg')" aria-hidden="true"></span>
@@ -837,18 +840,20 @@
           <div class="seg" id="plugin-filter" role="radiogroup" aria-label="Filter plugins">
             <button class="seg-btn is-on" type="button" role="radio" aria-checked="true" data-filter="all">All</button>
             <button class="seg-btn" type="button" role="radio" aria-checked="false" data-filter="installed" tabindex="-1">Installed</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-filter="available" tabindex="-1">Available</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-filter="disabled" tabindex="-1">Disabled</button>
             <button class="seg-btn" type="button" role="radio" aria-checked="false" data-filter="tools" tabindex="-1">Tools</button>
             <button class="seg-btn" type="button" role="radio" aria-checked="false" data-filter="packs" tabindex="-1">Packs</button>
           </div>
           <select class="plugin-category" id="plugin-category" aria-label="Filter plugins by category"></select>
         </div>
-        <div class="plugin-list" id="plugin-list"></div>
+        <div class="plugin-list" id="plugin-list" role="region" aria-label="Plugin results"></div>
         <p class="plugin-storage" id="plugin-storage"></p>
-        <p class="plugin-note">Installed packages stay on this machine. The catalogue is fetched over HTTPS from
-          <b>thijnperd/dither-studio</b>; the app ships a fallback copy so the manager still works offline.</p>
+
       </div>
       <footer class="pimport-foot">
-        <span class="pimport-grow"></span>
+        <span class="pimport-grow plugin-meta" id="plugin-count" role="status"></span>
+        <button class="btn" type="button" data-switch-plugin>Switch plugin…</button>
         <button class="btn btn-primary" id="plugin-close" type="button">Close</button>
       </footer>
     </section>
@@ -864,6 +869,7 @@
           <h2 class="pimport-title" id="ink-title">Extract a palette from an image</h2>
           <p class="pimport-note">Four retro-leaning quantizers: CINS, Median cut, Octree and Polarity. The result is sorted dark to light and can be edited before it is imported.</p>
         </div>
+        <button class="btn" type="button" data-switch-plugin>Switch plugin…</button>
         <button class="modal-close" id="ink-x" type="button" title="Close (Esc)" aria-label="Close Ink Extractor">
           <span class="ui-glyph ui-glyph--sm" style="--ui-icon: url('../assets/icons/x.svg')" aria-hidden="true"></span>
         </button>
@@ -907,6 +913,7 @@
           <p class="pimport-note">Start from a base ink and a harmony rule. Lock the colors you want to keep,
             generate the rest, then sort, copy or save the set into the palette menu.</p>
         </div>
+        <button class="btn" type="button" data-switch-plugin>Switch plugin…</button>
         <button class="modal-close" id="scheme-x" type="button" title="Close (Esc)" aria-label="Close Color Scheme Maker">
           <span class="ui-glyph ui-glyph--sm" style="--ui-icon: url('../assets/icons/x.svg')" aria-hidden="true"></span>
         </button>
@@ -1166,6 +1173,7 @@
   <script src="renderer/ink-extractor.js"></script>
   <script src="renderer/color-scheme.js"></script>
   <script src="renderer/plate-separator.js"></script>
+  <script src="renderer/print-tools.js"></script>
   <script src="renderer/proof-kit.js"></script>
   <script src="renderer/recipe-shelf.js"></script>
   <script src="renderer/ink-ration.js"></script>

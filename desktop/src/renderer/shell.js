@@ -78,7 +78,7 @@
   // the Help editor always know what "the key it shipped with" means.
   const SHORTCUT_STORE = 'dither-studio.shortcuts';
   const SHORTCUT_EDITABLE = [
-    'file-open', 'file-open-clip', 'file-demo', 'file-save-project', 'file-save-png', 'file-copy-png', 'file-quit',
+    'file-switch-plugin', 'file-open', 'file-open-clip', 'file-demo', 'file-save-project', 'file-save-png', 'file-copy-png', 'file-quit',
     'edit-undo', 'edit-redo', 'edit-random', 'edit-reseed',
     'image-textmode',
     'view-palette', 'view-feature-menu', 'view-zoom-in', 'view-zoom-out', 'view-zoom-fit',
@@ -665,8 +665,7 @@
       if (!hit) return;
       // Alt plus a letter belongs to the menu bar, not to an accelerator.
       if (event.altKey && !event.ctrlKey) return;
-      // A modal owns the keyboard while it is open. Ctrl+K and Ctrl+Shift+M
-      // are the two global surfaces that can still open cleanly.
+      // A modal owns the keyboard except for global navigation commands.
       const modal = (window.DitherModal && window.DitherModal.anyOpen()) ||
         (window.DitherHelp && window.DitherHelp.isOpen()) ||
         (window.DitherPalette && window.DitherPalette.isOpen()) ||
@@ -677,10 +676,7 @@
         (window.DitherColorScheme && window.DitherColorScheme.isOpen && window.DitherColorScheme.isOpen()) ||
         (window.DitherPaletteManager && window.DitherPaletteManager.isOpen && window.DitherPaletteManager.isOpen()) ||
         (window.DitherToolDialog && window.DitherToolDialog.isOpen && window.DitherToolDialog.isOpen());
-      // Find and the studio menu are the two global surfaces: both can be
-      // reached while another modal is up, and the menu can be toggled shut
-      // with the same key that opened it.
-      if (modal && hit.name !== 'view-palette' && hit.name !== 'view-feature-menu') return;
+      if (modal && !['view-palette', 'view-feature-menu', 'file-switch-plugin'].includes(hit.name)) return;
       event.preventDefault();
       event.stopPropagation();
       acceleratorFires += 1;
@@ -879,6 +875,7 @@
 
   const TOOLS = {
     menu: function () { run('view-feature-menu'); },
+    plugins: function () { run('file-switch-plugin'); },
     open: function () { run('file-open'); },
     // The rail's picture button is a way *into* the picker, not a second way to
     // shuffle it: the Source station holds the dropdown and the thumbnails.

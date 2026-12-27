@@ -349,6 +349,10 @@
     xGlyph.setAttribute('aria-hidden', 'true');
     x.appendChild(xGlyph);
     x.addEventListener('click', close);
+    const switcher = node('button', 'btn', 'Switch plugin…');
+    switcher.type = 'button';
+    switcher.dataset.switchPlugin = '';
+    head.appendChild(switcher);
     head.appendChild(x);
     card.appendChild(head);
 
@@ -434,7 +438,7 @@
         // dialog that is already gone.
         if (opening !== overlay) return;
         opening.classList.add('is-in');
-        const first = opening.querySelector('button:not(.modal-close), input, select, textarea')
+        const first = opening.querySelector('.pimport-body :is(button,input,select,textarea):not(:disabled)')
           || opening.querySelector('button');
         if (first && first.focus) first.focus();
       });

@@ -2511,3 +2511,66 @@ body.dock-hidden .workarea {
     forced-color-adjust: none;
   }
 }
+
+/* Print proofs stay at export resolution. Only the displayed canvas fits. */
+.print-controls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.print-controls--sheet { grid-template-columns: repeat(3, minmax(0, 1.4fr)) minmax(0, 1fr) minmax(0, .7fr); }
+.print-controls .field, .print-controls select { margin: 0; min-width: 0; }
+#tool-dialog .pimport-body:has(.print-preview) {
+  grid-template-rows: auto minmax(160px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+}
+.print-preview {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  min-height: 160px;
+  height: 100%;
+  max-height: min(46vh, 435px);
+  min-width: 0;
+  background: var(--sunken);
+  border: 1px solid var(--edge-soft);
+}
+.print-preview.is-full {
+  display: block;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.print-preview.is-full canvas { margin: auto; max-width: none; max-height: none; image-rendering: pixelated; }
+.print-preview canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+@media (max-width: 760px) {
+  .print-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #tool-dialog .pimport-foot { flex-wrap: wrap; }
+}
+
+/* Keep the catalogue filters in reach while the list scrolls. */
+.pimport-card.plugin-card { width: min(870px, 100%); }
+.plugin-card .pimport-body { grid-template-rows: auto auto minmax(100px, 1fr) auto; }
+.plugin-card .plugin-list { overflow-y: auto; overscroll-behavior: contain; align-content: start; padding: 3px; }
+.plugin-section, .plugin-card .pimport-body, .plugin-row > div { min-width: 0; }
+.plugin-name, .plugin-summary { overflow-wrap: anywhere; }
+.plugin-card .plugin-storage { margin: 0; }
+[data-switch-plugin] { white-space: nowrap; }
+@media (max-width: 820px) {
+  .plugin-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .plugin-toolbar .seg { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }
+  .plugin-card .plugin-row { grid-template-columns: 34px minmax(0, 1fr); }
+  .plugin-actions { grid-column: 1 / -1; justify-content: flex-end; flex-wrap: wrap; }
+}
+@media (max-width: 490px) {
+  .plugin-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .plugin-card .pimport-note { display: none; }
+  .pimport-head:has([data-switch-plugin]) { flex-wrap: wrap; gap: 8px; }
+  .pimport-head:has([data-switch-plugin]) .pimport-head-copy { flex-basis: 100%; }
+}

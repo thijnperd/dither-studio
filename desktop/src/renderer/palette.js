@@ -48,6 +48,7 @@
     { label: 'Open an image…', command: 'file-open', keywords: 'load picture file' },
     { label: 'Import a color palette…', command: 'file-import-palette', keywords: 'palette inks json hex custom' },
     { label: 'Extract a palette from an image…', command: 'file-extract-palette', keywords: 'colorcat ink extractor plugin image' },
+    { label: 'Switch plugin…', command: 'file-switch-plugin', keywords: 'plugins installed tools' },
     { label: 'Open the plugin manager…', command: 'file-plugin-manager', keywords: 'plugins github install preset packs tools' },
     { label: 'Animate the still…', command: 'motion-start', keywords: 'animation timeline video motion' },
     { label: 'Play or pause the animation', command: 'motion-toggle', keywords: 'animation timeline play' },
@@ -145,19 +146,14 @@
       });
     });
 
-    if (window.DitherPlugins && typeof window.DitherPlugins.installed === 'function' && typeof DS.openTool === 'function') {
-      const TOOL_IDS = [
-        'color-scheme-maker', 'plate-separator', 'proof-kit', 'recipe-shelf',
-        'ink-ration', 'ink-check', 'chop', 'reel', 'foundry-setting',
-      ];
-      window.DitherPlugins.installed().forEach(function (pkg) {
-        if (pkg.kind !== 'tool' || TOOL_IDS.indexOf(pkg.id) < 0) return;
+    if (window.DitherPlugins && DS.openPlugin) {
+      window.DitherPlugins.enabled().forEach(function (pkg) {
         out.push({
-          group: 'Tool',
-          label: 'Open ' + pkg.name,
-          meta: 'Plugin',
-          keywords: pkg.id + ' plugin tool ' + (pkg.summary || ''),
-          run: function () { DS.openTool(pkg.id); },
+          group: 'Plugin',
+          label: 'Use ' + pkg.name,
+          meta: window.DitherCore.pluginCategoryLabel(window.DitherCore.pluginCategory(pkg)),
+          keywords: pkg.id + ' plugin ' + pkg.kind + ' ' + pkg.summary,
+          run: function () { DS.openPlugin(pkg.id); },
         });
       });
     }

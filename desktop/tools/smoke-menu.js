@@ -27,7 +27,7 @@
     return style.webkitMaskImage || style.maskImage || '';
   });
   check('every rail tool uses the supplied mask icon',
-    railMasks.length === 10 && railMasks.every(function (mask) {
+    railMasks.length === 11 && railMasks.every(function (mask) {
       return /\/src\/assets\/(icons|menu)\//.test(mask);
     }), railMasks.length + ' icons');
   check('the menu starts closed', overlay.hidden && !menu.isOpen());
@@ -84,7 +84,7 @@
   const effectMeta = document.querySelector('[data-fm-view="effects"] .fm-feature-meta');
   const presetMeta = document.querySelector('[data-fm-view="presets"] .fm-feature-meta');
   const paletteMeta = document.querySelector('[data-fm-view="palettes"] .fm-feature-meta');
-  check('the shelf counts installed packages', /3 installed/i.test(pluginMeta.textContent), pluginMeta.textContent);
+  check('the shelf counts enabled packages', /3 enabled/i.test(pluginMeta.textContent), pluginMeta.textContent);
   check('the shelf counts the effect stack', /2 in the stack/i.test(effectMeta.textContent), effectMeta.textContent);
   check('the shelf counts recipes', /28 recipes/i.test(presetMeta.textContent), presetMeta.textContent);
   check('the shelf counts saved schemes', /1 saved/i.test(paletteMeta.textContent), paletteMeta.textContent);

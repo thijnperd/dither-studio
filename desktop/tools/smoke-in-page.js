@@ -41,7 +41,7 @@
   check('the caption bar has its three window buttons', document.querySelectorAll('.titlebar .wbtn').length === 3);
   check('the menu bar has eight menus', document.querySelectorAll('.menubar .menu').length === 8,
     document.querySelectorAll('.menubar .menu').length);
-  check('the tool rail has its ten tools', document.querySelectorAll('.toolrail .tool').length === 10,
+  check('the tool rail has its eleven tools', document.querySelectorAll('.toolrail .tool').length === 11,
     document.querySelectorAll('.toolrail .tool').length);
   check('the dock holds all twelve panels', document.querySelectorAll('#rail .group').length === 12,
     document.querySelectorAll('#rail .group').length);
