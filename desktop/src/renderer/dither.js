@@ -34,11 +34,15 @@
     let s = (seed >>> 0) || 1;
     return function () {
       s = (s + 0x6d2b79f5) >>> 0;
-      let t = s;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      return randomValue(s);
     };
+  }
+
+  function randomValue(s) {
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
   // Deterministic integer hash, used for per-tile blue-noise offsets.
@@ -125,8 +129,8 @@
 
   // Two diagonal ramps read together as crosshatch shading.
   function crosshatchValue(x, y) {
-    const a = ((x + y) % 8) * 32;
-    const b = ((x - y + 8000) % 8) * 32;
+    const a = ((x + y) & 7) * 32;
+    const b = ((x - y) & 7) * 32;
     return (a + b) * 0.5;
   }
 
@@ -277,7 +281,7 @@
   function blueNoiseValue(x, y, seed, size) {
     const s = Math.max(8, Math.min(64, Math.round(size || 16)));
     const mask = blueNoiseRanks(s);
-    const tx = (x / s) | 0, ty = (y / s) | 0;
+    const tx = Math.floor(x / s), ty = Math.floor(y / s);
     const h = hash32(Math.imul(tx + 1, 0x9e3779b1) ^ Math.imul(ty + 1, 0x85ebca6b) ^ (seed >>> 0));
     const ox = h & (s - 1);
     const oy = (h >>> 4) & (s - 1);
@@ -848,16 +852,54 @@
 
   // ---- masks ----
 
+  function supportsMotion(id) {
+    const algo = ALGORITHM_BY_ID.get(id);
+    return !!algo && (algo.group === 'Ordered' || algo.group === 'Stochastic');
+  }
+
+  // Inverse of a rigid 2D motion, evaluated at pixel centres. Express the
+  // supplied speeds in working-frame pixels, even on a coarse dither grid.
+  // Compile once per frame. No previous frames, coordinate maps or tracks.
+  function motionMatrix(motion, seconds, width, height, cols, rows) {
+    const angle = motion.turn * seconds * Math.PI / 180;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const sx = width / cols, sy = height / rows;
+    const x = width * motion.pivotX / 100, y = height * motion.pivotY / 100;
+    const dx = sx / 2 - x - motion.x * seconds;
+    const dy = sy / 2 - y - motion.y * seconds;
+    return {
+      a: c, b: s * sy / sx, u: (x + c * dx + s * dy) / sx,
+      d: -s * sx / sy, e: c, v: (y - s * dx + c * dy) / sy,
+      cols, rows,
+    };
+  }
+
   // The threshold mask for one pixel, 0..255. Ordered screens read their
   // tile; stochastic screens roll their own (seeded white noise, the tiled
   // void-and-cluster mask, a value-noise field, or a closed-form formula).
   // `i` indexes the screen, and `screenShift` slides tile-based screens by
   // whole pixels, which is what makes an ordered screen crawl in video.
   function maskValue(algo, x, y, i, settings, rng, mat, m, screen) {
+    const map = settings.motionMap;
+    if (map) {
+      const u = Math.floor(map.a * x + map.b * y + map.u);
+      const v = Math.floor(map.d * x + map.e * y + map.v);
+      if (algo.kind === 'noise') {
+        // Jump directly to the original row-major RNG sample. Hash outside
+        // the frame so newly exposed columns never wrap into adjacent rows.
+        const index = v * map.cols + u;
+        const seed = settings.seed || 1;
+        return u >= 0 && u < map.cols && v >= 0 && v < map.rows
+          ? randomValue(seed + Math.imul(index + 1, 0x6d2b79f5)) * 255
+          : hash01(u, v, seed) * 255;
+      }
+      x = u;
+      y = v;
+    }
     const sy = settings.screenShift | 0;
     const px = x + sy, py = y + sy;
     switch (algo.kind) {
-      case 'ordered': return mat[(py % m) * m + (px % m)];
+      case 'ordered': return mat[(py & (m - 1)) * m + (px & (m - 1))];
       case 'noise': return rng() * 255;
       case 'bluenoise': return blueNoiseValue(px, py, settings.seed, algo.size || 16);
       case 'clustered-noise': return valueNoise(px, py, settings.seed, algo.cell || 4);
@@ -3384,6 +3426,7 @@
     serpentine: false,
     screen: { smooth: 3, flow: 60, streak: 0 },
     woodcut: { scale: 1, threshold: 128, spacing: 5, weight: 55, roughness: 32, curve: 62, angle: 35 },
+    motion: { anchor: 'screen', x: 0, y: 0, turn: 0, pivotX: 50, pivotY: 50, fps: 12, temporal: 'shimmer' },
     screenShift: 0,
     frameIndex: 0,
     alphaMode: 'matte',
@@ -3398,6 +3441,19 @@
   function colorTriple(v, fallback) {
     if (!v || v.length < 3) return fallback.slice();
     return [clampInt(Math.round(num(v[0], fallback[0])), 0, 255), clampInt(Math.round(num(v[1], fallback[1])), 0, 255), clampInt(Math.round(num(v[2], fallback[2])), 0, 255)];
+  }
+
+  function mergeMotion(raw) {
+    const m = raw || {};
+    const bounded = (key, min, max) => Math.min(max, Math.max(min, num(m[key], DEFAULT_SETTINGS.motion[key])));
+    return {
+      anchor: m.anchor === 'transform' ? 'transform' : 'screen',
+      x: bounded('x', -4096, 4096), y: bounded('y', -4096, 4096),
+      turn: bounded('turn', -3600, 3600),
+      pivotX: bounded('pivotX', 0, 100), pivotY: bounded('pivotY', 0, 100),
+      fps: Math.round(bounded('fps', 1, 30)),
+      temporal: TEMPORAL_MODES.includes(m.temporal) ? m.temporal : 'shimmer',
+    };
   }
 
   function mergeSettings(partial) {
@@ -3426,6 +3482,10 @@
         curve: clampInt(Math.round(num((s.woodcut || {}).curve, DEFAULT_SETTINGS.woodcut.curve)), 0, 100),
         angle: clampInt(Math.round(num((s.woodcut || {}).angle, DEFAULT_SETTINGS.woodcut.angle)), 0, 180),
       },
+      motion: mergeMotion(s.motion),
+      // Only a resolved video frame carries a time. Stills and animation
+      // tracks can share this recipe without moving the dither.
+      ...(Number.isFinite(s.motionTime) ? { motionTime: Math.max(0, Math.min(1e6, s.motionTime)) } : {}),
       // Runtime only: video playback slides tile screens frame by frame.
       screenShift: clampInt(Math.round(num(s.screenShift, 0)), 0, 1000000),
       // Runtime only: animation and video drive frame-aware effects.
@@ -3501,7 +3561,7 @@
   // --- video: the temporal rules ---
   // Playing a clip turns the seed into a time axis, with the three classic
   // temporal-dither choices:
-  //   freeze  - one screen for the whole clip: the calm, stable look.
+  //   freeze  - keep the seed and phase, independent of the anchor.
   //   shimmer - a fresh seed per frame, so stochastic screens boil while the
   //             overall tone holds.
   //   crawl   - tile screens slide a pixel per frame; structure screens are
@@ -3515,6 +3575,8 @@
     const merged = mergeSettings(settings);
     const index = Math.max(0, Math.round(num(frameIndex, 0)));
     merged.frameIndex = index;
+    if (merged.motion.anchor === 'transform') merged.motionTime = index / merged.motion.fps;
+    if (mode === undefined) mode = merged.motion.temporal;
     if (mode === 'shimmer') {
       merged.seed = (merged.seed + Math.imul(index + 1, 0x9e3779b1)) >>> 0;
     } else if (mode === 'crawl') {
@@ -3687,6 +3749,11 @@
     const alphaSmall = settings.alphaMode === 'matte' ? null : downscaleAlpha(src, w, h, dw, dh);
 
     const algo = ALGORITHM_BY_ID.get(settings.algorithm) || ALGORITHM_BY_ID.get('floyd-steinberg');
+    const motion = settings.motion;
+    if (settings.motionTime && motion.anchor === 'transform' &&
+        (motion.x || motion.y || motion.turn) && supportsMotion(algo.id)) {
+      settings.motionMap = motionMatrix(motion, settings.motionTime, w, h, dw, dh);
+    }
     const rng = makeRng(settings.seed);
     // Structure-aware screens read the image, so they are built once, here, at
     // the chunk resolution the dither itself runs at.
@@ -3828,6 +3895,8 @@
     countColors: countColorsRGB,
     // the pipeline
     mergeSettings: mergeSettings,
+    mergeMotion: mergeMotion,
+    supportsMotion: supportsMotion,
     temporalSettings: temporalSettings,
     TEMPORAL_MODES: TEMPORAL_MODES,
     animationSettings: animationSettings,

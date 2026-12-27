@@ -135,7 +135,7 @@ rail lights up as you scroll, so the strip doubles as a position readout.
 | **Detail** | **Blur** (0–4), **Sharpen** (unsharp mask, 0–2) and a 3×3 **median denoise** toggle. |
 | **Effects** | **Add to the stack** — twenty-five effects in the desktop app (Glyphwright, Crepuscular rays, Epsilon glow, Riso misprint, Phosphor mask and Guilloche plate arrive with their plugins; the web builds offer the other nineteen), added one at a time, each row with its amount, its mode where it has one, and ↑ ↓ ✕ to reorder or remove. Crepuscular rays and Guilloche plate also give you an Origin X/Y row and a crosshair Pick button to place the origin directly on the proof. Effects run top to bottom, after the dither. Neo Glow is light-only: its four modes bloom and tint highlights but draw no characters — runes and illuminated glyphs come from Type mode's Glyph Foundry sets. |
 | **Glow** | A blurred screen-blend pass after the effects: **Radius** 0–8 and **Intensity** 0–100, added in linear light. |
-| **Motion** | Video mode: **Webcam** / **Open video…**, then frame rate, temporal rule and **Record WebM**. The transport (Play/Pause and the frame readout) sits under the viewport. |
+| **Motion** | Video mode: **Webcam** / **Open video…**, then frame rate, pattern anchor, temporal rule and **Record WebM**. The transport (Play/Pause and the frame readout) sits under the viewport. |
 | **Type** | **Print with characters**, then **Distribution** (Classic, Dither or Contour), **Character category** and **set** (classic ASCII, shades, blocks, runes, illuminated script, symbols, hex, binary), **Inject characters**, **Character offset**, **Font style** (mono, serif, sans, typewriter), **Use palette**, **Transparent background**, **Ink** and **Background** colours, the **cell** size in pixels (4–40), **Export .txt** and **Export PNG**. |
 | **Presets** | Twenty-six built-in recipes on desktop (twenty-five in the web builds), and **Export JSON** / **Import JSON** for the current settings — the recipe file carries the Type setting beside the press, so the Foundry rune recipe survives a round trip. |
 
@@ -339,16 +339,51 @@ map, the whole effects stack.
 | **Open video…** | Plays a video file. Loading a still image stops video mode |
 | **Play / Pause** | Starts and stops the frame clock (transport sits under the viewport, with the frame readout) |
 | **Frame rate** | 1–30 fps. Slider drags still work while playing |
-| **Temporal dither** | How the seed — the random part of the recipe — is spent over time |
+| **Frame** | Scrub a file with a known duration. Moving this slider pauses playback |
+| **Pattern anchor** | **Screen** (default) holds the grid in the frame. **Transform** moves it at the rates you enter |
+| **Temporal dither** | Controls how the seed or grid phase changes over time |
 | **● Record WebM** | Records the dithered canvas without sound through `MediaRecorder` (VP9/VP8). Stops after 60 seconds |
 
 To keep source audio, use [MP4 export in the desktop app](desktop/GUIDE.md#8-clips-webcams-and-recording) with FFmpeg and ffprobe.
 
 | Temporal rule | What a frame does | Good for |
 |---|---|---|
-| **Frozen** | One screen for the whole clip | The calm, stable look — a moving photo through a fixed screen |
+| **Frozen** | Same seed and phase throughout | Compare the two anchors without extra noise changes |
 | **Shimmer** | A fresh seed every frame, so stochastic screens boil in place while the overall tone holds | Grain, noise and clustered screens; the default |
 | **Crawl** | Ordered tile screens slide one pixel per frame — the classic walking screen | Halftone and Bayer looks with a mechanical, film-projector feel |
+
+### Match a moving pattern
+
+Open **Motion → Compare anchors and noise** even before loading a file.
+Play or scrub the tile. The pink dots mark three grid locations. The left grid
+stays in place and the right grid travels with the tile. Switch to **Noise**
+to see two screen grids with different temporal rules. This example leaves your
+proof and exports untouched.
+
+1. Choose **Press → Bayer 4×4** or **Random Noise**, then open a clip.
+2. Select **Frozen** and scrub the shot with **Screen**.
+3. Choose **Transform**. For a sprite moving 24 working pixels to the right
+   and turning a quarter turn clockwise each second, set **Right** to 24,
+   **Down** to 0 and **Clockwise** to 90. Negative rates reverse direction.
+   Set **Pivot X/Y** to the sprite centre at frame zero, measured in percent
+   from the top left. The default 50/50 is the frame centre.
+4. Scrub back and switch anchors to compare. Zero rates produce the same grid.
+   Export JSON to save the anchor, rates, pivot, frame rate and temporal rule.
+
+**Scope.** All Ordered and Stochastic algorithms support both anchors with
+mono and colour palettes. Other algorithms ignore the anchor. Shimmer changes
+seeded noise and effects, while Bayer and formula screens ignore the seed.
+Crawl shifts ordered, formula, blue-noise and clustered masks in their chosen
+coordinates. Random Noise keeps its seed under Crawl. Effects, stills, masks
+and desktop still-animation tracks receive no spatial transform.
+
+Use the displayed working dimensions (longest side at most 720 px), before
+**Pixel size**. The renderer looks up the original grid cell for each sample.
+Rotation can repeat or skip cells. The transform describes one constant rigid
+motion for the whole frame, including the background. It continues across
+occlusions and cuts without tracking, UVs or scene detection. Use separate
+shots when motion changes. A file uses clip time at the chosen frame rate and
+restarts on loop. A webcam uses the local draw count and cannot seek.
 
 Structure-aware screens are *rebuilt* rather than shifted under **Crawl**, and
 they are the expensive case, so a 12 fps playthrough of a structure screen is a

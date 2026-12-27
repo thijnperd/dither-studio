@@ -29,7 +29,7 @@ const ROOT = path.join(DESKTOP, '..', 'launcher');
 const CHECK = process.argv.includes('--check');
 
 // The engine and the built-in source table, copied verbatim. Nothing else is.
-const COPIES = ['dither.js', 'video.js', 'samples.js', 'render-queue.js', 'render-worker.js'];
+const COPIES = ['dither.js', 'video.js', 'motion.js', 'motion.css', 'samples.js', 'render-queue.js', 'render-worker.js'];
 
 // Every place that runs the shared engine. The desktop renderer and the frozen
 // demo are the generated copies; launcher/ is the source and is never written.

@@ -69,6 +69,7 @@
     let playing = false;
     let raf = 0;
     let frame = 0;
+    let last = null; // one decoded frame for paused edits and PNG export
     let lastTs = 0;
     let lastFrameMs = 0;
     let fps = 12;
@@ -108,8 +109,8 @@
     }
 
     /* Pull one frame at the capped size as ImageData for the dither core. */
-    function grab() {
-      paint(frame);
+    function grab(index) {
+      paint(index);
       return sctx.getImageData(0, 0, scratch.width, scratch.height);
     }
 
@@ -120,21 +121,8 @@
       if (!lastTs) lastTs = ts;
       if (ts - lastTs < interval) return;
       lastTs = ts;
-      const frameIndex = frame;
-      frame++;
-      framesDrawn++;
-      const t0 = performance.now();
-      let imageData = null;
-      try {
-        imageData = grab();
-      } catch (err) {
-        // A tainted or not-yet-ready source: skip this frame, keep the loop.
-        lastFrameMs = performance.now() - t0;
-        return;
-      }
-      const out = opts.onFrame(imageData, frameIndex);
-      lastFrameMs = performance.now() - t0;
-      if (typeof out === 'number') lastFrameMs = out;
+      if (mode === 'file' && (source.seeking || source.readyState < 2)) return;
+      draw();
       // Overrunning a slot means the next frames will be late; count them as
       // dropped so the status bar tells the truth about playback.
       if (lastFrameMs > interval) {
@@ -143,11 +131,49 @@
       if (typeof opts.onStats === 'function') opts.onStats(stats());
     }
 
+    // File motion follows media time, including loops and skipped draws.
+    // The camera and generated source have only the local frame counter.
+    function lastFileIndex() {
+      // Ignore microsecond rounding at the end of an exact frame interval.
+      return Math.max(0, Math.ceil((source.duration - 1e-6) * fps) - 1);
+    }
+
+    function indexAt(time) {
+      // Media times can be truncated to microseconds (e.g. frame 5 at 12 fps).
+      const index = Math.floor((time + 1e-6) * fps);
+      return Number.isFinite(source.duration) ? Math.min(lastFileIndex(), index) : index;
+    }
+
+    function draw(atFrame) {
+      const fixed = typeof atFrame === 'number';
+      const time = mode === 'file' ? source.currentTime : null;
+      const index = fixed ? atFrame : time === null ? frame : indexAt(time);
+      const t0 = performance.now();
+      let image;
+      try {
+        image = grab(index);
+      } catch (err) {
+        lastFrameMs = performance.now() - t0;
+        return;
+      }
+      if (!fixed) frame = index + 1;
+      last = { image, index, time };
+      framesDrawn++;
+      const out = opts.onFrame(image, index);
+      lastFrameMs = typeof out === 'number' ? out : performance.now() - t0;
+    }
+
+    source.addEventListener('seeked', function () {
+      if (mode === 'file' && !playing && !source.seeking) draw();
+    });
+
     function stats() {
       return {
         mode: mode,
+        lastIndex: mode === 'file' && Number.isFinite(source.duration) ? lastFileIndex() : null,
         duration: mode === 'file' && Number.isFinite(source.duration) ? source.duration : null,
         frame: frame,
+        index: last ? last.index : 0,
         drawn: framesDrawn,
         fps: fps,
         ms: Math.round(lastFrameMs * 10) / 10,
@@ -162,6 +188,7 @@
     }
 
     function stopSource() {
+      last = null;
       if (stream) {
         stream.getTracks().forEach((t) => t.stop());
         stream = null;
@@ -197,11 +224,16 @@
       get mode() { return mode; },
       get playing() { return playing; },
       get frame() { return frame; },
+      get currentImage() { return last && last.image; },
       get recording() { return recording; },
       get fps() { return fps; },
 
       setFps(value) {
         fps = clampFps(value);
+        if (last && last.time !== null) {
+          last.index = indexAt(last.time);
+          frame = last.index + 1;
+        }
         return fps;
       },
 
@@ -252,21 +284,19 @@
        * clip frame index to render that frame without advancing the counter,
        * which is how a check compares two temporal rules on the same picture. */
       tickOnce(atFrame) {
-        const fixed = typeof atFrame === 'number';
-        const frameIndex = fixed ? atFrame : frame;
-        if (!fixed) frame++;
-        framesDrawn++;
-        const t0 = performance.now();
-        let imageData = null;
-        try {
-          imageData = grab();
-        } catch (err) {
-          lastFrameMs = performance.now() - t0;
-          return stats();
-        }
-        opts.onFrame(imageData, frameIndex);
-        lastFrameMs = performance.now() - t0;
+        draw(atFrame);
         return stats();
+      },
+
+      redraw() {
+        if (last && !playing) opts.onFrame(last.image, last.index);
+      },
+
+      seek(index) {
+        if (mode !== 'file' || !Number.isFinite(source.duration)) return;
+        api.pause();
+        const target = Math.min(lastFileIndex(), Math.max(0, index));
+        source.currentTime = Math.ceil(target * 1e6 / fps) / 1e6;
       },
 
       play() {
@@ -293,7 +323,11 @@
       },
 
       toggle() {
-        if (playing) api.pause(); else api.play();
+        if (playing) {
+          api.pause();
+          // Resolve the paused proof at the same timestamp as its scrub stop.
+          if (last && mode === 'file') api.seek(last.index);
+        } else api.play();
         return playing;
       },
 

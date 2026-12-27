@@ -1,0 +1,17 @@
+#video-motion, #video-rates, .motion-example {
+  display: grid;
+  gap: var(--gap, 8px);
+  min-width: 0;
+}
+#video-motion .hint, #video-rule, #video-example .hint { margin: 0; }
+#video-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#video-rates input { min-width: 0; width: 100%; }
+#video-rates .field:nth-child(3) { grid-column: 1 / -1; }
+#video-example { border-top: 1px solid var(--line); padding-top: 8px; }
+#video-example summary { color: var(--accent); font-size: 12px; cursor: pointer; }
+.motion-example { margin-top: 8px; }
+.motion-example figure { margin: 0; min-width: 0; }
+.motion-example figcaption { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.motion-example canvas { display: block; width: 100%; image-rendering: pixelated; }
+.motion-scrub { display: grid; grid-template-columns: 60px 1fr; gap: 8px; align-items: center; }
+.motion-scrub input { min-width: 0; }

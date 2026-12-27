@@ -17,7 +17,7 @@ const opus = path.join(dir, 'tone.webm');
 const target = path.join(dir, 'printed clip.mp4');
 const ffmpeg = (...args) => execFileSync('ffmpeg', ['-v', 'error', ...args], { maxBuffer: 8e6 });
 
-async function inPage(action, url) {
+async function inPage(action, url, motion) {
   const button = document.getElementById('video-mp4');
   const note = document.getElementById('video-note');
   async function until(done) {
@@ -35,6 +35,27 @@ async function inPage(action, url) {
   const rate = document.getElementById('video-fps');
   rate.value = '15';
   rate.dispatchEvent(new Event('input'));
+  if (motion) {
+    const set = (id, value, type = 'change') => {
+      const field = document.getElementById(id);
+      field.value = value;
+      field.dispatchEvent(new Event(type));
+    };
+    set('algorithm', 'bayer8');
+    set('video-temporal', 'freeze');
+    set('video-anchor', 'transform');
+    set('video-x', '30');
+    set('video-turn', '45');
+    const d = window.__dither;
+    set('video-seek', '5', 'input');
+    await until(() => d.videoStats().index === 5);
+    const first = d.canvasHash();
+    set('video-seek', '12', 'input');
+    await until(() => d.videoStats().index === 12);
+    set('video-seek', '5', 'input');
+    await until(() => d.videoStats().index === 5);
+    if (first !== d.canvasHash()) throw new Error('Seek did not reproduce frame 5');
+  }
   button.click();
   if (action === 'cancel') {
     await until(() => note.textContent.startsWith('Exporting MP4'));
@@ -60,7 +81,7 @@ function run(source, action, output = target) {
   const script = path.join(dir, 'check.js');
   const report = path.join(dir, 'report.json');
   fs.writeFileSync(script, '(' + inPage + ')(' + JSON.stringify(action) + ',' +
-    JSON.stringify(pathToFileURL(output).href) + ').catch(e => ({ok:false, failures:[String(e)]}))');
+    JSON.stringify(pathToFileURL(output).href) + ',' + (source === opus) + ').catch(e => ({ok:false, failures:[String(e)]}))');
   const appImage = process.env.DITHER_SMOKE_APPIMAGE;
   const result = spawnSync(appImage || require('electron'), [
     appImage ? '--appimage-extract-and-run' : '.', '--smoke', '--smoke-script', script,
@@ -90,7 +111,7 @@ function checkMovie(audio) {
     '-show_entries', 'frame=pts_time', '-of', 'json', target]));
   assert.equal(frames.length, 30);
   frames.forEach((f, i) => assert.ok(Math.abs(f.pts_time - i / 15) < 0.0001));
-  // The colourful test chart now carries the default two-ink print.
+  // The Opus case exercises Transform. All cases use a two-ink print.
   const rgb = ffmpeg('-i', target, '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-');
   let white = 0;
   for (let i = 0; i < rgb.length; i += 3) {

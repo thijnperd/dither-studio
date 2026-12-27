@@ -63,6 +63,50 @@
   check('cancel ends the queue', get('batch-status').textContent.includes('0 saved'));
   get('batch-close').click();
   check('batch leaves the working image unchanged', d.canvasHash() === hash);
+
+  // The generated scene uses the same paused edit path as an opened clip.
+  // Compare that preview to the actual worker used for MP4 frames.
+  d.videoSynthetic(96, 64);
+  function set(id, value) {
+    get(id).value = value;
+    get(id).dispatchEvent(new Event('change'));
+  }
+  set('algorithm', 'bayer8');
+  set('video-temporal', 'freeze');
+  d.videoTick(1, 7);
+  const fixed = d.canvasHash();
+  set('video-anchor', 'transform');
+  set('video-x', '16');
+  set('video-turn', '-60');
+  const moved = d.canvasHash();
+  check('paused transform reprints the clip', moved !== fixed && get('canvas').width === 96);
+  const recipe = JSON.stringify(d.presetPayload());
+  set('video-anchor', 'screen');
+  check('switching back restores the screen grid', d.canvasHash() === fixed);
+  d.importPresetText(recipe);
+  check('reload restores motion controls and pixels', get('video-turn').value === '-60' &&
+    get('video-anchor').value === 'transform' && d.canvasHash() === moved);
+  d.videoTick(1, 2);
+  d.videoTick(1, 7);
+  check('scrubbing to the same index reproduces the source and pattern', d.canvasHash() === moved);
+  const canvas = document.createElement('canvas');
+  canvas.width = 96;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  DitherVideo.drawSynthetic(ctx, 96, 64, 7);
+  const worker = new Worker('renderer/render-worker.js');
+  const result = await new Promise((resolve, reject) => {
+    worker.onmessage = event => resolve(event.data);
+    worker.onerror = reject;
+    const settings = DitherLib.temporalSettings(JSON.parse(recipe).settings, 7);
+    const palette = DitherLib.PALETTES.find(p => p.custom && p.id === settings.palette);
+    worker.postMessage({ slot: 'clip', source: ctx.getImageData(0, 0, 96, 64), settings, palette });
+  });
+  worker.terminate();
+  const proof = DS.proofImage();
+  check('the MP4 worker matches the paused preview byte for byte',
+    result.data.length === proof.data.length && result.data.every((byte, i) => byte === proof.data[i]));
+  d.videoStop();
   const failures = checks.filter(c => !c.ok).map(c => c.name);
   return {ok: !failures.length, checks, failures, stats};
 })();

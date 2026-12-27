@@ -99,7 +99,7 @@
     zoomOut: $('zoom-out'), zoomFit: $('zoom-fit'), zoomIn: $('zoom-in'), compare: $('compare'),
     exportScale: $('export-scale'), export: $('export'),
     videoWebcam: $('video-webcam'), videoOpen: $('video-open'), videoFile: $('video-file'),
-    videoToggle: $('video-toggle'), videoFps: $('video-fps'), videoFpsValue: $('video-fps-value'),
+    videoToggle: $('video-toggle'),
     videoFpsRow: $('video-fps-row'), videoTemporal: $('video-temporal'),
     videoTemporalRow: $('video-temporal-row'), videoRecord: $('video-record'),
     videoRecordRow: $('video-record-row'), videoNote: $('video-note'),
@@ -302,6 +302,7 @@
 
   // The screen sliders only mean something to the screens that read them.
   function syncScreenRows() {
+    if (motionPanel) motionPanel.sync();
     const kind = algorithmById(state.settings.algorithm).kind;
     const structure = kind === 'structure';
     const woodcut = kind === 'woodcut';
@@ -1053,7 +1054,7 @@
   function applyPreset(id) {
     const preset = visiblePresets().find(function (p) { return p.id === id; });
     if (!preset) return false;
-    applySettings(preset.settings, preset.name);
+    applySettings({ ...preset.settings, motion: state.settings.motion }, preset.name);
     return true;
   }
 
@@ -1075,10 +1076,12 @@
 
   function render(full, immediate) {
     if (full) cancelPreview();
-    // During video playback the frame loop owns the canvas; a still render
-    // here would only be overwritten by the next frame. (A tickOnce render,
-    // an export or a paused frame still goes through the normal path.)
-    if (state.videoOn && video && video.playing) return;
+    // Paused edits and PNG saves use the last decoded frame. During
+    // playback the frame loop owns the canvas.
+    if (state.videoOn && video) {
+      video.redraw();
+      return;
+    }
     const source = full ? state.source : state.preview;
     if (!source) return;
     state.settings.glitches = deriveGlitches();
@@ -1383,8 +1386,9 @@
 
   function setCompare(on) {
     state.compareOn = !!on;
-    if (!state.original) return;
-    if (on) ctx.putImageData(state.original, 0, 0);
+    const original = state.videoOn ? video.currentImage : state.original;
+    if (!original) return;
+    if (on) ctx.putImageData(original, 0, 0);
     else showResult();
     el.compare.setAttribute('aria-pressed', String(!!on));
   }
@@ -1609,7 +1613,7 @@
     if (Math.random() < 0.3) {
       next.glow = { radius: 1 + ((Math.random() * 3) | 0), intensity: 20 + ((Math.random() * 40) | 0) };
     }
-    applySettings(next, 'Random: ' + algo.name + ' · ' + palette.name);
+    applySettings({ ...next, motion: state.settings.motion }, 'Random: ' + algo.name + ' · ' + palette.name);
   }
 
   // ---- wiring ----
@@ -1989,12 +1993,8 @@
 
   // ---- video mode ----
 
-  // video.js owns the source, the clock and the recorder; this shell decides
-  // what a frame *means*. The temporal choice is the interesting part:
-  //   freeze  - one screen for the whole clip (the calm, stable look)
-  //   shimmer - a fresh seed per frame, so stochastic screens boil and the
-  //             tone stays put
-  //   crawl   - the screen itself slides by a pixel per frame (tile screens)
+  // The clock supplies an absolute index. The engine resolves pattern
+  // coordinates and seed evolution separately for each frame.
   const video = (window.DitherVideo && window.DitherVideo.create)
     ? window.DitherVideo.create({
       onFrame: renderVideoFrame,
@@ -2002,15 +2002,13 @@
       getCanvas: function () { return el.canvas; },
     })
     : null;
-  const videoState = { temporal: 'shimmer', ready: false };
+  let motionPanel;
 
   function videoStatus(text) {
     el.videoNote.textContent = text;
   }
 
-  // The recipe travels per frame, so sliders and presets keep working during
-  // playback; only the temporal rule varies frame to frame. That rule lives
-  // in the core (D.temporalSettings), where node test.js can cover it.
+  // Read the live recipe, including panel effects, before resolving a frame.
   function videoSettingsFor(frameIndex) {
     const s = state.settings;
     const next = {};
@@ -2020,7 +2018,7 @@
     next.screen = { smooth: s.screen.smooth, flow: s.screen.flow, streak: s.screen.streak };
     next.glow = { radius: s.glow.radius, intensity: s.glow.intensity };
     next.glitches = deriveGlitches();
-    return D.temporalSettings(next, frameIndex, videoState.temporal);
+    return D.temporalSettings(next, frameIndex);
   }
 
   // The status bar during video mode: frame, rate, drops, and a REC flag. The
@@ -2029,7 +2027,8 @@
   function videoStatusLine() {
     if (!video) return;
     const s = video.stats();
-    const frame = Math.max(0, s.frame - 1);
+    const frame = s.index;
+    motionPanel.transport(s);
     const tail = (s.dropped ? ' · ' + s.dropped + ' dropped' : '') + (s.recording ? ' · REC' : '');
     el.statFile.textContent = 'video frame ' + frame;
     el.statStatus.textContent = 'Video ' + s.fps + ' fps' + tail;
@@ -2060,6 +2059,7 @@
   }
 
   function videoShowRows(show) {
+    motionPanel.sync();
     el.videoFpsRow.hidden = !show;
     el.videoTemporalRow.hidden = !show;
     el.videoRecordRow.hidden = !show;
@@ -2080,7 +2080,6 @@
       videoStatus('Video could not start: ' + ((err && err.message) || 'unknown error'));
       return false;
     }
-    videoState.ready = true;
     cancelStill();
     state.videoOn = true;
     state.stillName = state.name;   // so the rail reads the still again afterwards
@@ -2088,8 +2087,6 @@
     state.zoom = null;
     videoShowRows(true);
     el.videoToggle.textContent = 'Play';
-    video.setFps(el.videoFps.value);
-    videoState.temporal = el.videoTemporal.value;
     video.tickOnce();          // paint frame zero right away, even while paused
     applyZoom();
     return true;
@@ -2098,7 +2095,6 @@
   function startSynthetic(width, height) {
     if (!video) return null;
     video.synthetic(width, height);
-    videoState.ready = true;
     cancelStill();
     state.videoOn = true;
     state.stillName = state.name;
@@ -2106,15 +2102,12 @@
     state.zoom = null;
     videoShowRows(true);
     el.videoToggle.textContent = 'Play';
-    video.setFps(el.videoFps.value);
-    videoState.temporal = el.videoTemporal.value;
     return video.tickOnce();
   }
 
   function videoStop() {
     if (!state.videoOn) return;
     state.videoOn = false;
-    videoState.ready = false;
     state.name = state.stillName || state.name;
     if (video) {
       if (video.recording) video.stopRecording();
@@ -2132,7 +2125,7 @@
       videoStatus('Video mode needs video.js, which did not load.');
       return;
     }
-    video.setFps(el.videoFps.value);
+    motionPanel = window.DitherMotion.bind(video, () => state.settings);
     el.videoOpen.addEventListener('click', function () { el.videoFile.click(); });
     el.videoFile.addEventListener('change', function () {
       const file = el.videoFile.files && el.videoFile.files[0];
@@ -2147,17 +2140,6 @@
       const playing = video.toggle();
       el.videoToggle.textContent = playing ? 'Pause' : 'Play';
       videoStatusLine();
-    });
-    el.videoFps.addEventListener('input', function () {
-      el.videoFpsValue.textContent = String(video.setFps(el.videoFps.value));
-    });
-    el.videoTemporal.addEventListener('change', function () {
-      videoState.temporal = el.videoTemporal.value;
-      videoStatus(videoState.temporal === 'freeze'
-        ? 'Frozen: one screen for the whole clip.'
-        : videoState.temporal === 'crawl'
-          ? 'Crawl: tile screens slide a pixel per frame.'
-          : 'Shimmer: a fresh screen every frame.');
     });
     el.videoRecord.addEventListener('click', function () {
       if (video.recording) {
@@ -2336,9 +2318,9 @@
       return video.playing;
     },
     videoTemporal: function (mode) {
-      videoState.temporal = mode;
       el.videoTemporal.value = mode;
-      return videoState.temporal;
+      el.videoTemporal.dispatchEvent(new Event('change'));
+      return state.settings.motion.temporal;
     },
     videoStop: videoStop,
     videoStats: function () { return video ? video.stats() : null; },

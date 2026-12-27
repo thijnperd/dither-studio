@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="styles/feature-menu.css" />
   <link rel="stylesheet" href="styles/gallery.css" />
   <link rel="stylesheet" href="styles/batch.css" />
+  <link rel="stylesheet" href="renderer/motion.css" />
 </head>
 <body class="ps">
 
@@ -581,13 +582,35 @@
                 <span>Frame rate <em id="video-fps-value">12</em> fps</span>
                 <input type="range" id="video-fps" min="1" max="30" step="1" value="12" />
               </label>
+              <div id="video-motion" hidden>
+                <label class="field" id="video-seek-row" hidden>
+                  <span>Frame <em id="video-position">0</em></span>
+                  <input id="video-seek" type="range" min="0" max="0" value="0" />
+                </label>
+                <label class="field">
+                  <span>Pattern anchor</span>
+                  <select id="video-anchor" aria-describedby="video-scope">
+                    <option value="screen">Screen</option>
+                    <option value="transform">Transform · manual</option>
+                  </select>
+                </label>
+                <p class="hint" id="video-scope"></p>
+                <div id="video-rates" hidden>
+                  <label class="field"><span>Right · px/s</span><input id="video-x" type="number" step="any" min="-4096" max="4096" /></label>
+                  <label class="field"><span>Down · px/s</span><input id="video-y" type="number" step="any" min="-4096" max="4096" /></label>
+                  <label class="field"><span>Clockwise · °/s</span><input id="video-turn" type="number" step="any" min="-3600" max="3600" /></label>
+                  <label class="field"><span>Pivot X · %</span><input id="video-pivotX" type="number" step="any" min="0" max="100" /></label>
+                  <label class="field"><span>Pivot Y · %</span><input id="video-pivotY" type="number" step="any" min="0" max="100" /></label>
+                </div>
+              </div>
               <label class="field" id="video-temporal-row" hidden>
                 <span>Temporal dither</span>
-                <select id="video-temporal">
-                  <option value="freeze">Frozen: one stable screen</option>
-                  <option value="shimmer" selected>Shimmer: reshuffle every frame</option>
-                  <option value="crawl">Crawl: the screen scrolls</option>
+                <select id="video-temporal" aria-describedby="video-rule">
+                  <option value="freeze">Frozen</option>
+                  <option value="shimmer" selected>Shimmer</option>
+                  <option value="crawl">Crawl</option>
                 </select>
+                <small class="hint" id="video-rule"></small>
               </label>
               <div class="buttons buttons-1" id="video-record-row" hidden>
                 <button id="video-mp4" class="btn btn-primary" type="button" hidden
@@ -596,6 +619,24 @@
               </div>
               <p class="hint" id="video-note" role="status">Play a clip or the webcam through the press.
                 The transport sits under the proof.</p>
+              <details id="video-example">
+                <summary>Compare anchors and noise</summary>
+                <div class="motion-example">
+                  <select aria-label="Comparison">
+                    <option value="tile">Moving tile · Bayer 4×4</option>
+                    <option value="noise">Noise · fixed screen</option>
+                  </select>
+                  <div class="buttons">
+                    <figure><figcaption>Screen</figcaption><canvas width="64" height="52"></canvas></figure>
+                    <figure><figcaption>Transform</figcaption><canvas width="64" height="52"></canvas></figure>
+                  </div>
+                  <div class="motion-scrub">
+                    <button class="btn" type="button">Play</button>
+                    <input type="range" min="0" max="28" value="9" aria-label="Comparison frame" />
+                  </div>
+                  <p class="hint"></p>
+                </div>
+              </details>
               <div class="anim" id="animation-panel-wrap">
                 <button id="animation-start" class="btn btn-primary" type="button">Animate the still</button>
                 <div id="animation-panel" hidden>
@@ -1156,6 +1197,7 @@
   <script src="renderer/dither.js"></script>
   <script src="renderer/render-queue.js"></script>
   <script src="renderer/video.js"></script>
+  <script src="renderer/motion.js"></script>
   <script src="renderer/webm-duration.js"></script>
   <script src="renderer/core.js"></script>
   <script src="renderer/modal.js"></script>

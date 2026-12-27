@@ -1178,6 +1178,90 @@ test('new palettes carry the levels they promise', function () {
 
 // ---- 15. video: the temporal rules ----
 
+group('video pattern coordinates');
+
+test('known translation and quarter turn carry every supported mask in mono and colour', function () {
+  const size = 24;
+  const src = flat(size, size, 116);
+  const supported = D.ALGORITHMS.filter(a => D.supportsMotion(a.id));
+  assert.deepStrictEqual(supported.map(a => a.id),
+    D.ALGORITHMS.filter(a => ['Ordered', 'Stochastic'].includes(a.group)).map(a => a.id));
+  for (const { id } of supported) {
+    for (const palette of ['bw', 'gameboy']) {
+      const recipe = { algorithm: id, palette, pixelSize: 1, seed: 19,
+        motion: { anchor: 'transform', x: 3, y: -2, turn: 90, fps: 12, temporal: 'freeze' } };
+      const frame = index => D.process(src, D.temporalSettings(recipe, index)).data;
+      const base = frame(0), moved = frame(12);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = size - 1 - y + 3, v = x - 2;
+          if (u >= size || v < 0) continue;
+          for (let channel = 0; channel < 3; channel++) {
+            assert.strictEqual(moved[(v * size + u) * 4 + channel], base[(y * size + x) * 4 + channel],
+              id + ' ' + palette + ' at ' + x + ',' + y);
+          }
+        }
+      }
+      frame(7);
+      assert.deepStrictEqual(frame(12), moved, 'random access ' + id);
+    }
+  }
+});
+
+test('screen, transform and temporal noise are independent, including coarse pixels', function () {
+  const src = flat(48, 36, 128);
+  const settings = { algorithm: 'random-noise', pixelSize: 3, seed: 42 };
+  const print = (anchor, temporal, index) => D.process(src, D.temporalSettings({
+    ...settings, motion: { anchor, temporal, fps: 10, x: -6 },
+  }, index)).data;
+  const zero = print('screen', 'freeze', 0);
+  assert.deepStrictEqual(print('screen', 'freeze', 10), zero);
+  assert.deepStrictEqual(print('transform', 'freeze', 0), zero);
+  const moved = print('transform', 'freeze', 10);
+  assert.notDeepStrictEqual(moved, zero);
+  for (let i = 0; i < 36; i++) {
+    const row = i * 48 * 4;
+    assert.deepStrictEqual(moved.slice(row, row + 42 * 4), zero.slice(row + 6 * 4, row + 48 * 4));
+  }
+  for (const anchor of ['screen', 'transform']) {
+    assert.notDeepStrictEqual(print(anchor, 'shimmer', 10), print(anchor, 'freeze', 10));
+    assert.deepStrictEqual(print(anchor, 'shimmer', 10), print(anchor, 'shimmer', 10));
+  }
+});
+
+test('a moving sprite keeps its local shading while the screen baseline keeps its grid', function () {
+  const sprite = dx => makeSource(32, 20, (x, y) => {
+    const u = x - dx;
+    const value = u < 3 || u >= 21 || y < 2 || y > 17 ? 0 : 44 + 8 * u;
+    return [value, value, value];
+  });
+  const print = (anchor, frame) => D.process(sprite(frame), D.temporalSettings({
+    algorithm: 'bayer8', pixelSize: 1, motion: { anchor, x: 12, temporal: 'freeze' },
+  }, frame)).data;
+  const a = print('screen', 0), b = print('transform', 5), c = print('screen', 5);
+  assert.notDeepStrictEqual(b, c);
+  for (let y = 0; y < 20; y++) {
+    const row = y * 32 * 4;
+    assert.deepStrictEqual(b.slice(row + 5 * 4, row + 32 * 4), a.slice(row, row + 27 * 4));
+  }
+});
+
+test('motion settings round trip, clamp malformed inputs and leave stills and unsupported presses alone', function () {
+  const src = flat(22, 18, 123);
+  const motion = D.mergeMotion({ anchor: 'transform', x: 7.5, turn: 53, pivotX: 23, temporal: 'freeze', fps: 17 });
+  const recipe = D.mergeSettings({ algorithm: 'bayer8', motion });
+  assert.deepStrictEqual(D.mergeSettings(JSON.parse(JSON.stringify(recipe))).motion, motion);
+  assert.deepStrictEqual(D.mergeSettings({}).motion, D.DEFAULTS.motion);
+  assert.deepStrictEqual(D.mergeMotion({ anchor: 'mesh', x: Infinity, temporal: 'bad' }), D.DEFAULTS.motion);
+  assert.strictEqual(D.mergeMotion({ pivotX: 170 }).pivotX, 100);
+  assert.strictEqual(D.mergeMotion({ fps: 0 }).fps, 1);
+  assert.deepStrictEqual(D.process(src, { ...recipe, frameIndex: 17 }).data, D.process(src, {algorithm: 'bayer8'}).data);
+  for (const { id } of D.ALGORITHMS.filter(a => !D.supportsMotion(a.id))) {
+    const video = settings => D.process(src, D.temporalSettings({ algorithm: id, ...settings }, 7, 'freeze')).data;
+    assert.deepStrictEqual(video({ motion }), video({}), id);
+  }
+});
+
 group('video temporal rules');
 
 test('freeze leaves the recipe exactly alone', function () {

@@ -122,7 +122,7 @@
     effectsClearBtn: $('effects-clear-btn'), dockResizer: $('dock-resizer'),
     exportScale: $('export-scale'), export: $('export'),
     videoWebcam: $('video-webcam'), videoOpen: $('video-open'), videoFile: $('video-file'),
-    videoToggle: $('video-toggle'), videoFps: $('video-fps'), videoFpsValue: $('video-fps-value'),
+    videoToggle: $('video-toggle'), videoFps: $('video-fps'),
     videoFpsRow: $('video-fps-row'), videoTemporal: $('video-temporal'),
     videoTemporalRow: $('video-temporal-row'), videoRecord: $('video-record'),
     videoMp4: $('video-mp4'), videoRecordRow: $('video-record-row'), videoNote: $('video-note'),
@@ -621,6 +621,7 @@
 
   // The screen sliders only mean something to the screens that read them.
   function syncScreenRows() {
+    if (motionPanel) motionPanel.sync();
     const kind = algorithmById(state.settings.algorithm).kind;
     const structure = kind === 'structure';
     const woodcut = kind === 'woodcut';
@@ -2021,7 +2022,7 @@
     const note = preset.text ? applyTextBlock(preset.text) : null;
     let label = preset.name;
     if (note && note.missingPlugin) label += ' · install ' + note.missingPlugin + ' for its type set';
-    applySettings(preset.settings, label);
+    applySettings({ ...preset.settings, motion: state.settings.motion }, label);
   }
 
   // The one-click recovery the release notes point at. The look has two halves
@@ -2908,9 +2909,12 @@
 
   function render(full, immediate) {
     if (full) cancelPreview();
-    // During video playback or animation the frame loop owns the canvas; a
-    // still render here would only be overwritten by the next frame.
-    if (state.videoOn && video && video.playing) return;
+    // Paused edits and PNG saves use the last decoded frame. During
+    // playback the frame loop owns the canvas.
+    if (state.videoOn && video) {
+      video.redraw();
+      return;
+    }
     if (animation && animation.isActive()) { animation.refresh(); return; }
     const source = full ? state.source : state.preview;
     if (!source) return;
@@ -3409,9 +3413,10 @@
 
   function setCompare(on) {
     state.compareOn = !!on;
-    if (!state.original) return;
+    const original = state.videoOn ? video.currentImage : state.original;
+    if (!original) return;
     if (on) {
-      ctx.putImageData(state.original, 0, 0);
+      ctx.putImageData(original, 0, 0);
       if (el.splitLayer) el.splitLayer.hidden = true;
       if (el.splitBadges) el.splitBadges.hidden = true;
     } else {
@@ -3824,7 +3829,7 @@
     if (Math.random() < 0.3) {
       next.glow = { radius: 1 + ((Math.random() * 3) | 0), intensity: 20 + ((Math.random() * 40) | 0) };
     }
-    applySettings(next, 'Random: ' + algo.name + ' · ' + palette.name);
+    applySettings({ ...next, motion: state.settings.motion }, 'Random: ' + algo.name + ' · ' + palette.name);
   }
 
   // ---- wiring ----
@@ -4559,12 +4564,8 @@
 
   // ---- video mode ----
 
-  // video.js owns the source, the clock and the recorder; this shell decides
-  // what a frame *means*. The temporal choice is the interesting part:
-  //   freeze  - one screen for the whole clip (the calm, stable look)
-  //   shimmer - a fresh seed per frame, so stochastic screens boil and the
-  //             tone stays put
-  //   crawl   - the screen itself slides by a pixel per frame (tile screens)
+  // The clock supplies an absolute index. The engine resolves pattern
+  // coordinates and seed evolution separately for each frame.
   const video = (window.DitherVideo && window.DitherVideo.create)
     ? window.DitherVideo.create({
       onFrame: renderVideoFrame,
@@ -4572,7 +4573,8 @@
       getCanvas: function () { return el.canvas; },
     })
     : null;
-  const videoState = { temporal: 'shimmer', ready: false, clipId: null, exporting: false };
+  let motionPanel;
+  const videoState = { clipId: null, exporting: false };
 
   // The animation timeline is a separate controller, like video.js: it owns
   // the clock and the track rows, while this shell decides what a frame means.
@@ -4634,9 +4636,7 @@
     el.videoNote.textContent = text;
   }
 
-  // The recipe travels per frame, so sliders and presets keep working during
-  // playback; only the temporal rule varies frame to frame. That rule lives
-  // in the core (D.temporalSettings), where node test.js can cover it.
+  // Read the live recipe, including panel effects, before resolving a frame.
   function videoRecipe() {
     const s = state.settings;
     const next = {};
@@ -4650,7 +4650,7 @@
   }
 
   function videoSettingsFor(frameIndex) {
-    return D.temporalSettings(videoRecipe(), frameIndex, videoState.temporal);
+    return D.temporalSettings(videoRecipe(), frameIndex);
   }
 
   // The status bar during video mode: frame, rate, drops, and a REC flag. The
@@ -4659,7 +4659,8 @@
   function videoStatusLine() {
     if (!video) return;
     const s = video.stats();
-    const frame = Math.max(0, s.frame - 1);
+    const frame = s.index;
+    motionPanel.transport(s);
     const tail = (s.dropped ? ' · ' + s.dropped + ' dropped' : '') + (s.recording ? ' · REC' : '');
     el.statFile.textContent = 'video frame ' + frame;
     el.statStatus.setAttribute('aria-live', s.playing ? 'off' : 'polite');
@@ -4691,6 +4692,7 @@
   }
 
   function videoShowRows(show) {
+    motionPanel.sync();
     el.videoFpsRow.hidden = !show;
     el.videoTemporalRow.hidden = !show;
     el.videoRecordRow.hidden = !show;
@@ -4721,7 +4723,6 @@
       setGroup('motion', true);
       videoStatus('MP4 keeps the first audio track using FFmpeg. WebM records silent playback.');
     }
-    videoState.ready = true;
     cancelStill();
     state.videoOn = true;
     state.splitOn = false;
@@ -4733,8 +4734,6 @@
     videoShowRows(true);
     if (clipId) revealGroup('motion');
     el.videoToggle.textContent = 'Play';
-    video.setFps(el.videoFps.value);
-    videoState.temporal = el.videoTemporal.value;
     video.tickOnce();          // paint frame zero right away, even while paused
     applyZoom();
     return true;
@@ -4744,7 +4743,6 @@
     if (!video) return null;
     videoState.clipId = null;
     video.synthetic(width, height);
-    videoState.ready = true;
     cancelStill();
     state.videoOn = true;
     state.splitOn = false;
@@ -4755,8 +4753,6 @@
     state.zoom = null;
     videoShowRows(true);
     el.videoToggle.textContent = 'Play';
-    video.setFps(el.videoFps.value);
-    videoState.temporal = el.videoTemporal.value;
     return video.tickOnce();
   }
 
@@ -4765,7 +4761,6 @@
     if (videoState.exporting) desktop.cancelMp4();
     videoState.clipId = null;
     state.videoOn = false;
-    videoState.ready = false;
     state.name = state.stillName || state.name;
     resetHistory();
     if (video) {
@@ -4786,7 +4781,7 @@
       videoStatus('Cancelling MP4…');
       return;
     }
-    const { clipId, temporal } = videoState;
+    const { clipId } = videoState;
     if (!clipId || video.mode !== 'file') return;
     if (video.recording) { videoStatus('Stop recording WebM before exporting MP4.'); return; }
     const { width, height, fps, duration } = video.stats();
@@ -4798,7 +4793,8 @@
     video.pause();
     el.videoToggle.textContent = 'Play';
     videoState.exporting = true;
-    const controls = [el.videoRecord, el.videoToggle, el.videoOpen, el.videoWebcam, el.videoFps, el.videoTemporal];
+    const controls = [el.videoRecord, el.videoToggle, el.videoOpen, el.videoWebcam, el.videoFps, el.videoTemporal,
+      ...$('video-motion').querySelectorAll('select, input')];
     controls.forEach(control => { control.disabled = true; });
     el.videoMp4.textContent = 'Cancel MP4';
     videoStatus('Preparing MP4…');
@@ -4809,7 +4805,7 @@
       const out = await desktop.exportMp4({ id: clipId, width, height, fps }, async function (bytes, index) {
         if (!worker) worker = new Worker('renderer/render-worker.js');
         const input = new ImageData(new Uint8ClampedArray(bytes), width, height);
-        const recipe = D.temporalSettings(settings, index, temporal);
+        const recipe = D.temporalSettings(settings, index);
         const result = await new Promise((resolve, reject) => {
           worker.onmessage = event => resolve(event.data);
           worker.onerror = worker.onmessageerror = reject;
@@ -4835,6 +4831,7 @@
       if (worker) worker.terminate();
       videoState.exporting = false;
       controls.forEach(control => { control.disabled = false; });
+      motionPanel.sync();
       el.videoToggle.disabled = !state.videoOn;
       el.videoMp4.textContent = 'Export MP4…';
     }
@@ -4845,7 +4842,7 @@
       videoStatus('Video mode needs video.js, which did not load.');
       return;
     }
-    video.setFps(el.videoFps.value);
+    motionPanel = window.DitherMotion.bind(video, () => state.settings);
     el.videoOpen.addEventListener('click', function () {
       if (!desktop) { el.videoFile.click(); return; }
       desktop.openVideo().then(function (payload) {
@@ -4867,17 +4864,6 @@
       const playing = video.toggle();
       el.videoToggle.textContent = playing ? 'Pause' : 'Play';
       videoStatusLine();
-    });
-    el.videoFps.addEventListener('input', function () {
-      el.videoFpsValue.textContent = String(video.setFps(el.videoFps.value));
-    });
-    el.videoTemporal.addEventListener('change', function () {
-      videoState.temporal = el.videoTemporal.value;
-      videoStatus(videoState.temporal === 'freeze'
-        ? 'Frozen: one screen for the whole clip.'
-        : videoState.temporal === 'crawl'
-          ? 'Crawl: tile screens slide a pixel per frame.'
-          : 'Shimmer: a fresh screen every frame.');
     });
     el.videoMp4.addEventListener('click', exportMp4);
     el.videoRecord.addEventListener('click', function () {
@@ -5150,9 +5136,9 @@
       return video.playing;
     },
     videoTemporal: function (mode) {
-      videoState.temporal = mode;
       el.videoTemporal.value = mode;
-      return videoState.temporal;
+      el.videoTemporal.dispatchEvent(new Event('change'));
+      return state.settings.motion.temporal;
     },
     videoStop: videoStop,
     videoStats: function () { return video ? video.stats() : null; },

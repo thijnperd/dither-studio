@@ -324,10 +324,22 @@ you did not point it at.
   that.
 - **Open clip…** plays a video file — MP4, WebM, MOV, MKV, AVI, M4V — through
   the press, frame by frame.
-- **Temporal dither** decides what a frame *means*: *Frozen* keeps one screen for
-  the whole clip, *Shimmer* reshuffles the random screen every frame, and *Crawl*
-  slides the screen a pixel per frame. The sensible default for a clip is
-  Frozen.
+- **Frame** scrubs a file with a known duration. Pause to edit the current
+  frame or save it as a PNG.
+- **Pattern anchor** applies to Ordered and Stochastic algorithms in clips
+  and webcams. **Screen** (default) fixes the grid in the viewport.
+  **Transform** matches one known 2D motion. Enter signed right/down speeds
+  in working pixels per second and clockwise degrees per second. The initial
+  pivot uses percentages from the top left (50/50 centres it). Other presses
+  and still animations ignore the anchor.
+- The whole grid moves through cuts and occlusions. There is no object
+  tracking or mesh UV data. Split shots when the motion changes. A rotation
+  can skip or repeat grid cells. File loops restart the motion. Webcams count
+  draws and cannot scrub.
+- **Temporal dither** works independently. **Frozen** holds the seed and phase,
+  **Shimmer** (default) varies the seed per frame, and **Crawl** slides tiled
+  patterns one cell per frame. Use **Compare anchors and noise** for an
+  isolated example. JSON recipes retain both choices, the rates and pivot.
 - The transport under the proof plays and pauses; the readout gives the frame
   number and the frame rate, and reports dropped frames if the machine cannot
   keep up.
@@ -357,7 +369,7 @@ Both should print a version. Check that `ffmpeg -encoders` lists `libx264`
 and `aac`. Completely quit and reopen Dither Studio after setup.
 
 1. Choose **File ▸ Open Clip…**. The clip must play in the app and decode in FFmpeg.
-2. In **Motion**, set **Frame rate** and **Temporal dither**. Check your recipe
+2. In **Motion**, set **Frame rate**, **Pattern anchor** and **Temporal dither**. Check your recipe
    on the proof. Preview playback is muted.
 3. Choose **Export MP4…** and save to a different file ending in `.mp4`.
    Playback pauses. The press works from the beginning with the recipe at
@@ -369,7 +381,9 @@ longest side) and the selected constant rate of 1–30 fps. A slower render
 takes longer without skipping output frames. Frame boundaries can round the
 video length by up to one frame. MP4 is opaque. For clips with sound, the
 first audio stream is copied if it is AAC and converted to AAC otherwise.
-Muting playback has no effect on the export.
+Muting playback has no effect on the export. Preview and export resolve the
+same pattern for a given recipe and frame index. Browser decoding and FFmpeg
+can differ in frame sampling, scaling and colour conversion. H.264 is lossy.
 Clips without audio stay silent. Other tracks and subtitles are omitted.
 
 If FFmpeg is unavailable or fails, the app reports the problem in Motion.

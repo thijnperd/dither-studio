@@ -301,13 +301,17 @@ what each does to a photograph.
 
 ![Dither Studio playing a clip of The Creation of Adam in the Nord palette at 12 fps, with the Motion panel open and playback controls below the proof](docs/screenshot-video.png)
 
-A clip file or the webcam goes through the entire press — every algorithm,
-palette, grade and effect — and the result can be recorded to WebM. The three
-temporal rules decide what happens between frames: **freeze** holds the screen
-still, **shimmer** re-seeds a stochastic screen each frame so it boils while the
-tone holds, and **crawl** slides an ordered screen a pixel per frame. Video runs
-on a working frame capped at 720 px on its longest side, and the readout stays
-honest about it: a frame that overruns its slot is counted as dropped.
+Open **Motion → Compare anchors and noise** to try a rotating tile without
+loading a clip. Watch the pink dots, then switch to noise to see what the
+seed changes.
+
+With a clip or webcam open, **Pattern anchor** controls where Ordered and
+Stochastic patterns land. **Screen** keeps the grid in the frame.
+**Transform** lets you match a known pan or rotation across the entire picture.
+It uses manual 2D motion and has no access to mesh UVs or automatic tracking.
+**Temporal dither** separately controls seed changes and scrolling. Try
+**Frozen** with either anchor to isolate movement. The defaults remain
+**Screen** and **Shimmer**. [Controls and worked example](GUIDE.md#6-video-mode).
 
 ### Video export
 
