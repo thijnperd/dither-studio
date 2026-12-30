@@ -126,6 +126,12 @@ the whole recipe without opening anything. The strip of chips above the rail
 jumps to a station and opens it, and the chip for whatever is at the top of the
 rail lights up as you scroll, so the strip doubles as a position readout.
 
+In the web demo and desktop app, **Source → Try a recipe** shows three small
+prints of your still image. Choose a print to replace the current settings,
+then open Press to adjust its pattern or colours. **Effects → Preview an effect**
+lets you change the amount on a miniature before adding it. The preview uses
+the full source before masks and type. **Add to stack** keeps your chosen amount.
+
 | Station | What is in it |
 |---|---|
 | **Source** | **Open image…**, the sample button — **Built-in source** in the launcher and desktop app, **Try a sample** in the web demo — which steps through the three built-in paintings and comes round again, and the drop/paste hint. Drag a file onto the stage, or press `Ctrl+V` to paste an image from anywhere. |
@@ -133,11 +139,11 @@ rail lights up as you scroll, so the strip doubles as a position readout.
 | **Tone** | Black point, white point, gamma, brightness, contrast, saturation and hue — applied before dithering, in linear light where it matters. The header note shows the current gamma (`ct 1.20`). |
 | **Ink** | Eleven **tone maps** that re-ink the finished dither (Halftone noir, Amber CRT, Thermal, Matrix green, Ice …), a **custom** entry that takes your own ink and paper colours, and the **Alpha** rule: flatten onto paper, dither the matte to hard edges, or keep a real PNG alpha channel. |
 | **Detail** | **Blur** (0–4), **Sharpen** (unsharp mask, 0–2) and a 3×3 **median denoise** toggle. |
-| **Effects** | **Add to the stack** — twenty-five effects in the desktop app (Glyphwright, Crepuscular rays, Epsilon glow, Riso misprint, Phosphor mask and Guilloche plate arrive with their plugins; the web builds offer the other nineteen), added one at a time, each row with its amount, its mode where it has one, and ↑ ↓ ✕ to reorder or remove. Crepuscular rays and Guilloche plate also give you an Origin X/Y row and a crosshair Pick button to place the origin directly on the proof. Effects run top to bottom, after the dither. Neo Glow is light-only: its four modes bloom and tint highlights but draw no characters — runes and illuminated glyphs come from Type mode's Glyph Foundry sets. |
+| **Effects** | **Add to the stack** — sixteen standard effects plus nine optional desktop plugin effects, added one at a time, each row with its amount, its mode where it has one, and ↑ ↓ ✕ to reorder or remove. Crepuscular rays and Guilloche plate also give you an Origin X/Y row and a crosshair Pick button to place the origin directly on the proof. Effects run top to bottom, after the dither. Neo Glow is light-only: its four modes bloom and tint highlights but draw no characters — runes and illuminated glyphs come from Type mode's Glyph Foundry sets. |
 | **Glow** | A blurred screen-blend pass after the effects: **Radius** 0–8 and **Intensity** 0–100, added in linear light. |
 | **Motion** | Video mode: **Webcam** / **Open video…**, then frame rate, pattern anchor, temporal rule and **Record WebM**. The transport (Play/Pause and the frame readout) sits under the viewport. |
 | **Type** | **Print with characters**, then **Distribution** (Classic, Dither or Contour), **Character category** and **set** (classic ASCII, shades, blocks, runes, illuminated script, symbols, hex, binary), **Inject characters**, **Character offset**, **Font style** (mono, serif, sans, typewriter), **Use palette**, **Transparent background**, **Ink** and **Background** colours, the **cell** size in pixels (4–40), **Export .txt** and **Export PNG**. |
-| **Presets** | Twenty-six built-in recipes on desktop (twenty-five in the web builds), and **Export JSON** / **Import JSON** for the current settings — the recipe file carries the Type setting beside the press, so the Foundry rune recipe survives a round trip. |
+| **Presets** | Twenty-six built-in recipes in the desktop app. The web demo offers six on desktop and 27 on touch devices, and **Export JSON** / **Import JSON** for the current settings — the recipe file carries the Type setting beside the press, so the Foundry rune recipe survives a round trip. |
 
 Above the canvas:
 
@@ -464,7 +470,7 @@ and the toolbar's **Hold to compare** simply **Compare**.
 |---|---|
 | Any touch device | Grows every control to a finger (38px targets, an 18px slider thumb, thicker tracks), drops the keyboard hint line, and hands the proof its own gestures: **one finger pans, two pinch to zoom**. |
 | iPad, both ways up | Widens the rail to 272px so touch labels have room, and gives the bars more padding. The status bar stays one line and scrolls sideways instead of stacking. |
-| Phone | Collapses the rail into one **console bar** at the top: the brand, a Console button, and a live summary of the station in view (`Press · Floyd–Steinberg · B&W · 2c`). Tap it and the rail opens in place; the web demo caps the whole panel at 46dvh so the proof below it stays whole. The station strip turns into one sideways-scrolling row, the status bar into one scrollable line, and the toolbar into one scrollable row. |
+| Phone | In the web demo, **Open image…** and **Try a recipe** are available immediately. **Edit** opens all ten panel shortcuts in two rows. Tap **Close** or press Escape to return to the larger proof. The launcher retains its Console button. |
 | Phone, sideways (web demo) | Keeps a narrow side rail instead of stacking: width is the plentiful axis, so the proof gets the full height. The launcher and desktop app still stack their console bar. |
 
 A collapsed console remembers whether you left it open, and the safe-area insets

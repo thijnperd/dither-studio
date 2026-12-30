@@ -117,8 +117,8 @@ web page:
 - **The well** — the proof sits on a solid ground. A checkerboard shows transparency.
   Drag to pan when zoomed in. Use `+` / `−` / `0` to zoom or fit.
 - **Dock** — twelve panel tabs (including **Layers** for per-object dithering)
-  over one scrolling column of collapsible panels. The tabs fit into two rows,
-  or three in a narrow dock. The current tab is underlined and the panel
+  over one scrolling column of collapsible panels. The first row holds Source, Press, Effects and Presets.
+  The next two rows cover adjustments, layers, other media and lessons. The current tab is underlined and the panel
   heading stays pinned as you scroll. Click a tab to jump
   to its panel, or press `Ctrl+K` and type what you want. Every slider draws the
   part it has travelled in the accent colour.
@@ -180,16 +180,19 @@ Mac) opens that page from anywhere.
 
 ## 5. The tutorial
 
-The app can teach itself. A fresh install is met by the tour: the **Learn** panel
-comes forward and the first lesson is already on screen. If you would rather not
-be taught, **Skip** in the corner of the card ends it for good — that answer is
-remembered, so the tour never opens by itself again — and **Exit** or `Escape`
-does the same thing for this run.
+The first proof opens in **Source**. Choose **Newsprint**, **Riso Poster**
+or **VHS Decay** under **Try a recipe**. Each sample uses the current still
+image. Applying a recipe replaces the current settings. Use Undo to go back.
 
-To start it yourself, open the **Learn** panel — first in the dock, and the only
-station that starts open — and press **Take the Tour**, or use *Help ▸ Take the
-Tour* from the menu bar. Both bring the station back if it has folded itself
-away.
+**Adjust pattern** opens Press. **Try effects** opens Effects, where **Preview
+an effect** compares the current recipe with one more effect on a small copy
+of the full source, before masks and type. Change the amount and choose **Add
+to stack** to commit it. The direct picker still adds an effect immediately.
+
+Open **Guided tour** in Source, **Take the Tour** in Learn or *Help ▸ Take the
+Tour*. The arrow keys move between panel shortcuts. Enter opens the panel and
+puts focus on its heading. During a lesson, Tab from Next moves to the highlighted
+control when available, and Shift+Tab returns. Escape leaves the lesson.
 
 Eleven lessons, one per surface, in the order the work happens: the first proof,
 the Studio menu, the press itself, the grade, ink and paper, the effects stack,
@@ -217,7 +220,7 @@ Take the Tour* opens the station again with every tick still in place.
 
 If you have learned it and want the station gone, press **Hide Learn** beside
 *Reset*, or untick *Help ▸ Learn Panel*. That removes the Learn station and its
-jump chip and stops the intro; the setting survives a restart. The same menu
+jump chip and the Guided tour button in Source. The setting survives a restart. The same menu
 item ticks it back.
 
 Two notes. The tour describes the *desktop* panels; the web console has the same

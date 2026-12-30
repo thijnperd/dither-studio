@@ -121,7 +121,7 @@
   const buffer = document.createElement('canvas');
 
   // The rail's stations: every panel group is collapsible, and the chips above
-  // the rail scroll to one. Order here is the order of the jump strip.
+  // the rail scroll to one. Keep the measurement order in sync with the rail.
   const GROUPS = [
     { id: 'source', name: 'Source' },
     { id: 'press', name: 'Press' },
@@ -360,6 +360,7 @@
     const head = group.querySelector('.group-head');
     if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
     saveGroups();
+    if (guide && open && id === 'effects') guide.refresh();
     markJump();
     return true;
   }
@@ -385,71 +386,26 @@
     GROUPS.forEach(function (g) { setGroup(g.id, open.indexOf(g.id) >= 0); });
   }
 
-    // A chip click pins the highlight to the station that was asked for (the
-    // rail may not scroll a late station all the way up). The pin drops as
-    // soon as the user scrolls the rail themselves.
-  let jumpPinned = null;
+  let navigatorDock;
+  let guide;
 
-  function unpinJump() { jumpPinned = null; markJump(); }
-
-  function buildJump() {
-    el.jump.textContent = '';
-    GROUPS.forEach(function (g) {
-      const chip = document.createElement('button');
-      chip.className = 'jump-chip';
-      chip.type = 'button';
-      chip.textContent = g.name;
-      chip.setAttribute('data-target', g.id);
-      chip.setAttribute('aria-controls', 'g-' + g.id);
-      chip.addEventListener('click', function () {
-        jumpPinned = g.id;
-        setGroup(g.id, true);
-        const group = groupEl(g.id);
-        if (group) {
-          el.rail.scrollTop += group.getBoundingClientRect().top -
-            el.rail.getBoundingClientRect().top - 6;
-        }
-        markJump();
-      });
-      el.jump.appendChild(chip);
-    });
-  }
-
-  // The chip for whichever station is at the top of the rail, so the strip
-  // doubles as a position readout while scrolling.
   function markJump() {
-    let current = jumpPinned || (GROUPS.length ? GROUPS[0].id : null);
-    // A collapsed console hides the rail, and a hidden rail measures as a
-    // pile of zero-height groups at zero, which would read as "the last
-    // station". Only trust the measurements when the rail is on screen.
-    if (!jumpPinned && el.rail.clientHeight > 0) {
-      const railTop = el.rail.getBoundingClientRect().top + 30;
-      GROUPS.forEach(function (g) {
-        const group = groupEl(g.id);
-        if (group && group.getBoundingClientRect().top <= railTop) current = g.id;
-      });
-    }
-    Array.prototype.forEach.call(el.jump.children, function (chip) {
-      chip.setAttribute('aria-current', chip.getAttribute('data-target') === current ? 'true' : 'false');
-    });
-    currentStationId = current;
-    syncConsoleNote();
+    if (navigatorDock) navigatorDock.mark();
   }
 
   function initGroups() {
-    el.rail.addEventListener('scroll', function () { window.requestAnimationFrame(markJump); });
-    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (type) {
-      el.rail.addEventListener(type, unpinJump, { passive: true });
+    navigatorDock = window.ProofGuide.navigation({
+      groups: GROUPS, setGroup, groupOpen,
+      select: function (id) {
+        currentStationId = id;
+        syncConsoleNote();
+      },
     });
-    GROUPS.forEach(function (g) {
-      const group = groupEl(g.id);
-      if (!group) return;
-      const head = group.querySelector('.group-head');
-      if (head) {
-        head.addEventListener('click', function () {
-          setGroup(g.id, !groupOpen(g.id));
-        });
-      }
+    guide = window.ProofGuide.install({
+      presets: visiblePresets(), applyPreset, addEffect, jump: navigatorDock.jump,
+      effects: () => EFFECTS,
+      recipe: () => ({ ...state.settings, glitches: deriveGlitches() }),
+      effect: (id, amount) => ({ id, amount, mode: glitches.mode[id] }),
     });
   }
 
@@ -484,6 +440,8 @@
   function setConsole(open, remember) {
     if (!el.panel) return;
     el.panel.setAttribute('data-console', open ? 'open' : 'closed');
+    el.consoleToggle.querySelector('.console-toggle-label').textContent = open ? 'Close' : 'Edit';
+    if (open && guide) guide.refresh();
     if (el.consoleToggle) el.consoleToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (remember) {
       try { window.localStorage.setItem(CONSOLE_STORE, open ? 'open' : 'closed'); }
@@ -512,13 +470,28 @@
     // console here before, in which case the bar remembers that.
     let saved = null;
     try { saved = window.localStorage.getItem(CONSOLE_STORE); } catch (err) { saved = null; }
-    setConsole(saved === null ? !consoleLayered() : saved === 'open', false);
+    let layered = consoleLayered();
+    setConsole(!layered || saved === 'open', false);
+    $('phone-open').addEventListener('click', () => el.open.click());
+    $('phone-looks').addEventListener('click', () => {
+      setConsole(true, true);
+      if (state.videoOn) return navigatorDock.jump('preset');
+      navigatorDock.jump('source');
+      const first = $('proof-strips').querySelector('button');
+      if (!first.closest('[hidden]')) {
+        first.focus({ preventScroll: true });
+        first.closest('.first-print').scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+    });
     el.consoleToggle.addEventListener('click', function () {
       setConsole(!consoleIsOpen(), true);
     });
     // Growing past the breakpoint must never leave a collapsed bar behind it.
     window.addEventListener('resize', function () {
-      if (!consoleLayered() && !consoleIsOpen()) setConsole(true, false);
+      if (layered === consoleLayered()) return;
+      if (layered) saved = consoleIsOpen() ? 'open' : 'closed';
+      layered = !layered;
+      setConsole(!layered || saved === 'open', false);
     });
     // Escape closes the phone console. The bar is not a modal, but the rail
     // covers the proof, so there should be a way out that is not the bar.
@@ -799,6 +772,7 @@
   // The "add" list offers what is not already running, so it doubles as the
   // catalogue of everything the stack can do to a finished dither.
   function syncEffectChoices() {
+    if (guide) guide.choices();
     el.effectAdd.textContent = '';
     const placeholder = document.createElement('option');
     placeholder.value = '';
@@ -813,11 +787,11 @@
     });
   }
 
-  function addEffect(id) {
+  function addEffect(id, amount) {
     const meta = D.GLITCHES.find(function (g) { return g.id === id; });
     if (!meta || meta.plugin || glitches.on[id]) return;
     glitches.on[id] = true;
-    if (!glitches.amount[id]) glitches.amount[id] = 50;
+    glitches.amount[id] = amount || glitches.amount[id] || 50;
     if (meta.modes && !glitches.mode[id]) glitches.mode[id] = meta.modes[0].id;
     // Appended, so a new effect lands at the end of the pipeline.
     glitches.order = glitches.order.filter(function (x) { return x !== id; }).concat([id]);
@@ -1024,13 +998,7 @@
   }
 
   function updateDemoLimits() {
-    const promo = document.getElementById('demo-promo-copy');
-    const limits = document.getElementById('demo-limits');
-    if (promo) {
-      promo.textContent = TOUCH
-        ? 'All ' + PRESETS.length + ' recipes and every palette included.'
-        : '6 of ' + PRESETS.length + ' recipes. Plugins and custom palettes are available on desktop.';
-    }
+    const limits = $('demo-limits');
     if (limits) {
       limits.innerHTML = TOUCH
         ? '<b>Touch edition: all ' + PRESETS.length + ' recipes and every palette.</b> '
@@ -1075,6 +1043,7 @@
   }
 
   function render(full, immediate) {
+    if (full && guide) guide.refresh();
     if (full) cancelPreview();
     // Paused edits and PNG saves use the last decoded frame. During
     // playback the frame loop owns the canvas.
@@ -1401,6 +1370,7 @@
     renders.clear();
     state.result = null;
     state.original = imageData;
+    guide.setSource(imageData);
     state.source = { data: imageData.data, width: imageData.width, height: imageData.height };
     state.name = name;
 
@@ -1953,7 +1923,7 @@
 
     window.addEventListener('keydown', function (e) {
       const tag = (document.activeElement && document.activeElement.tagName) || '';
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === 'c' || e.key === 'C') setCompare(true);
       else if (e.key === 'r' || e.key === 'R') randomize();
       else if (e.key === '+' || e.key === '=') zoomStep(1);
@@ -1968,7 +1938,6 @@
     if (window.ResizeObserver) new ResizeObserver(applyZoom).observe(el.wrap);
     else window.addEventListener('resize', applyZoom);
 
-    buildJump();
     initGroups();
     loadGroups();
     initConsole();
@@ -2082,6 +2051,7 @@
     }
     cancelStill();
     state.videoOn = true;
+    guide.setSource(null);
     state.stillName = state.name;   // so the rail reads the still again afterwards
     state.name = kind === 'webcam' ? 'webcam' : 'video';
     state.zoom = null;
@@ -2097,6 +2067,7 @@
     video.synthetic(width, height);
     cancelStill();
     state.videoOn = true;
+    guide.setSource(null);
     state.stillName = state.name;
     state.name = 'video';
     state.zoom = null;
@@ -2108,6 +2079,7 @@
   function videoStop() {
     if (!state.videoOn) return;
     state.videoOn = false;
+    guide.setSource(state.original);
     state.name = state.stillName || state.name;
     if (video) {
       if (video.recording) video.stopRecording();

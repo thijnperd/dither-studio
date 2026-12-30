@@ -1,0 +1,69 @@
+.first-print, .trial-body { display: grid; gap: 8px; min-width: 0; }
+.first-print, #effect-trial {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  font: 13px/1.4 var(--font-ui);
+}
+.first-print[hidden], #effect-trial[hidden] { display: none; }
+.guide-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.guide-link, #effect-trial summary {
+  border: none;
+  padding: 3px 0;
+  background: none;
+  color: var(--ink, var(--accent));
+  font: 500 12px/1.5 var(--font-ui);
+  cursor: pointer;
+}
+.guide-link:hover, #effect-trial summary:hover { text-decoration: underline; }
+#proof-strips, .trial-prints {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.proof-strip {
+  min-width: 0;
+  padding: 0 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--text);
+  background: var(--panel-2);
+  font: 500 12px/1.4 var(--font-ui);
+  cursor: pointer;
+}
+.proof-strip:hover { border-color: var(--accent); background: var(--selected); }
+.proof-strip canvas, .trial-prints canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/2;
+  object-fit: contain;
+  background: var(--well);
+  margin-bottom: 5px;
+  image-rendering: pixelated;
+}
+.trial-body { margin: 6px 0 10px; }
+.trial-body select { width: 100%; min-width: 0; }
+.trial-prints { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.trial-prints figure { margin: 0; text-align: center; color: var(--muted); font-size: 12px; }
+.first-print p, .trial-body p { margin: 0; }
+.first-print button:focus-visible, #effect-trial summary:focus-visible {
+  outline: 2px solid var(--ink, var(--accent));
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .guide-link, #effect-trial summary, #video-example summary { min-height: 36px; padding-block: 9px; }
+}
+
+.trial-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.trial-actions .field { min-width: 0; }
+.trial-actions .btn { padding-inline: 8px; }
+@media (max-width: 720px), (max-height: 520px) {
+  .trial-body { gap: 5px; }
+  .trial-prints canvas { max-height: 86px; }
+  .first-print { scroll-margin-block-start: 2px; }
+  .proof-strip canvas { max-height: 86px; }
+}

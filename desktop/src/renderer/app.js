@@ -164,11 +164,8 @@
   const bufferCtx = buffer.getContext('2d', { willReadFrequently: true });
 
   // The rail's stations: every panel group is collapsible, and the chips above
-  // the rail scroll to one. Order here is the order of the jump strip.
+  // the rail scroll to one. Keep the measurement order in sync with the rail.
   const GROUPS = [
-    // The tutorial is first because it is the way in: every panel below
-    // explains itself once you know what the station is for.
-    { id: 'learn', name: 'Learn' },
     { id: 'source', name: 'Source' },
     { id: 'layers', name: 'Layers' },
     { id: 'press', name: 'Press' },
@@ -180,6 +177,7 @@
     { id: 'motion', name: 'Motion' },
     { id: 'type', name: 'Type' },
     { id: 'preset', name: 'Presets' },
+    { id: 'learn', name: 'Learn' },
   ];
   const GROUP_STORE = 'dither-studio.groups';
   const PALETTE_STORE = 'dither-studio.palettes';
@@ -734,6 +732,7 @@
     const head = group.querySelector('.group-head');
     if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
     saveGroups();
+    if (guide && open && id === 'effects') guide.refresh();
     markJump();
     return true;
   }
@@ -759,72 +758,26 @@
     GROUPS.forEach(function (g) { setGroup(g.id, open.indexOf(g.id) >= 0); });
   }
 
-  // A chip click pins the highlight to the station that was asked for (the rail
-  // may not be able to scroll a late station all the way up). The pin drops as
-  // soon as the user scrolls the rail themselves.
-  let jumpPinned = null;
+  let navigatorDock;
+  let guide;
 
-  function unpinJump() { jumpPinned = null; markJump(); }
-
-  function buildJump() {
-    el.jump.textContent = '';
-    GROUPS.forEach(function (g) {
-      const chip = document.createElement('button');
-      chip.className = 'jump-chip';
-      chip.type = 'button';
-      chip.textContent = g.name;
-      chip.setAttribute('data-target', g.id);
-      chip.setAttribute('aria-controls', 'g-' + g.id);
-      chip.addEventListener('click', function () {
-        jumpPinned = g.id;
-        setGroup(g.id, true);
-        const group = groupEl(g.id);
-        if (group) {
-          el.rail.scrollTop += group.getBoundingClientRect().top -
-            el.rail.getBoundingClientRect().top - 6;
-        }
-        markJump();
-      });
-      el.jump.appendChild(chip);
-    });
-  }
-
-  // The chip for whichever station is at the top of the rail, so the strip
-  // doubles as a position readout while scrolling.
   function markJump() {
-    let current = jumpPinned || (GROUPS.length ? GROUPS[0].id : null);
-    // A collapsed console hides the rail, and a hidden rail measures as a pile
-    // of zero-height groups at zero: which would read as "the last station".
-    // Only trust the measurements when the rail is actually on screen.
-    if (!jumpPinned && el.rail.clientHeight > 0) {
-      const railTop = el.rail.getBoundingClientRect().top + 30;
-      GROUPS.forEach(function (g) {
-        const group = groupEl(g.id);
-        if (group && !group.hidden && group.getBoundingClientRect().top <= railTop) current = g.id;
-      });
-    }
-    Array.prototype.forEach.call(el.jump.children, function (chip) {
-      const on = chip.getAttribute('data-target') === current;
-      chip.setAttribute('aria-current', on ? 'true' : 'false');
-    });
-    currentStationId = current;
-    syncConsoleNote();
+    if (navigatorDock) navigatorDock.mark();
   }
 
   function initGroups() {
-    el.rail.addEventListener('scroll', function () { window.requestAnimationFrame(markJump); });
-    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (type) {
-      el.rail.addEventListener(type, unpinJump, { passive: true });
+    navigatorDock = window.ProofGuide.navigation({
+      groups: GROUPS, setGroup, groupOpen,
+      select: function (id) {
+        currentStationId = id;
+        syncConsoleNote();
+      },
     });
-    GROUPS.forEach(function (g) {
-      const group = groupEl(g.id);
-      if (!group) return;
-      const head = group.querySelector('.group-head');
-      if (head) {
-        head.addEventListener('click', function () {
-          setGroup(g.id, !groupOpen(g.id));
-        });
-      }
+    guide = window.ProofGuide.install({
+      presets: PRESETS, applyPreset, addEffect, jump: navigatorDock.jump,
+      effects: availableGlitches,
+      recipe: () => ({ ...state.settings, glitches: deriveGlitches() }),
+      effect: (id, amount) => ({ id, amount, mode: glitches.mode[id], options: glitches.options[id], origin: glitches.origin[id] }),
     });
   }
 
@@ -1454,6 +1407,7 @@
   // The "add" list offers what is not already running, so it doubles as the
   // catalogue of everything the stack can do to a finished dither.
   function syncEffectChoices() {
+    if (guide) guide.choices();
     el.effectAdd.textContent = '';
     const placeholder = document.createElement('option');
     placeholder.value = '';
@@ -1468,7 +1422,7 @@
     });
   }
 
-  function addEffect(id) {
+  function addEffect(id, amount) {
     endHistoryGroup();
     const meta = byId(D.GLITCHES, id);
     if (meta && !effectAvailable(meta)) {
@@ -1477,7 +1431,7 @@
     }
     if (!meta || glitches.on[id]) return;
     glitches.on[id] = true;
-    if (!glitches.amount[id]) glitches.amount[id] = 50;
+    glitches.amount[id] = amount || glitches.amount[id] || 50;
     if (meta.modes && !glitches.mode[id]) glitches.mode[id] = meta.modes[0].id;
     if (meta.origin && !glitches.origin[id]) glitches.origin[id] = { x: meta.origin.x, y: meta.origin.y };
     // Appended, so a new effect lands at the end of the pipeline.
@@ -3441,6 +3395,7 @@
     renders.clear();
     state.result = null;
     state.original = imageData;
+    guide.setSource(imageData);
     state.source = { data: imageData.data, width: imageData.width, height: imageData.height };
     state.name = name;
     layerState.maskCache.clear();
@@ -3843,6 +3798,7 @@
     syncEffectChoices();
     buildPresetSelect();
     buildSamplePicker();
+    $('first-lesson').addEventListener('click', () => window.DitherTour.open());
 
     BINDINGS.forEach(function (binding) {
       const def = getPath(D.DEFAULTS, binding.path);
@@ -4548,7 +4504,6 @@
       }
     }
 
-    buildJump();
     initGroups();
     loadGroups();
     initConsole();
@@ -4725,6 +4680,7 @@
     }
     cancelStill();
     state.videoOn = true;
+    guide.setSource(null);
     state.splitOn = false;
     syncSplit();
     resetHistory();
@@ -4745,6 +4701,7 @@
     video.synthetic(width, height);
     cancelStill();
     state.videoOn = true;
+    guide.setSource(null);
     state.splitOn = false;
     syncSplit();
     resetHistory();
@@ -4761,6 +4718,7 @@
     if (videoState.exporting) desktop.cancelMp4();
     videoState.clipId = null;
     state.videoOn = false;
+    guide.setSource(state.original);
     state.name = state.stillName || state.name;
     resetHistory();
     if (video) {
@@ -5185,8 +5143,7 @@
   // Panels live in one scrolling dock, so 'show that panel' means open it
   // and bring it into sight rather than switching a tab.
   function revealGroup(id) {
-    const group = groupEl(id);
-    if (group && group.scrollIntoView) group.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (groupEl(id)) navigatorDock.reveal(id);
   }
 
   function clearStack() {

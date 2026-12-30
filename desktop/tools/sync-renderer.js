@@ -53,6 +53,11 @@ function regenerate() {
   COPIES.forEach(function (name) {
     produced[name] = normalise(fs.readFileSync(path.join(ROOT, name), 'utf8'));
   });
+  // The maintained UI is shared by the demo and Electron only. The frozen
+  // launcher stays independent of browser and desktop navigation.
+  ['proof-guide.js', 'proof-guide.css'].forEach(function (name) {
+    produced[name] = normalise(fs.readFileSync(path.join(DESKTOP, '..', 'demo', name), 'utf8'));
+  });
   return produced;
 }
 

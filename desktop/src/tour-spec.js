@@ -48,16 +48,18 @@
         minutes: 2,
         steps: [
           {
-            title: 'Start with a sample',
-            body: 'This proof uses one of three paintings. In Source, choose a thumbnail or use the arrows to try another.',
-            why: 'To use your own image, drop it on the proof, paste with Ctrl+V or choose Open image…',
+            title: 'Print a colour proof',
+            body: 'Show me applies Riso Poster to the current picture. Watch the shadows turn blue and the highlights warm up. Undo restores your settings.',
+            why: 'To start from your own picture, drop it on the proof or paste with Ctrl+V.',
             target: '#canvas-wrap',
             open: 'source',
+            show: [['press-preset', 'riso']],
+            when: function (s) { return s.palette === 'gruvbox'; },
           },
           {
             title: 'Choose a press',
             body: 'Choose an algorithm from the first menu in Press. Use the arrows beside it to see how each pattern changes the picture.',
-            why: 'Try Bayer 8×8 for a regular grid of dots. You can change the colours separately.',
+            why: 'Try Bayer 8×8 for a regular grid. Tab from Next takes you to the highlighted menu. Shift+Tab returns.',
             target: '#algorithm',
             open: 'press',
             show: [['press-algorithm', 'bayer8']],
@@ -264,21 +266,21 @@
         minutes: 3,
         steps: [
           {
-            title: 'After the dither, top to bottom',
-            body: 'The Effects panel is a stack: each effect in it runs on the finished proof, in order, before anything is exported. Aberration, scanlines, grain, pixelsort, wave, drip, kaleidoscope, dead pixels, vignette, CRT, ripple, starfield and blocks.',
-            target: '#g-effects',
+            title: 'Compare before adding',
+            body: 'Open Preview an effect. Pick an effect, then move Preview amount. Watch the right print change while the left keeps your current recipe.',
+            target: '#effect-trial',
             open: 'effects',
           },
           {
-            title: 'Add one',
-            body: 'Choose an effect here and it lands at the top of the stack with its own amount. The picker always shows all thirteen, whatever is already stacked.',
+            title: 'Keep the change',
+            body: 'Add to stack keeps your preview amount. To skip the preview, choose another effect directly here. New effects run last and leave the picker until you remove them.',
             target: '#effect-add',
             show: [['effects-add', 'scanlines']],
             when: function (s) { return !!(s.effects && s.effects.length > 0); },
           },
           {
             title: 'The stack itself',
-            body: 'Every row carries its own amount, a switch, arrows to reorder it, plus a mode where the effect has one. Order matters: grain under scanlines is not the same print as grain over them.',
+            body: 'Use the arrows to reorder effects and the slider to adjust each amount. Order matters: grain under scanlines is not the same print as grain over them.',
             target: '#effect-list',
           },
           {

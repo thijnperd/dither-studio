@@ -48,6 +48,7 @@
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="motion.css" />
+  <link rel="stylesheet" href="proof-guide.css" />
 </head>
 <body>
   <!-- splash -->
@@ -166,13 +167,13 @@
     <header class="rail-head">
       <h1 class="brand"><img class="brand-mark" src="icon-192.png" alt="" width="26" height="26" decoding="async">Dither <span>Studio</span><small>Demo</small></h1>
       <p class="tagline">Image, video and type, pressed offline</p>
-      <p class="demo-promo" id="demo-promo">
-        <span id="demo-promo-copy">Six recipes, no plugins and no custom palettes.</span>
-        <a href="https://github.com/thijnperd/dither-studio/releases/latest">Download the desktop app</a>
-      </p>
+      <div class="phone-actions">
+        <button type="button" class="btn btn-primary" id="phone-open">Open image…</button>
+        <button type="button" class="btn" id="phone-looks">Try a recipe</button>
+      </div>
       <button class="console-toggle" id="console-toggle" type="button"
-              aria-expanded="true" aria-controls="rail">
-        <span class="console-toggle-label">Console</span>
+              aria-expanded="true" aria-controls="jump rail">
+        <span class="console-toggle-label">Edit</span>
         <span class="console-toggle-note" id="console-toggle-note">Source</span>
         <span class="caret" aria-hidden="true">▾</span>
       </button>
@@ -578,7 +579,7 @@
 
   <main class="stage">
     <header class="statusbar">
-      <div class="proof-info">
+      <div class="proof-info" role="group" aria-label="Proof details" tabindex="0">
         <span>File <b id="stat-file">untitled</b></span>
         <span>Size <b id="stat-size">…</b></span>
         <span>Algorithm <b id="stat-algorithm">…</b></span>
@@ -648,6 +649,7 @@
   <script src="render-queue.js"></script>
   <script src="video.js"></script>
   <script src="motion.js"></script>
+  <script src="proof-guide.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

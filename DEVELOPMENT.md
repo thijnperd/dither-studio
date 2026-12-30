@@ -57,9 +57,8 @@ frame and on a phone.
   `#0B0D12`, panel `#121722`, ivory `#EFEADF`, lapis `#7E93BE`. The tokens at
   the top of `demo/style.css` are the source of truth.
 - **The station strip** is a five-column, two-row grid, so all ten stations are
-  visible without opening the rail. On a phone it becomes one sideways-scrolling
-  row.
-- **The phone console** is a capped sheet (46dvh). The stage refits after the
+  visible together while editing on a phone.
+- **The phone console** is a capped sheet (52dvh, up to 480px). The stage refits after the
   sheet opens or closes; the proof is never clipped. A phone held sideways uses
   a narrow side rail instead.
 - **The chrome is quieter on touch.** The status bar and toolbar are one
@@ -70,8 +69,12 @@ frame and on a phone.
   unchanged.
 
 The demo still opens from `file://`, still has no build step, and still shares
-`dither.js`, `video.js`, `samples.js`, `render-queue.js` and `render-worker.js` with the other builds. The rest of
-`demo/` belongs to the demo: change it here, not in `launcher/`.
+`dither.js`, `video.js`, `samples.js`, `render-queue.js` and `render-worker.js` with the other builds. The maintained shells
+share `demo/proof-guide.js` and `demo/proof-guide.css`. Edit them in `demo/`
+and run `node desktop/tools/sync-renderer.js` to refresh Electron. To run the
+navigation checks, serve this repository on port 4173 and run
+`node tools/check-navigation.cjs` with Playwright available. `CHROMIUM_PATH`
+selects a local Chromium executable.
 
 ### Replacing a built-in sample
 
@@ -112,7 +115,7 @@ builds.
 | [`src/renderer/ink-extractor.js`](desktop/src/renderer/ink-extractor.js), [`src/renderer/color-scheme.js`](desktop/src/renderer/color-scheme.js) | the two colour dialogs with dedicated window layouts; the scheme dialog also imports Lospec palettes, seeds from the image, measures ink safety and exports palette packs |
 | [`electron/lospec.js`](desktop/electron/lospec.js) | the bounded, host-checked Lospec palette reader used by the scheme dialog |
 | [`src/renderer/shell.js`](desktop/src/renderer/shell.js) | the chrome: menus, tool rail, caption, slider fills, window verbs |
-| [`src/renderer/tour.js`](desktop/src/renderer/tour.js) | the tutorial's runner: the Learn panel's list, the coach mark, step navigation, Skip, the first-run intro and progress |
+| [`src/renderer/tour.js`](desktop/src/renderer/tour.js) | the tutorial's runner: the Learn panel's list, the coach mark, step navigation, Skip, focus return and progress |
 | [`src/styles/tokens.css`](desktop/src/styles/tokens.css) | tokens, the page grid, every element-level control |
 | [`src/styles/chrome.css`](desktop/src/styles/chrome.css) | caption, menus, options bar, rail, document tabs, the well, the bars |
 | [`src/styles/panels.css`](desktop/src/styles/panels.css) | the dock: panel tabs, fields, sliders, swatches, the effects stack |
@@ -186,12 +189,9 @@ dithered pixels, copied AAC packets, an Opus test tone and a silent clip.
 
 ### The tutorial
 
-The app teaches itself. A fresh install is met by the tour: the Learn panel comes
-forward and the first lesson is already on screen, with **Skip** on the card.
-Skip — or **Exit**, or `Escape` — ends it for good, and the answer is remembered,
-so the tour never opens by itself again; after that *Help ▸ Take the Tour* or the
-Learn panel starts it whenever it is wanted, and either brings the station back
-if it has folded away.
+The first view opens Source and Press. The tour starts on request through
+Source, Learn or Help. The first visit offers Skip to fold Learn as well as Exit
+and Escape to leave the lesson.
 
 Eleven short lessons, one per surface, from the first proof and the Studio menu
 to the last export. Each lesson is a handful of steps, and each step dims the window, opens the panel
@@ -207,8 +207,8 @@ performs that one step for a stuck learner, **Back** and **Next** move, and
 `Escape` leaves. Progress is kept per lesson and per step, so a lesson resumes
 where it was left; **Reset** clears the ticks and puts the intro back on offer.
 **Hide Learn** beside Reset, or unticking *Help ▸ Learn Panel*, stores a `hidden`
-flag with the progress, removes the Learn station and its jump chip, and stops
-the intro; the same menu item ticks it back without erasing what was learned. Finishing the last lesson folds the Learn station away
+flag with the progress, removes the Learn station and its jump chip, and hides
+the tour button in Source. The same menu item ticks it back without erasing what was learned. Finishing the last lesson folds the Learn station away
 and closes the verdict card on its own a moment later, so a finished tutorial
 stops taking up the dock.
 
@@ -523,12 +523,10 @@ Back move one step at a time, **Show me** performs the step and the card ticks
 itself off once the app agrees, a row the app is hiding is pointed at through the
 panel around it, the rail is scrolled until that panel is on screen, Escape
 leaves, and finishing a lesson records it and offers the next one. The first-run
-behaviour is held to the same bar: an install that has never run the tour is met
-by it with Skip on the card, Skip is remembered and folds the Learn station away
-with it, *Take the Tour* brings that station back, **Hide** removes the station
-and its jump chip and stops the intro, **Show** restores them, and finishing
-every lesson folds the station away and closes the card without waiting to be
-dismissed.
+checks cover the unobstructed first proof, three recipe previews and opt-in
+tour. Skip folds Learn, *Take the Tour* brings it back, **Hide** removes the
+station and its shortcut, and **Show** restores them. Finishing every lesson
+folds the station and closes the card.
 
 Environment variables let it exercise the parts a page cannot reach:
 

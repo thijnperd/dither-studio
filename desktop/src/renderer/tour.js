@@ -11,8 +11,6 @@
  *     theme and ticked as lessons finish;
  *   - the runner: one step at a time, the hole over the target, Back/Next/Exit,
  *     Skip, Show me (which runs that step's own commands), Escape to leave;
- *   - the intro: the one time the tour opens by itself, on a build that has
- *     never met it, and the bookkeeping that stops it ever doing so twice;
  *   - progress, in a localStorage key of the same kind the dock's groups use.
  *
  * What it never does: draw a control of its own, swallow a click meant for the
@@ -42,9 +40,8 @@
   // { done: { lessonId: true }, at: { lessonId: stepIndex }, seen: bool,
   // hidden: bool } - the same shape of key the dock uses for which panels are
   // open, with the same guard: a disabled or unavailable storage is not worth
-  // failing over. `seen` is the intro question: the tour has had its one free
-  // appearance. `hidden` removes the Learn station entirely for someone who
-  // has learned it; Help > Learn Panel ticks it back.
+  // failing over. The first requested lesson offers Skip. Hidden removes
+  // both entry points until Learn is enabled again from Help.
   function blank() { return { done: {}, at: {}, seen: false, hidden: false }; }
 
   function loadProgress() {
@@ -84,8 +81,18 @@
   // the jump strip. The menu item and Show above are the only remains.
   function applyHidden() {
     const group = $('g-learn');
+    const leaving = group && group.contains(document.activeElement);
     if (group) group.hidden = !!progress.hidden;
     const chip = document.querySelector('#jump .jump-chip[data-target="learn"]');
+    if (progress.hidden) {
+      const source = $('jump').querySelector('[data-target="source"]');
+      if (leaving) source.focus();
+      if (chip && chip.getAttribute('aria-current') === 'true') {
+        chip.setAttribute('aria-current', 'false');
+        source.setAttribute('aria-current', 'true');
+      }
+    }
+    $('first-lesson').hidden = !!progress.hidden;
     if (chip) chip.hidden = !!progress.hidden;
     // The Help menu item is a single Learn Panel toggle now, so its tick has
     // to follow the station whether it was hidden here or from the menu.
@@ -111,9 +118,6 @@
     return lessons.every(function (lesson) { return !!progress.done[lesson.id]; });
   }
 
-  // The intro is owed to a build that has never met the tour and has not
-  // finished it. Being declined counts as being met: a tutorial that returns
-  // after it has been waved away is an advertisement, not a lesson.
   function shouldIntro() {
     return !progress.hidden && !progress.seen && !allDone();
   }
@@ -255,7 +259,11 @@
     while (node && node !== document.body) {
       const rect = node.getBoundingClientRect();
       if (rect.width >= 2 && rect.height >= 2) {
-        return { node: node, rect: rect, offscreen: offscreen(rect) };
+        const rail = node.closest('#rail');
+        const view = rail && rail.getBoundingClientRect();
+        const clipped = view && rect.height < view.height &&
+          (rect.top < view.top || rect.bottom > view.bottom);
+        return { node: node, rect: rect, offscreen: offscreen(rect) || clipped };
       }
       node = node.parentElement;
     }
@@ -373,7 +381,10 @@
   // `window-panel` is a toggle, and a tutorial that closes the panel it is
   // talking about would be worse than no tutorial.
   function prepare(step) {
-    if (step && step.open) DS.command('window-panel-open', step.open);
+    if (step && step.open) {
+      document.body.classList.remove('dock-hidden');
+      DS.command('window-panel-open', step.open);
+    }
   }
 
   function renderStep(focus) {
@@ -403,12 +414,14 @@
     if (focus) btnNext.focus();
   }
 
+  let returnTo;
   function start(id, atIndex) {
     if (!ready) return false;
     const lesson = lessonById(id) || lessons[0];
     if (!lesson) return false;
     const saved = atIndex === undefined ? progress.at[lesson.id] : atIndex;
     const index = Math.max(0, Math.min(lesson.steps.length - 1, saved || 0));
+    if (!running) returnTo = document.activeElement;
     running = { lesson: lesson, index: index, phase: 'step' };
     layer.hidden = false;
     prepare(currentStep());
@@ -438,9 +451,7 @@
     return true;
   }
 
-  // Skip belongs to a tour the learner did not ask for: it is on the card while
-  // the intro is unclaimed and gone once they have met the tour, which leaves
-  // Exit as the only way out of a lesson they started themselves.
+  // On the first visit Skip also folds the Learn panel.
   function syncSkip() {
     if (btnSkip) btnSkip.hidden = !shouldIntro();
   }
@@ -493,12 +504,14 @@
     if (layer) layer.hidden = true;
     syncSkip();
     buildList();
+    if (returnTo && returnTo.isConnected && returnTo !== document.body) returnTo.focus();
+    else if (returnTo?.dataset.lesson && learnOpen()) {
+      list.querySelector('[data-lesson="' + returnTo.dataset.lesson + '"]')?.focus();
+    } else $('jump').querySelector('[aria-current="true"]')?.focus();
+    returnTo = null;
     return true;
   }
 
-  // Skip: the tutorial opened itself, and this is the learner saying it should
-  // not have. The choice is stored so the intro never returns, and the station
-  // the intro opened folds away with it.
   function skip() {
     const was = !!running;
     markSeen();
@@ -521,7 +534,7 @@
     if (!step || !step.show || !step.show.length) return false;
     // Staggered, so two commands in one step read as two things happening.
     step.show.forEach(function (pair, index) {
-      window.setTimeout(function () { DS.command(pair[0], pair[1]); }, index * 90);
+      window.setTimeout(function () { if (currentStep() === step) DS.command(pair[0], pair[1]); }, index * 90);
     });
     return true;
   }
@@ -570,7 +583,22 @@
   // listening (the menu bar closes its drop-downs) still gets the key.
   document.addEventListener('keydown', function (event) {
     if (!running) return;
-    if (event.key === 'Escape') { event.preventDefault(); exit(); }
+    if (event.key === 'Escape') { event.preventDefault(); exit(); return; }
+    // The card follows the workspace in DOM order. Give keyboard users a
+    // short path from Next to the highlighted control and back.
+    if (event.key !== 'Tab' || !currentStep()) return;
+    const target = document.querySelector(currentStep().target);
+    if (!target) return;
+    const selector = 'button:enabled, input:enabled, select:enabled, summary';
+    const control = target.matches(selector) ? target : target.querySelector(selector);
+    if (!control || !control.getClientRects().length) return;
+    if (!event.shiftKey && event.target === btnNext) {
+      event.preventDefault();
+      control.focus();
+    } else if (event.shiftKey && event.target === control) {
+      event.preventDefault();
+      btnNext.focus();
+    }
   }, true);
 
   // The card follows the app: a panel opening, a row appearing, a slider
@@ -582,19 +610,11 @@
   });
   window.addEventListener('resize', placeSoon);
   const rail = $('rail');
+  $('effect-trial').addEventListener('toggle', placeSoon);
   if (rail) rail.addEventListener('scroll', placeSoon, { passive: true });
 
   buildList();
   applyHidden();
-
-  // A build that has never met the tutorial meets it now: the Learn station
-  // comes forward - it is the one station that cannot explain itself closed -
-  // and the first unfinished lesson starts itself. Once, and only once: Skip,
-  // Exit and Escape all end it for good, and a finished tour never opens again.
-  if (shouldIntro()) {
-    revealLearn();
-    start(nextUnfinished());
-  }
 
   // ---- the test surface (tools/smoke-in-page.js) -------------------------
 

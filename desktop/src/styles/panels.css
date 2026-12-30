@@ -63,7 +63,6 @@
 
 /* The index stays in view while the stations scroll underneath it. */
 .dock-head {
-  container-type: inline-size;
   display: flex;
   gap: 5px;
   padding: 5px 6px;
@@ -75,12 +74,8 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
-}
-
-@container (width < 320px) {
-  .dock-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .dock-find {
@@ -1065,3 +1060,5 @@
    still to do are the ones that read first. */
 .tour-row.is-done .tour-row-mark { color: var(--accent); }
 .tour-row.is-done .tour-row-text b { color: var(--muted); }
+
+#g-source .buttons:has(#first-lesson[hidden]) { grid-template-columns: 1fr; }

@@ -466,16 +466,22 @@
       .filter(function (theme, at, all) { return all.indexOf(theme) === at; }),
   };
 
-  // The intro. A profile that has never met the tutorial is met by it: the first
-  // unfinished lesson is already running when the page checks arrive, and the
-  // card carries its own way out. The smoke run gets an empty profile of its own
-  // (electron/main.js), so this is the answer a fresh install gives.
-  check('a build that has never run the tour is met by it',
-    tour.status().running === true && tour.status().lesson === tour.nextUnfinished(),
-    JSON.stringify(tour.status()));
-  check('and the intro card is on screen', document.getElementById('tour').hidden === false);
-  check('and it comes with its way out',
-    document.getElementById('tour-skip').hidden === false);
+  check('the first proof is unobstructed until a lesson is requested',
+    !tour.status().running && document.getElementById('tour').hidden);
+  check('Source offers three local recipes', document.querySelectorAll('#proof-strips canvas').length === 3);
+  document.getElementById('first-lesson').click();
+  check('Guided tour starts the first unfinished lesson',
+    tour.status().running && tour.status().lesson === tour.nextUnfinished());
+  tour.exit();
+  DS.command('window-panel-open', 'effects');
+  const preview = document.getElementById('effect-trial');
+  const previous = JSON.stringify(DS.currentSettings());
+  preview.open = true;
+  await wait(100);
+  check('trying an effect leaves the document intact',
+    previous === JSON.stringify(DS.currentSettings()) &&
+    !!document.getElementById('trial-tip').textContent);
+  preview.open = false;
 
   // A started lesson: the card, the coach mark, and the mark over the right
   // control - the only way to prove a selector really lands where it claims.
@@ -572,8 +578,7 @@
   check('Escape exits the tutorial', tour.status().running === false, JSON.stringify(tour.status()));
   check('and the card goes with it', document.getElementById('tour').hidden === true);
 
-  // Skip: the deliberate way out of a tour that opened itself. It leaves, it is
-  // remembered, it takes the station with it, and it does not come back.
+  // On first use, Skip folds Learn and saves that preference.
   tour.reset();
   await wait(50);
   check('Reset re-arms the intro, so it can be seen again',
@@ -581,7 +586,7 @@
     JSON.stringify(tour.progress()));
   tour.start(spec.lessons[0].id, 0);
   await wait(60);
-  check('a tour the learner did not ask for offers Skip',
+  check('the first lesson after reset offers Skip',
     document.getElementById('tour-skip').hidden === false);
   tour.skip();
   await wait(80);
