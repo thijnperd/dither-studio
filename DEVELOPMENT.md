@@ -472,6 +472,7 @@ cd desktop
 npm test                                       # core, tour and updater: 67 checks, no window
 npm run smoke                                  # quick boot, chrome and a live proof
 npm run smoke:plugins                          # plugin store, Glyphwright, the five effect tools, presets, palette packs, Ink Extractor, Color Scheme Maker
+npm run smoke:export                         # Ctrl+S, native File menu, cancellation and write failure
 npm run smoke:render                         # rendering, worker parity and batch files
 npm run smoke:workflow                       # native project round trip, mask history and gallery
 npm run smoke:animation                        # timeline, seed drift, WebM duration and still restore
@@ -533,7 +534,7 @@ Environment variables let it exercise the parts a page cannot reach:
 | Variable | What it does |
 |---|---|
 | `DITHER_SMOKE_DIR` | where the screenshots go (default: the temp directory) |
-| `DITHER_SMOKE_SAVE=<path>` | answer every save dialog with this path — how the export chain is proved end to end |
+| `DITHER_SMOKE_SAVE=<path>` | answer every save dialog with this path for manual diagnostics |
 | `DITHER_SMOKE_OPEN=<path>` | answer every open dialog with this file (an image or a clip) |
 | `DITHER_SMOKE_MENU='File/Save Proof as PNG'` | click that native menu item, then report whether a file landed |
 | `DITHER_SMOKE_KEY=ctrl+s` | send that key through the window's input pipeline (`DITHER_SMOKE_KEY_BEFORE=1` to press before the page script) |
@@ -543,11 +544,13 @@ Environment variables let it exercise the parts a page cannot reach:
 | `DITHER_NO_SPLASH=1` | skip the splash entirely |
 
 ```bash
-# the whole export chain: a simulated Ctrl+S, then proof the file exists
-DITHER_SMOKE_SAVE=/tmp/proof.png DITHER_SMOKE_KEY=ctrl+s npm run smoke:all
+# Verify decoded PNGs against the live proof in a temporary profile.
+npm run smoke:export
 
-# the native menu drives the app
-DITHER_SMOKE_SAVE=/tmp/menu.png DITHER_SMOKE_MENU='File/Save Proof as PNG' npm run smoke:all
+# Negative controls. Run separately. Each must exit nonzero.
+npm run smoke:export -- --fault=unbound
+npm run smoke:export -- --fault=stale
+npm run smoke:export -- --fault=encode
 
 # video mode: DITHER_SMOKE_OPEN answers the open-clip dialog with a real file
 DITHER_SMOKE_OPEN=/tmp/clip.mp4 npm run smoke:all
