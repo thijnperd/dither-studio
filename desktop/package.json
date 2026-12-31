@@ -17,6 +17,7 @@
     "start": "electron .",
     "sync": "node tools/sync-renderer.js",
     "test": "node tools/core.test.js && node tools/workflow.test.js && node tools/render.test.js && node tools/tour.test.js && node tools/update.test.js && node tools/update-integrity.test.js && node tools/external-links.test.js",
+    "test:build": "node tools/build.test.js",
     "test:mp4": "node tools/mp4.test.js",
     "smoke": "node tools/smoke.js quick",
     "smoke:export": "node tools/export.test.js",
@@ -33,7 +34,7 @@
     "dist": "electron-builder --win",
     "dist:linux": "electron-builder --linux AppImage --x64 --publish never",
     "dist:mac": "electron-builder --mac",
-    "build": "node tools/sync-renderer.js && node tools/build-checks.js && electron-builder --win --publish never"
+    "build": "node tools/build-checks.js"
   },
   "devDependencies": {
     "electron": "^44.7.0",

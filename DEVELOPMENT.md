@@ -258,8 +258,11 @@ node tools/sync-renderer.js --check
 npm run smoke:all
 ```
 
-A local `npm run build` exists as a diagnostic (`node tools/build-checks.js`
-followed by electron-builder), but its output is not a release. The workflow
+The local Windows diagnostic `npm run build` checks committed renderer copies
+before running tests and invoking electron-builder once with publishing disabled.
+If shared sources changed, run `npm run sync` separately and review the diff.
+Use `npm run test:build` to exercise drift rejection and the packaging command
+in a temporary copy with a stand-in packager. The workflow
 prints the artifact names and uploads them; the release job is what publishes
 them.
 

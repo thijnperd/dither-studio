@@ -1,12 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
-// Build the desktop app here, the way CI does it.
-//
-// `npm run build` is the local half of the `build` workflow: the same checks,
-// in the same order, and then the packaging step — so an installer built on
-// this machine carries exactly what a released one does. The first failing
-// check stops everything: no green, no installer.
+// Local Windows diagnostic. Check committed copies before packaging.
+// Run npm run sync explicitly when changing a shared renderer source.
 //
 //   npm run build                  # checks, then dist/Dither-Studio-Setup-<version>.exe
 //   npm run build -- --skip-smoke  # the fast lane, when no window can be spared
@@ -61,6 +57,7 @@ const CHECKS = [
 
 if (!process.argv.includes('--skip-smoke')) {
   CHECKS.push({ label: 'the smoke run — boot, check, screenshot', smoke: true, cwd: DESKTOP });
+  CHECKS.push({ label: 'shortcut and menu exports', script: path.join(__dirname, 'export.test.js'), args: [], cwd: DESKTOP });
 }
 
 const ARTIFACTS = [
@@ -124,7 +121,13 @@ function packageIt() {
     const file = path.join(DESKTOP, 'dist', name);
     let size;
     try {
-      size = fs.statSync(file).size;
+      const artifact = fs.statSync(file);
+      if (!artifact.isFile() || artifact.size === 0) {
+        console.error(`  invalid or empty: dist/${name}`);
+        missing += 1;
+        continue;
+      }
+      size = artifact.size;
     } catch (error) {
       console.error(`  missing: dist/${name}`);
       missing += 1;
