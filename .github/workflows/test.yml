@@ -73,6 +73,8 @@ jobs:
       # is the check that keeps the copies honest, and it needs no dependencies.
       - name: The desktop engine copies are in step with the shared engine
         run: node desktop/tools/sync-renderer.js --check
+      - name: Offline cache matches the published shell
+        run: node tools/sync-shell.js --check
 
       - name: Install
         working-directory: desktop

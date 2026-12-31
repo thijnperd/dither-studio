@@ -58,6 +58,10 @@ function regenerate() {
   ['proof-guide.js', 'proof-guide.css'].forEach(function (name) {
     produced[name] = normalise(fs.readFileSync(path.join(DESKTOP, '..', 'demo', name), 'utf8'));
   });
+  // The desktop owns the binary document format, mask math and credited packs.
+  for (const name of ['workflow.js', 'layers.js']) {
+    produced[name] = normalise(fs.readFileSync(path.join(DESKTOP, 'src', 'renderer', name), 'utf8'));
+  }
   return produced;
 }
 
@@ -65,11 +69,23 @@ function readIfPresent(file) {
   return fs.existsSync(file) ? normalise(fs.readFileSync(file, 'utf8')) : null;
 }
 
+function filesFor(target, shared) {
+  if (target.name !== 'demo') return shared;
+  const dir = path.join(DESKTOP, 'src', 'plugins');
+  const packs = fs.readdirSync(dir).sort().filter(file => file.endsWith('.json'))
+    .map(file => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')))
+    .filter(pack => ['preset-pack', 'palette-pack'].includes(pack.kind));
+  const script = '// Generated from desktop/src/plugins by sync-renderer.js.\nwindow.DitherPacks = [\n'
+    + packs.map(pack => '  ' + JSON.stringify(pack)).join(',\n') + '\n];\n';
+  return { ...shared, 'packs.js': script };
+}
+
 function main() {
-  const produced = regenerate();
+  const shared = regenerate();
   if (CHECK) {
     const stale = [];
     TARGETS.forEach(function (target) {
+      const produced = filesFor(target, shared);
       Object.keys(produced).forEach(function (name) {
         const copy = readIfPresent(path.join(target.dir, name));
         if (copy !== produced[name]) stale.push(target.name + '/' + name);
@@ -81,12 +97,14 @@ function main() {
       process.exit(1);
     }
     console.log('every engine copy is in step with the shared core ('
-      + Object.keys(produced).join(', ') + ' in '
+      + Object.keys(shared).join(', ') + ' in '
       + TARGETS.map(function (target) { return target.name; }).join(', ') + ')');
     return;
   }
   TARGETS.forEach(function (target) {
+    const produced = filesFor(target, shared);
     Object.keys(produced).forEach(function (name) {
+      if (target.name === 'desktop' && ['workflow.js', 'layers.js'].includes(name)) return;
       const file = path.join(target.dir, name);
       if (readIfPresent(file) === produced[name]) {
         console.log('unchanged  ' + target.name + '/' + name);

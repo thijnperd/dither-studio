@@ -43,12 +43,15 @@
       document.documentElement.className += ' is-embed';
     }
   </script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Dither Studio">
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="motion.css" />
   <link rel="stylesheet" href="proof-guide.css" />
+  <link rel="stylesheet" href="studio.css">
 </head>
 <body>
   <!-- splash -->
@@ -165,7 +168,7 @@
        is ignored, so the desktop console is untouched. -->
   <aside class="panel" id="panel" data-console="open">
     <header class="rail-head">
-      <h1 class="brand"><img class="brand-mark" src="icon-192.png" alt="" width="26" height="26" decoding="async">Dither <span>Studio</span><small>Demo</small></h1>
+      <h1 class="brand"><img class="brand-mark" src="icon-192.png" alt="" width="26" height="26" decoding="async">Dither <span>Studio</span><small id="edition">Web</small></h1>
       <p class="tagline">Image, video and type, pressed offline</p>
       <div class="phone-actions">
         <button type="button" class="btn btn-primary" id="phone-open">Open image…</button>
@@ -563,9 +566,7 @@
           </div>
           <input type="file" id="preset-file" accept="application/json,.json" hidden />
           <p class="demo-limits" id="demo-limits">
-            <b>The demo has six recipes, no plugins and no custom palette import.</b>
-            The desktop app adds all 27 recipes, plugin packs, the Ink Extractor,
-            Glyphwright and the animation timeline.
+            The desktop app adds timeline animation, a full layer stack and a plugin manager.
             <a href="https://github.com/thijnperd/dither-studio/releases/latest">Get the app →</a>
           </p>
         </div>
@@ -578,6 +579,21 @@
   </aside>
 
   <main class="stage">
+    <div id="studio-strip" hidden>
+      <nav aria-label="Studio" id="studio-actions">
+        <button id="projects" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M2 19V5h7l3 3h10v11zM2 11h20"/></svg>Projects</button>
+        <button id="mask" aria-expanded="false" aria-controls="mask-strip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3v18a9 9 0 0 1 0-18"/></svg>Mask</button>
+        <button id="share" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M5 10H3v11h18V10h-2M12 15V2m-5 5 5-5 5 5"/></svg>Share</button>
+        <button id="install" aria-haspopup="dialog">Install</button>
+      </nav>
+      <div id="mask-strip" hidden>
+        <select id="overprint" aria-label="Recipe for painted area"></select>
+        <button id="erase" aria-pressed="false">Erase</button>
+        <button id="undo-mask">Undo</button>
+        <button id="clear-mask">Clear</button>
+        <button id="done-mask">Done</button>
+      </div>
+    </div>
     <header class="statusbar">
       <div class="proof-info" role="group" aria-label="Proof details" tabindex="0">
         <span>File <b id="stat-file">untitled</b></span>
@@ -644,12 +660,54 @@
     </footer>
   </main>
 
+  <dialog id="library" aria-labelledby="library-title">
+    <form method="dialog"><h2 id="library-title">Projects</h2><button class="btn">Done</button></form>
+    <p id="shelf-status" role="status"></p>
+    <div class="project-actions">
+      <button class="btn btn-primary" id="snapshot">Save a copy</button>
+      <button class="btn" id="open-project">Open .dither</button>
+      <button class="btn" id="export-project">Export .dither</button>
+      <input id="project-file" type="file" hidden>
+    </div>
+    <h3>On this device</h3>
+    <div id="recent"></div>
+    <p>One recovery draft and up to eight saved copies. Your browser can remove local data. Export important projects to Files before clearing storage or switching apps.</p>
+    <button class="btn" id="clear-projects">Clear local projects</button>
+  </dialog>
+  <dialog id="app-help" aria-labelledby="help-title">
+    <form method="dialog"><h2 id="help-title">Dither Studio</h2><button class="btn">Done</button></form>
+    <div id="install-guide">
+      <h3>On iPhone or iPad</h3>
+      <p>Open in Safari, tap Share, then Add to Home Screen. Leave Open as Web App on if shown. Launch from the new icon and wait for offline readiness.</p>
+      <p>In other browsers, look for Install app or Add to Home screen in the browser menu.</p>
+      <button class="btn btn-primary" id="prompt-install" hidden>Install app</button>
+    </div>
+    <h3>Offline studio</h3>
+    <p id="cache-status" role="status">Checking offline files…</p>
+    <button class="btn" id="repair">Refresh offline files</button>
+    <p>Images stay on this device. Browser and Home Screen storage may be separate. Move a project between them with Export .dither and Open .dither.</p>
+    <h3>Paint a second recipe</h3>
+    <p>Choose Mask, pick a recipe and draw on the print. Pinch to zoom. Tap Done to pan or edit the base. The mask travels in the project.</p>
+    <details><summary>Ink and recipe credits</summary><div id="credits"></div></details>
+  </dialog>
+  <dialog id="send" aria-labelledby="send-title">
+    <form method="dialog"><h2 id="send-title">Share proof</h2><button class="btn" id="cancel-send">Cancel</button></form>
+    <p role="status" id="send-status"></p>
+    <button class="btn btn-primary" id="send-file" hidden>Share PNG…</button>
+    <button class="btn" id="download-file" hidden>Download PNG</button>
+  </dialog>
   <script src="samples.js"></script>
   <script src="dither.js"></script>
   <script src="render-queue.js"></script>
   <script src="video.js"></script>
   <script src="motion.js"></script>
   <script src="proof-guide.js"></script>
+  <script src="packs.js"></script>
+  <script src="layers.js"></script>
+  <script src="workflow.js"></script>
+  <script src="projects.js"></script>
+  <script src="overprint.js"></script>
+  <script src="studio.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

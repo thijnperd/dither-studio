@@ -11,6 +11,9 @@ characters, export a clip or keep the recipe as JSON.
 
 The desktop app runs on Windows, macOS and Linux. The web demo opens without
 an install or account. Your pictures and clips stay on your machine.
+On iPhone or iPad, open the web edition in Safari, tap **Share → Add to
+Home Screen**, then launch it online once. Check **Help** for **Ready
+offline**. [Install, edit and move a project](GUIDE.md#mobile-web-studio).
 
 **New in desktop v1.8.0** — [Motion anchors](#video), [Ink Trap, Contact
 Sheet and searchable plugin switching](desktop/GUIDE.md#switching-plugins).
@@ -212,11 +215,11 @@ saved from the engine this way and carries its own recipe.*
   that reads at a glance, and a phone console that opens as a capped sheet so
   the proof stays in view. In the web demo, a phone held sideways keeps a side
   rail.
-- **A demo that is honest about itself.** On a desktop the web demo is a shop
-  window: six recipes, no plugins and no custom palette import, with a download
-  link that says what the app adds. Touch devices get all 27 demo
-  recipes (including the two Dreamy Cyberpunk recipes) and every built-in
-  palette.
+- **Mobile web studio.** Use 48 recipes, 55 palettes and the engine's full
+  effect list in a browser tab or from the Home Screen. Paint a second recipe
+  over a still, share a PNG and save an editable `.dither` file. Projects
+  holds local copies and a recovery draft. Export important work to Files
+  because the browser can remove local storage.
 - **In-app updates on Windows and macOS.** *Help ▸ Check for Updates…* opens the About page with
   the update row in view, reads the public GitHub release and installs the
   build for this machine when you agree; after an update, *What's New* shows

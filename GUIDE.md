@@ -143,7 +143,7 @@ the full source before masks and type. **Add to stack** keeps your chosen amount
 | **Glow** | A blurred screen-blend pass after the effects: **Radius** 0–8 and **Intensity** 0–100, added in linear light. |
 | **Motion** | Video mode: **Webcam** / **Open video…**, then frame rate, pattern anchor, temporal rule and **Record WebM**. The transport (Play/Pause and the frame readout) sits under the viewport. |
 | **Type** | **Print with characters**, then **Distribution** (Classic, Dither or Contour), **Character category** and **set** (classic ASCII, shades, blocks, runes, illuminated script, symbols, hex, binary), **Inject characters**, **Character offset**, **Font style** (mono, serif, sans, typewriter), **Use palette**, **Transparent background**, **Ink** and **Background** colours, the **cell** size in pixels (4–40), **Export .txt** and **Export PNG**. |
-| **Presets** | Twenty-six built-in recipes in the desktop app. The web demo offers six on desktop and 27 on touch devices, and **Export JSON** / **Import JSON** for the current settings — the recipe file carries the Type setting beside the press, so the Foundry rune recipe survives a round trip. |
+| **Presets** | Twenty-six built-in recipes in the desktop app. The web studio offers 48 on both desktop and touch devices, with **Export JSON** / **Import JSON** for the current settings — the recipe file carries the Type setting beside the press, so the Foundry rune recipe survives a round trip. |
 
 Above the canvas:
 
@@ -459,6 +459,50 @@ Practical notes:
 
 Keys never fire while a control has focus, so typing a seed or a number never
 accidentally rerolls the recipe — click the canvas first if a key seems dead.
+
+### Mobile web studio
+
+The web edition now adds installation, offline startup, local projects, a
+painted mask and file sharing to the existing touch console. The engine,
+built-in paintings, pinch zoom and ten stations work in a regular browser too.
+
+1. Open [Dither Studio](https://thijnperd.github.io/dither-studio/) directly.
+   On iPhone and iPad open Safari's **Share** menu and choose **Add to Home
+   Screen**. Leave **Open as Web App** on when offered. Elsewhere, use
+   **Install** or the browser's installation menu if available.
+2. Launch from the icon while online. Under **Help** (or **Install** in
+   a browser tab), wait for **Ready offline**. If files are missing, reconnect
+   and tap **Refresh offline files**. Close all studio tabs and windows to
+   finish a pending update. If the device removed the site, reconnect and
+   reopen the original URL.
+3. Choose **Open image** for Photos or Files. The browser handles formats.
+   Images up to 32 MiB are accepted and the longest working edge is 1600 px.
+   Keep the original separately. You can also start with **Try a sample**.
+4. Choose **Try a recipe** or **Edit → Presets**. Tap **Mask**, choose a
+   second recipe and paint with a finger, pencil or mouse. **Erase** switches
+   the brush, **Undo** reverses the last stroke or clear, and **Done** returns
+   to base edits. Pinch to zoom. Pan after tapping **Done**.
+5. Choose a scale and **Export PNG** for a download. **Share** prepares
+   the file, then **Share PNG** opens the system sheet where supported.
+   Download remains available if sharing fails. Reduce the scale if the
+   output exceeds the touch device limit of 12 × 1024² pixels.
+
+**Projects** automatically recovers the latest still-image draft on launch.
+**Save a copy** keeps a separate snapshot. Tap a thumbnail to reopen it.
+Use **Delete** or **Clear local projects** to forget stored work. The next
+edit starts autosave again. The local allowance is eight copies totalling
+48 MiB plus one draft up to 16 MiB. A private window, a full device or
+suspension can prevent saving. The OS can evict local data, and Home Screen
+and browser storage can be separate.
+
+Use **Export .dither** to keep a backup in Files. **Open .dither** reads
+the desktop DST1 format up to 16 MiB. It supports the working source, inks,
+settings, common Type controls and one visible, unfeathered object mask.
+Use desktop for extra layers, feathering, post effects, advanced type layout
+and animation tracks. Some recipes need a desktop plugin enabled there.
+**Export JSON** saves just the base recipe and Type settings, without source
+pixels or a mask. Imported custom inks travel with the project. Video and
+camera sessions are temporary. Save a recording before switching apps.
 
 ### On a phone or a tablet
 

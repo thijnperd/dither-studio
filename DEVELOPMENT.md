@@ -43,8 +43,7 @@ never pick up desktop files. `dither.js`, `video.js`, `samples.js`, `render-queu
 shared files, and they exist in one place: `launcher/`.
 `desktop/tools/sync-renderer.js` writes the copies in `desktop/src/renderer/`
 and `demo/` from it, and `--check` fails on a drift, so a change to the engine
-is made once and generated everywhere. Everything else — the demo shell
-included — belongs to a single build.
+is made once and generated everywhere. The web shell stays in `demo/`. The exceptions shared with desktop are listed below.
 
 ### The web demo
 
@@ -75,6 +74,39 @@ and run `node desktop/tools/sync-renderer.js` to refresh Electron. To run the
 navigation checks, serve this repository on port 4173 and run
 `node tools/check-navigation.cjs` with Playwright available. `CHROMIUM_PATH`
 selects a local Chromium executable.
+
+#### Offline shell and project compatibility
+
+Desktop owns `src/renderer/workflow.js`, `layers.js` and the credited JSON
+packs in `src/plugins/`. Renderer sync copies the codec and mask math into
+`demo/` and generates `packs.js` from preset and palette packs only. Desktop
+tool code stays out of the web build. The engine still lives in `launcher/`.
+
+After editing web assets, run these checks from the repository root.
+
+```bash
+node desktop/tools/sync-renderer.js
+node tools/sync-shell.js
+node desktop/tools/sync-renderer.js --check
+node tools/sync-shell.js --check
+node tools/check-pwa.cjs
+ENGINE=webkit node tools/check-pwa.cjs
+```
+
+The last two commands use Playwright installed outside the project. Set
+`CHROMIUM_PATH` for a system browser and optionally `DITHER_CAPTURES` for
+screenshots and a sample project. The test serves the actual demo under a
+local Pages-style subpath, disconnects the server, exercises recovery and
+exports, and simulates standalone indicators. Chromium also tests worker
+upgrades. Verify Home Screen launch, device photo selection, share sheets,
+notch insets and suspension separately on real iOS and iPadOS hardware.
+
+`shell.js` fingerprints the published assets. The scope-relative worker
+precaches only this list, including workers and the inlined sample table.
+A new worker waits until existing clients close. Cache repair and activation
+never clear project data. IndexedDB stores DST1 buffers and separate thumbnail
+metadata, scoped by path. The app skips registration, recovery and install
+controls in `?embed=1`. Installation requires HTTPS or localhost.
 
 ### Replacing a built-in sample
 

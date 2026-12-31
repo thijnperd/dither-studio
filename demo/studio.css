@@ -1,0 +1,98 @@
+/* A line of press tools, reachable even with the editing rail closed. */
+html:not(.is-embed) body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+html:not(.is-embed) .panel { padding-top: 0; }
+.has-studio .stage { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+#studio-strip {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: 0 8px;
+}
+#studio-actions, #mask-strip { display: flex; gap: 4px; align-items: center; }
+#studio-strip button {
+  display: inline-flex; gap: 6px; justify-content: center; align-items: center;
+  font: 550 13px/1 var(--font-ui); color: var(--text); border: none;
+  padding: 0 10px; height: 44px; cursor: pointer; background: transparent;
+}
+#studio-strip button:hover, #studio-strip [aria-pressed=true],
+#studio-strip [aria-expanded=true] { background: var(--selected); color: var(--ink); }
+#studio-strip svg { width: 17px; fill: none; stroke: var(--ink); stroke-width: 1.65; }
+#studio-strip #install { margin-left: auto; color: var(--ink); }
+#studio-strip button:disabled { opacity: .48; }
+#mask-strip { padding-block: 4px; }
+#mask-strip select { flex: 1; min-width: 0; height: 40px; }
+.painting #canvas { cursor: crosshair; touch-action: none; }
+.painting .gesture-hint { display: none; }
+.canvas-frame { width: max-content; min-width: 100%; }
+#studio-strip button:focus-visible, dialog :focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+dialog {
+  width: min(460px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: 85vh;
+  max-height: calc(92dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto; overscroll-behavior: contain;
+  color: var(--text); background: var(--panel); padding: 0 18px 20px;
+  border: 1px solid var(--line); border-top: 3px solid var(--accent);
+  font: 14px/1.5 var(--font-ui);
+}
+dialog::backdrop { background: rgba(3, 5, 10, .78); }
+dialog form {
+  position: sticky; top: 0; display: flex; justify-content: space-between;
+  align-items: center; background: var(--panel); padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+dialog h2 { font: 400 26px/1.1 var(--font-display); margin: 0; }
+dialog h3 { font: 600 12px var(--font); text-transform: uppercase; letter-spacing: .1em; margin: 22px 0 8px; color: var(--ink); }
+dialog p { color: #b6c0d0; overflow-wrap: anywhere; }
+dialog [role=status] { color: var(--text); }
+dialog .btn, dialog summary { min-height: 44px; cursor: pointer; font: 500 14px var(--font-ui); }
+dialog summary { padding-top: 12px; }
+.project-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.project-actions #snapshot { grid-column: 1 / -1; }
+#recent > div { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+#recent .open-copy {
+  flex: 1; text-align: left; min-width: 0; padding: 10px 0; border: 0;
+  display: grid; align-items: center; grid-template-columns: 64px minmax(0,1fr);
+  gap: 10px; color: var(--text); background: none; cursor: pointer;
+  overflow-wrap: anywhere; font: 500 14px/1.45 var(--font-ui);
+}
+#recent img { width: 64px; height: 54px; object-fit: contain; background: var(--well); image-rendering: pixelated; }
+#recent small { display: block; color: var(--ink); }
+@media (max-width: 720px) {
+  #studio-actions { justify-content: space-between; }
+  #studio-strip button { padding: 0 5px; gap: 4px; }
+  #studio-strip #install { margin: 0; }
+  #mask-strip { gap: 0; }
+  #mask-strip button { font-size: 12px; }
+}
+@media (max-width: 360px) {
+  #studio-strip svg { display: none; }
+  dialog { padding-inline: 12px; }
+}
+@media (pointer: coarse) {
+  .phone-actions .btn, .console-toggle, #studio-strip select { min-height: 44px; }
+  input[type=text], input[type=number], textarea { font-size: 16px; }
+}
+
+/* Keep the print between the document commands and the thumb controls. */
+@media (max-width: 720px) and (min-height: 521px) {
+  .has-studio .panel[data-console=closed] .rail-head {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;
+  }
+  .has-studio .brand { grid-column: 1 / -1; }
+  .has-studio .panel[data-console=closed] .phone-actions,
+  .has-studio .panel[data-console=closed] .console-toggle { margin-top: 0; }
+  .has-studio .panel[data-console=closed] .console-toggle-note { display: none; }
+  .has-studio .panel[data-console=closed] .console-toggle-label { color: var(--ink); }
+  .has-studio .phone-actions .btn { padding-inline: 3px; }
+  .has-studio .stage { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+  .has-studio .canvas-wrap { grid-row: 3; }
+  .has-studio .toolbar { grid-row: 4; border-top: 1px solid var(--line); border-bottom: none; }
+  .has-studio .statusbar { background: var(--well); border-bottom: none; }
+  .has-studio .proof-info span { flex: 0 0 100%; overflow: hidden; text-overflow: ellipsis; }
+  .has-studio .proof-info { scroll-snap-type: x mandatory; }
+  .has-studio .proof-info span { scroll-snap-align: start; }
+  .has-studio .toolbar .proof-tools .btn { min-height: 44px; }
+}
+@media (min-width: 480px) and (max-height: 520px) {
+  .has-studio .viewport-bar { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+}

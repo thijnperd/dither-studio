@@ -29,7 +29,7 @@ async function check(browser, touch) {
     await page.tap('#phone-looks');
     assert.equal(await page.evaluate(() => document.activeElement.dataset.recipe), 'newsprint');
   }
-  assert.equal(await page.locator('#preset option').count(), touch ? 28 : 7);
+  assert.equal(await page.locator('#preset option').count(), 49);
   const original = await page.evaluate(() => __dither.canvasHash());
   await page.click('[data-recipe="riso"]');
   await page.evaluate(() => __dither.whenRendered());

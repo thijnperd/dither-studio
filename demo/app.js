@@ -20,10 +20,10 @@
 
   const D = window.DitherLib;
   const renders = window.DitherRenderQueue.create(D);
-  // The demo has no plugin manager, so plugin-owned effects (Glyphwright) are
-  // not part of its stack. The engine still knows how to draw them; the demo
-  // simply does not offer what it cannot install.
-  const EFFECTS = D.GLITCHES.filter(function (g) { return !g.plugin; });
+  const EFFECTS = D.GLITCHES;
+  let projects, overprint;
+  let inputVersion = 0;
+  let quiet = false;
   const MAX_SOURCE = 1600;
   const PREVIEW_SCALE = 0.5;
   const ZOOM_STEPS = [1, 2, 3, 4, 6, 8];
@@ -34,13 +34,8 @@
   // The publicity site frames this page with ?embed=1: no splash, no masthead,
   // and a recipe that shows the press off on the first paint.
   const EMBED = /[?&]embed=1(?:&|$)/.test(window.location.search);
-  // The demo is a shop window on a desktop, but it is the whole press on a
-  // phone or tablet: the desktop app does not run there, so hiding recipes
-  // would only punish the one audience that cannot install it. A coarse
-  // pointer is the stylesheet's own definition of touch, and maxTouchPoints
-  // catches a tablet whose primary pointer is still a trackpad.
   const TOUCH = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-  const DEMO_PRESETS = ['gameboy', 'newsprint', 'riso', 'vhs', 'storm', 'wire'];
+  const EMBED_PRESETS = ['gameboy', 'newsprint', 'riso', 'vhs', 'storm', 'wire'];
 
   const $ = function (id) { return document.getElementById(id); };
 
@@ -157,6 +152,7 @@
     on: {},
     amount: {},
     mode: {},
+    details: {},
   };
   EFFECTS.forEach(function (g) {
     glitches.on[g.id] = false;
@@ -237,10 +233,11 @@
   function deriveGlitches() {
     return glitches.order
       .filter(function (id) { return glitches.on[id]; })
-      .map(function (id) { return { id: id, amount: glitches.amount[id], mode: glitches.mode[id] }; });
+      .map(function (id) { return { ...glitches.details[id], id, amount: glitches.amount[id], mode: glitches.mode[id] }; });
   }
 
   function readGlitchState(list) {
+    glitches.details = {};
     EFFECTS.forEach(function (g) {
       glitches.on[g.id] = false;
       glitches.amount[g.id] = 50;
@@ -249,6 +246,7 @@
     (list || []).forEach(function (item) {
       const meta = D.GLITCHES.find(function (g) { return g.id === item.id; });
       if (!meta) return;
+      glitches.details[meta.id] = item;
       glitches.on[meta.id] = true;
       glitches.amount[meta.id] = item.amount;
       if (meta.modes) {
@@ -496,6 +494,7 @@
     // Escape closes the phone console. The bar is not a modal, but the rail
     // covers the proof, so there should be a way out that is not the bar.
     window.addEventListener('keydown', function (e) {
+      if (document.querySelector('dialog[open]')) return;
       if (e.key !== 'Escape' || !consoleIsOpen() || !consoleLayered()) return;
       setConsole(false, true);
       el.consoleToggle.focus();
@@ -519,8 +518,7 @@
       : 'off');
     setNote(el.noteMotion, motionSummary());
     setNote(el.noteType, text.on ? text.ramp + ' · ' + text.size + 'px' : 'off');
-    setNote(el.notePreset, TOUCH ? PRESETS.length + ' recipes'
-      : visiblePresets().length + ' of ' + PRESETS.length + ' recipes');
+    setNote(el.notePreset, visiblePresets().length + ' recipes');
     syncConsoleNote();
   }
 
@@ -610,6 +608,7 @@
   }
 
   function buildPaletteSelect() {
+    el.palette.replaceChildren();
     D.PALETTES.forEach(function (palette) {
       const option = document.createElement('option');
       option.value = palette.id;
@@ -620,9 +619,6 @@
 
   function buildToneMapSelect() {
     D.TONE_MAPS.forEach(function (map) {
-      // The custom ink/paper picker is one of the desktop-only extras. Touch
-      // devices keep it: they cannot use the app that would otherwise offer it.
-      if (!TOUCH && map.id === 'custom') return;
       const option = document.createElement('option');
       option.value = map.id;
       option.textContent = map.name;
@@ -789,7 +785,7 @@
 
   function addEffect(id, amount) {
     const meta = D.GLITCHES.find(function (g) { return g.id === id; });
-    if (!meta || meta.plugin || glitches.on[id]) return;
+    if (!meta || glitches.on[id]) return;
     glitches.on[id] = true;
     glitches.amount[id] = amount || glitches.amount[id] || 50;
     if (meta.modes && !glitches.mode[id]) glitches.mode[id] = meta.modes[0].id;
@@ -951,36 +947,23 @@
       adjustments: { contrast: 1.1 },
       glitches: [{ id: 'channelroll', amount: 45 }, { id: 'aberration', amount: 25 }, { id: 'wave', amount: 15 }],
     } },
-    // The Dreamy Cyberpunk pair, adapted from Studio AAA's Dither Boy download.
-    // The desktop app installs them from the `dreamy-cyberpunk` plugin pack; the
-    // touch demo carries them directly, because the app does not run there.
-    { id: 'dreamy-cyberpunk-1', name: 'Dreamy Cyberpunk · Glitch 1', settings: {
-      algorithm: 'smooth-diffusion', palette: 'cyberpunk-breach', pixelSize: 4,
-      ditherStrength: 90, screen: { smooth: 7, flow: 78, streak: 32 },
-      adjustments: { brightness: 0.82, contrast: 1.06, saturation: 1.18, gamma: 1.04, sharpen: 0.22 },
-      glitches: [
-        { id: 'temporal', amount: 10, mode: 'wave' }, { id: 'aberration', amount: 16 },
-        { id: 'wave', amount: 18 }, { id: 'grain', amount: 12 },
-      ],
-      glow: { radius: 3, intensity: 58 },
-    } },
-    { id: 'dreamy-cyberpunk-2', name: 'Dreamy Cyberpunk · Glitch 2', settings: {
-      algorithm: 'smooth-diffusion', palette: 'cyberpunk-breach', pixelSize: 4,
-      ditherStrength: 80, screen: { smooth: 8, flow: 42, streak: 58 },
-      adjustments: { brightness: 0.78, contrast: 1.1, saturation: 1.24, gamma: 1.02, sharpen: 0.3 },
-      glitches: [
-        { id: 'temporal', amount: 14, mode: 'pulse' }, { id: 'aberration', amount: 22 },
-        { id: 'wave', amount: 12 }, { id: 'grain', amount: 16 },
-      ],
-      glow: { radius: 4, intensity: 64 },
-    } },
   ];
 
-  // Desktop demo: a taste of the recipe shelf. Touch devices get the whole
-  // shelf, because the app is not available on them.
+  for (const pack of window.DitherPacks) {
+    if (!EMBED || (TOUCH && pack.id === 'dreamy-cyberpunk')) {
+      const { data } = pack;
+      for (const p of data.palettes || []) D.registerPalette({ ...p, colors: p.colors.map(hexToRgb) });
+      for (const recipe of data.presets || []) {
+        // The Marathon pack spells the engine's Void-and-Cluster id out.
+        if (recipe.settings.algorithm === 'void-and-cluster') recipe.settings.algorithm = 'void-cluster';
+        PRESETS.push(recipe);
+      }
+    }
+  }
+
   function visiblePresets() {
-    if (TOUCH) return PRESETS;
-    return PRESETS.filter(function (preset) { return DEMO_PRESETS.indexOf(preset.id) >= 0; });
+    if (!EMBED || TOUCH) return PRESETS;
+    return PRESETS.filter(p => EMBED_PRESETS.includes(p.id));
   }
 
   function buildPresetSelect() {
@@ -997,18 +980,94 @@
     });
   }
 
-  function updateDemoLimits() {
-    const limits = $('demo-limits');
-    if (limits) {
-      limits.innerHTML = TOUCH
-        ? '<b>Touch edition: all ' + PRESETS.length + ' recipes and every palette.</b> '
-          + 'Plugins, custom palette import and the animation timeline stay in the desktop app. '
-          + '<a href="https://github.com/thijnperd/dither-studio/releases/latest">Get the desktop app →</a>'
-        : '<b>The demo has six recipes, no plugins and no custom palette import.</b> '
-          + 'The desktop app adds all ' + PRESETS.length + ' recipes, plugin packs, the Ink Extractor, '
-          + 'Glyphwright and the animation timeline. '
-          + '<a href="https://github.com/thijnperd/dither-studio/releases/latest">Get the app →</a>';
+  // Same DST1 records and schema-2 recipes as Electron. Decline documents
+  // outside this editor's subset before changing the current source.
+  function projectBytes() {
+    const settings = { ...state.settings, glitches: deriveGlitches() };
+    const layer = overprint.current();
+    const base = { id: 'base', name: 'Background', isBase: true, settings,
+      visible: true, inverted: false, opacity: 1 };
+    const items = layer ? [base, layer] : [base];
+    const post = { id: 'post', name: 'Full image', isPost: true, visible: false, settings: D.mergeSettings() };
+    const palettes = D.PALETTES.filter(p => p.custom && items.some(item => item.settings.palette === p.id));
+    return window.DitherWorkflow.encode({
+      name: state.name, settings, scale: el.exportScale.value, text, palettes,
+      tools: { showMask: false, contiguous: true, tolerance: 34, brushSize: 20 },
+      timeline: { duration: 3, fps: 12, loop: true, tracks: [] },
+      layers: { enabled: !!layer, activeId: 'base', nextId: 2, feather: 0, items, post },
+    }, state.source);
+  }
+
+  function checkedRecipe(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
+        (raw.glitches && (!Array.isArray(raw.glitches) || raw.glitches.length > EFFECTS.length))) {
+      throw new Error('Invalid recipe');
     }
+    const s = D.mergeSettings(raw);
+    if (!D.ALGORITHMS.some(a => a.id === s.algorithm) || !D.PALETTES.some(p => p.id === s.palette) ||
+        !Number.isFinite(s.pixelSize) || !Number.isFinite(s.threshold) ||
+        Math.abs(s.adjustments.blur) > 64 || Math.abs(s.glow.radius) > 64 ||
+        raw.glitches?.some(g => !g || !EFFECTS.some(effect => effect.id === g.id)) ||
+        new Set(s.glitches.map(g => g.id)).size !== s.glitches.length) {
+      throw new Error('Unsupported settings, palette or effect');
+    }
+    return s;
+  }
+
+  function checkedType(input) {
+    const clean = { ...TEXT_DEFAULTS };
+    for (const key of Object.keys(clean)) {
+      if (typeof input?.[key] === typeof clean[key]) clean[key] = input[key];
+    }
+    if (clean.on && ((input.align && input.align !== 'left') || input.margin ||
+        (input.leading && input.leading !== 1) || (input.tracking && input.tracking !== 1))) {
+      throw new Error('Open advanced type layout in Dither Studio desktop.');
+    }
+    if (!TEXT_RAMPS.some(ramp => ramp.id === clean.ramp &&
+          (clean.category === 'all' || clean.category === ramp.category)) ||
+        !Object.hasOwn(TEXT_FONTS, clean.font) || clean.size < 4 || clean.size > 40 ||
+        clean.inject.length > 32 || clean.offset < 0 || clean.offset > 128 ||
+        ![clean.ink, clean.bg].every(color => /^#[0-9a-f]{6}$/i.test(color))) {
+      throw new Error('Unsupported type settings');
+    }
+    return clean;
+  }
+
+  function restoreProject(bytes) {
+    const { doc, source } = window.DitherWorkflow.decode(bytes);
+    const { enabled, items, post, feather } = doc.layers;
+    const [base, layer] = items;
+    if (items.length > 2 || (layer && (!enabled || !layer.visible || feather)) ||
+        !base.visible || (enabled && post.visible && (post.settings.glitches.length || post.settings.glow.intensity)) ||
+        doc.timeline?.tracks?.length || !['1', '2', '4', '8'].includes(doc.scale)) {
+      throw new Error('Open complex layers or animation in Dither Studio desktop.');
+    }
+    const style = checkedType(doc.text);
+    const added = [];
+    let settings;
+    try {
+      for (const p of doc.palettes) {
+        const existing = D.PALETTES.find(entry => entry.id === p.id);
+        if (existing && JSON.stringify(existing.colors) === JSON.stringify(p.colors)) continue;
+        if (existing || D.PALETTES.length >= 96 || typeof p.id !== 'string' || p.id.trim() !== p.id ||
+            !items.some(item => item.settings.palette === p.id)) throw new Error('Conflicting or invalid project palette');
+        added.push(D.registerPalette(p).id);
+      }
+      settings = checkedRecipe(enabled ? base.settings : doc.settings);
+      if (layer) layer.settings = checkedRecipe(layer.settings);
+    } catch (error) {
+      added.forEach(id => D.unregisterPalette(id));
+      throw error;
+    }
+    if (added.length) buildPaletteSelect();
+    if (layer) layer.id = 'obj-1';
+    state.settings = settings;
+    readGlitchState(settings.glitches);
+    el.exportScale.value = doc.scale;
+    Object.assign(text, style);
+    buildTextSelect();
+    syncUI();
+    setSource(new ImageData(source.data, source.width, source.height), doc.name, false, layer);
   }
 
   function applySettings(next, label) {
@@ -1057,8 +1116,10 @@
     const started = performance.now();
     el.statRender.textContent = 'Rendering…';
     el.statStatus.textContent = 'Rendering…';
-    renders.request(source, [state.settings], full, results => {
-      paintResult(results[0], full, started);
+    const layer = overprint?.current();
+    if (full && !quiet && !immediate) projects?.changed();
+    renders.request(source, layer ? [state.settings, layer.settings] : [state.settings], full, results => {
+      paintResult(layer ? overprint.combine(results) : results[0], full, started);
     }, immediate);
   }
 
@@ -1322,11 +1383,12 @@
   function effectiveScale() {
     if (state.zoom !== null) return state.zoom;
     const rect = el.wrap.getBoundingClientRect();
+    const compact = window.matchMedia('(max-width: 720px), (max-height: 520px)').matches;
     const fit = Math.min(
-      (rect.width - 48) / el.canvas.width,
-      (rect.height - 48) / el.canvas.height
+      (rect.width - (compact ? 24 : 48)) / el.canvas.width,
+      (rect.height - (compact && rect.height < 270 ? 24 : 48)) / el.canvas.height
     );
-    return Math.max(0.05, Math.min(8, fit));
+    return Math.max(0.01, Math.min(8, fit));
   }
 
   function applyZoom() {
@@ -1364,7 +1426,9 @@
 
   // ---- loading images ----
 
-  function setSource(imageData, name, capped) {
+  function setSource(imageData, name, capped, layer) {
+    inputVersion++;
+    overprint?.reset(layer);
     videoStop();
     cancelPreview();
     renders.clear();
@@ -1388,6 +1452,7 @@
     hctx.drawImage(full, 0, 0, pw, ph);
     const halfData = hctx.getImageData(0, 0, pw, ph);
     state.preview = { data: halfData.data, width: pw, height: ph };
+    full.width = half.width = 0;
 
     el.canvas.width = imageData.width;
     el.canvas.height = imageData.height;
@@ -1409,28 +1474,35 @@
     const sctx = scratch.getContext('2d');
     sctx.imageSmoothingQuality = 'high';
     sctx.drawImage(bitmap, 0, 0, w, h);
-    setSource(sctx.getImageData(0, 0, w, h), name, scale < 1);
+    const pixels = sctx.getImageData(0, 0, w, h);
+    scratch.width = 0;
+    setSource(pixels, name, scale < 1);
   }
 
-  function loadFile(file) {
+  async function loadFile(file) {
     if (!file) return;
-    if (window.createImageBitmap) {
-      window.createImageBitmap(file).then(function (bitmap) {
-        loadBitmap(bitmap, file.name || 'image');
-        bitmap.close && bitmap.close();
-      }).catch(function () {
-        el.statStatus.textContent = 'Could not read that image';
-      });
+    if (file.size > 32 * 1024 * 1024) {
+      el.statStatus.textContent = 'Choose an image under 32 MiB';
       return;
     }
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = function () {
-      loadBitmap(img, file.name || 'image');
-      URL.revokeObjectURL(url);
-    };
-    img.onerror = function () { el.statStatus.textContent = 'Could not read that image'; };
-    img.src = url;
+    const ticket = ++inputVersion;
+    el.statStatus.textContent = 'Opening image…';
+    let url, bitmap;
+    try {
+      if (window.createImageBitmap) bitmap = await createImageBitmap(file);
+      else {
+        bitmap = new Image();
+        url = URL.createObjectURL(file);
+        bitmap.src = url;
+        await bitmap.decode();
+      }
+      if (ticket === inputVersion) loadBitmap(bitmap, file.name || 'image');
+    } catch {
+      if (ticket === inputVersion) el.statStatus.textContent = 'Could not read that image';
+    } finally {
+      bitmap?.close?.();
+      if (url) URL.revokeObjectURL(url);
+    }
   }
 
   // ---- the built-in sources (so the page opens with art) ----
@@ -1445,7 +1517,8 @@
   const SAMPLES = window.DitherSamples || [];
   let sampleStep = 0;
 
-  function loadSample() {
+  function loadSample(initial = false) {
+    const ticket = ++inputVersion;
     if (!SAMPLES.length) {
       // Only reachable if samples.js was left out of a build: say so instead
       // of drawing something the app no longer has.
@@ -1455,7 +1528,11 @@
     const sample = SAMPLES[sampleStep];
     sampleStep = (sampleStep + 1) % SAMPLES.length;
     const img = new Image();
-    img.onload = function () { loadBitmap(img, sample.name); };
+    img.onload = function () {
+      if (ticket !== inputVersion) return;
+      quiet = initial === true;
+      try { loadBitmap(img, sample.name); } finally { quiet = false; }
+    };
     img.onerror = function () {
       el.statStatus.textContent = 'Could not read the built-in sample';
     };
@@ -1476,7 +1553,7 @@
   }
 
   function exportName(extension) {
-    const base = (state.name || 'dither').replace(/\.[a-z0-9]+$/i, '').replace(/[^a-z0-9._-]+/gi, '-');
+    const base = (state.name || 'dither').slice(0, 160).replace(/\.[a-z0-9]+$/i, '').replace(/[^a-z0-9._-]+/gi, '-');
     return base + '-dither' + extension;
   }
 
@@ -1489,37 +1566,38 @@
     return proof;
   }
 
-  function exportPNG() {
-    if (!state.source && !state.videoOn) return;
-    render(true, true);
-    const scale = parseInt(el.exportScale.value, 10) || 1;
-    const out = document.createElement('canvas');
-    out.width = el.canvas.width * scale;
-    out.height = el.canvas.height * scale;
-    const octx = out.getContext('2d');
-    octx.imageSmoothingEnabled = false;
-    if (text.on) {
-      // What you see is what you get: the character proof, scaled up as type.
-      octx.drawImage(proofForExport(), 0, 0, out.width, out.height);
-    } else if (scale === 1) {
-      octx.putImageData(toImageData(state.result), 0, 0);
-    } else {
-      buffer.width = state.result.width;
-      buffer.height = state.result.height;
-      buffer.getContext('2d').putImageData(toImageData(state.result), 0, 0);
-      octx.drawImage(buffer, 0, 0, out.width, out.height);
-    }
+  async function preparePNG() {
+    if (!state.source && !state.videoOn) throw new Error('Open an image first');
+    const scale = Number(el.exportScale.value);
+    const w = el.canvas.width * scale, h = el.canvas.height * scale;
+    if (w * h > (TOUCH ? 12 : 64) * 1024 * 1024) throw new Error('Choose a smaller PNG scale.');
     const name = exportName('-' + scale + 'x.png');
-    out.toBlob(function (blob) {
-      if (!blob) {
-        el.statStatus.textContent = scale > 1
-          ? 'PNG failed. Try a smaller scale.'
-          : 'PNG failed. Try a smaller image.';
-        return;
-      }
+    render(true, true);
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    try {
+      const octx = out.getContext('2d');
+      if (!octx) throw new Error('Try a smaller PNG scale.');
+      octx.imageSmoothingEnabled = false;
+      octx.drawImage(proofForExport(), 0, 0, w, h);
+      const blob = await new Promise(resolve => out.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('PNG failed. Try a smaller scale.');
+      return { blob, name };
+    } finally { out.width = 0; }
+  }
+
+  async function exportPNG() {
+    if (el.export.disabled) return;
+    el.export.disabled = true;
+    try {
+      const job = preparePNG();
+      el.statStatus.textContent = 'Encoding PNG…';
+      const { blob, name } = await job;
       download(blob, name);
-      el.statStatus.textContent = 'Exported PNG ' + scale + '×';
-    }, 'image/png');
+      el.statStatus.textContent = 'Exported PNG';
+    } catch (error) { el.statStatus.textContent = error.message; }
+    finally { el.export.disabled = false; }
   }
 
   function exportTXT() {
@@ -1596,7 +1674,7 @@
     buildEffectList();
     syncEffectChoices();
     buildPresetSelect();
-    updateDemoLimits();
+
 
     BINDINGS.forEach(function (binding) {
       binding.input.addEventListener('input', function () {
@@ -1793,7 +1871,7 @@
 
     el.presetExport.addEventListener('click', function () {
       state.settings.glitches = deriveGlitches();
-      const payload = { app: 'dither-studio', version: 1, settings: state.settings };
+      const payload = { app: 'dither-studio', version: 2, settings: state.settings, text };
       download(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), 'dither-studio-preset.json');
       el.statStatus.textContent = 'Preset exported';
     });
@@ -1803,12 +1881,18 @@
       const file = el.presetFile.files && el.presetFile.files[0];
       el.presetFile.value = '';
       if (!file) return;
+      if (file.size > 256 * 1024) { el.statStatus.textContent = 'Recipe too large'; return; }
       const reader = new FileReader();
       reader.onload = function () {
         try {
           const parsed = JSON.parse(String(reader.result));
           const settings = parsed && parsed.settings ? parsed.settings : parsed;
-          applySettings(settings, 'Preset imported');
+          const recipe = checkedRecipe(settings);
+          if (parsed.text) {
+            Object.assign(text, checkedType(parsed.text));
+            buildTextSelect();
+          }
+          applySettings(recipe, 'Preset imported');
         } catch (err) {
           el.statStatus.textContent = 'That preset file could not be read';
         }
@@ -1846,6 +1930,12 @@
     const pointers = new Map();
     let pinchFrom = 0;
     let pinchScale = 1;
+    let anchor;
+
+    function midpoint() {
+      const [a, b] = pointers.values();
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    }
 
     function pointerSpread() {
       const list = Array.from(pointers.values());
@@ -1868,11 +1958,15 @@
       try { el.canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
       if (pointers.size === 2) {
         endPan();
+        overprint?.end(true);
         pinchFrom = pointerSpread();
         pinchScale = effectiveScale();
+        const point = midpoint();
+        const rect = el.canvas.getBoundingClientRect();
+        anchor = { x: (point.x - rect.left) / rect.width, y: (point.y - rect.top) / rect.height };
         return;
       }
-      if (pointers.size > 2) return;
+      if (pointers.size > 2 || overprint?.begin(e)) return;
       if (el.canvas.width * effectiveScale() <= el.wrap.clientWidth + 1 &&
           el.canvas.height * effectiveScale() <= el.wrap.clientHeight + 1) return;
       state.panning = { x: e.clientX, y: e.clientY, left: el.wrap.scrollLeft, top: el.wrap.scrollTop };
@@ -1884,14 +1978,21 @@
         if (!pinchFrom) return;
         const wanted = snapPinch(pinchScale * (pointerSpread() / pinchFrom));
         if (state.zoom !== wanted) { state.zoom = wanted; applyZoom(); }
+        // Keep the same dot under the midpoint as the fingers move.
+        const rect = el.canvas.getBoundingClientRect();
+        const point = midpoint();
+        el.wrap.scrollLeft += rect.left + rect.width * anchor.x - point.x;
+        el.wrap.scrollTop += rect.top + rect.height * anchor.y - point.y;
         return;
       }
+      if (pointers.has(e.pointerId)) overprint?.move(e);
       if (!state.panning) return;
       el.wrap.scrollLeft = state.panning.left - (e.clientX - state.panning.x);
       el.wrap.scrollTop = state.panning.top - (e.clientY - state.panning.y);
     });
     ['pointerup', 'pointercancel'].forEach(function (type) {
       el.canvas.addEventListener(type, function (e) {
+        overprint?.end(type === 'pointercancel');
         pointers.delete(e.pointerId);
         if (pointers.size < 2) pinchFrom = 0;
         if (!pointers.size) endPan();
@@ -1922,6 +2023,7 @@
     });
 
     window.addEventListener('keydown', function (e) {
+      if (document.querySelector('dialog[open]')) return;
       const tag = (document.activeElement && document.activeElement.tagName) || '';
       if (e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === 'c' || e.key === 'C') setCompare(true);
@@ -1957,7 +2059,31 @@
         adjustments: { contrast: 1.15, brightness: 1.15, gamma: 1.12 },
       });
     }
-    loadSample();
+    if (EMBED) return loadSample(true);
+    window.DitherStudio.start(preparePNG, download);
+    overprint = window.DitherOverprint.install({
+      canvas: el.canvas, state, presets: PRESETS, render,
+      collapse: () => { if (consoleLayered()) setConsole(false, false); },
+    });
+    projects = window.DitherProjects.install({
+      state, canvas: el.canvas, encode: projectBytes, download, exportName,
+      flush: () => { render(true, true); return renders.ready(); },
+      restore(bytes) {
+        quiet = true;
+        try { restoreProject(bytes); } finally { quiet = false; }
+      },
+      initial: () => { if (!inputVersion && !state.videoOn) loadSample(true); },
+      hasNewSource: () => inputVersion > 0 || state.videoOn,
+    });
+    el.exportScale.addEventListener('change', projects.changed);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      if (state.videoOn && !video.recording) {
+        video.pause();
+        el.videoToggle.textContent = 'Play';
+      }
+      if (!renders.busy()) renders.dispose();
+    });
   }
 
   // ---- video mode ----
@@ -2050,6 +2176,8 @@
       return false;
     }
     cancelStill();
+    projects?.commit();
+    overprint?.close();
     state.videoOn = true;
     guide.setSource(null);
     state.stillName = state.name;   // so the rail reads the still again afterwards
@@ -2066,6 +2194,8 @@
     if (!video) return null;
     video.synthetic(width, height);
     cancelStill();
+    projects?.commit();
+    overprint?.close();
     state.videoOn = true;
     guide.setSource(null);
     state.stillName = state.name;
